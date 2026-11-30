@@ -1,0 +1,7 @@
+- activity_year: 2017
+  subset: first-lien-owner-occupied-1-4-family
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2017_nationwide_first-lien-owner-occupied-1-4-family-records_codes.zip
+  published_record_count: 5986659
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-11-29)
+  expected_sha256: null # step 1 measured c05e109d…ef45; pin it after the first verified DAG run
