@@ -11,3 +11,8 @@ def bronze_keys(source: dict) -> dict:
         # s3://<lake>/bronze/lar_csv/variant=codes/year=${year}
         "csv_gz": f"bronze/lar_csv/{prefix}/{csv_gz_name}",
     }
+
+
+def silver_prefix(year: int) -> str:
+    """Silver folder for one year. Must match the Glue table location in step 6."""
+    return f"silver/lar/year={int(year)}/"
