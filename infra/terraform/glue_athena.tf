@@ -1,0 +1,93 @@
+locals {
+  glue_databases = ["hmda_bronze", "hmda_silver", "hmda_gold", "hmda_ops"]
+
+  # Header of the 2017 codes file, measured in step 1 (45 columns, in order)
+  lar_codes_columns = [
+    "as_of_year", "respondent_id", "agency_code", "loan_type", "property_type",
+    "loan_purpose", "owner_occupancy", "loan_amount_000s", "preapproval", "action_taken",
+    "msamd", "state_code", "county_code", "census_tract_number", "applicant_ethnicity",
+    "co_applicant_ethnicity", "applicant_race_1", "applicant_race_2", "applicant_race_3",
+    "applicant_race_4", "applicant_race_5", "co_applicant_race_1", "co_applicant_race_2",
+    "co_applicant_race_3", "co_applicant_race_4", "co_applicant_race_5", "applicant_sex",
+    "co_applicant_sex", "applicant_income_000s", "purchaser_type", "denial_reason_1",
+    "denial_reason_2", "denial_reason_3", "rate_spread", "hoepa_status", "lien_status",
+    "edit_status", "sequence_number", "population", "minority_population",
+    "hud_median_family_income", "tract_to_msamd_income", "number_of_owner_occupied_units",
+    "number_of_1_to_4_family_units", "application_date_indicator",
+  ]
+
+  lar_codes_location = "s3://${aws_s3_bucket.lake.bucket}/bronze/lar_csv/variant=codes"
+}
+
+# ---------- Glue databases ----------
+resource "aws_glue_catalog_database" "this" {
+  for_each = toset(local.glue_databases)
+
+  name = each.value
+}
+
+# ---------- Bronze table over the .csv.gz files ----------
+resource "aws_glue_catalog_table" "lar_codes_csv" {
+  name          = "lar_codes_csv"
+  database_name = aws_glue_catalog_database.this["hmda_bronze"].name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "classification"         = "csv"
+    "skip.header.line.count" = "1"
+    "projection.enabled"     = "true"
+    "projection.year.type"   = "integer"
+    "projection.year.range"  = "2007,2017"
+    # $${year} is an escaped ${year}: Terraform leaves it as literal text for Athena to fill in
+    "storage.location.template" = "${local.lar_codes_location}/year=$${year}"
+  }
+
+  partition_keys {
+    name = "year"
+    type = "string"
+  }
+
+  storage_descriptor {
+    location      = local.lar_codes_location
+    input_format  = "org.apache.hadoop.mapred.TextInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.serde2.OpenCSVSerde"
+      parameters = {
+        "separatorChar" = ","
+        "quoteChar"     = "\""
+      }
+    }
+
+    # One `columns` block per name in the list, all typed string (Bronze keeps values as published)
+    dynamic "columns" {
+      for_each = local.lar_codes_columns
+
+      content {
+        name = columns.value
+        type = "string"
+      }
+    }
+  }
+}
+
+# ---------- Athena workgroup ----------
+resource "aws_athena_workgroup" "hmda" {
+  name          = "hmda"
+  force_destroy = true # lets `terraform destroy` remove it even with saved query history
+
+  configuration {
+    enforce_workgroup_configuration    = true
+    publish_cloudwatch_metrics_enabled = true
+    bytes_scanned_cutoff_per_query     = 10 * 1024 * 1024 * 1024 # 10 GB = 10737418240 bytes
+
+    result_configuration {
+      output_location = "s3://${aws_s3_bucket.athena_results.bucket}/"
+
+      encryption_configuration {
+        encryption_option = "SSE_S3"
+      }
+    }
+  }
+}
