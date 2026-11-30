@@ -1,0 +1,203 @@
+{
+    "table": "hmda_silver.lar",
+    "partition_keys": [
+        {
+            "name": "year",
+            "type": "int"
+        }
+    ],
+    "columns": [
+        {
+            "name": "as_of_year",
+            "type": "int"
+        },
+        {
+            "name": "respondent_id",
+            "type": "string"
+        },
+        {
+            "name": "agency_code",
+            "type": "int"
+        },
+        {
+            "name": "loan_type",
+            "type": "int"
+        },
+        {
+            "name": "property_type",
+            "type": "int"
+        },
+        {
+            "name": "loan_purpose",
+            "type": "int"
+        },
+        {
+            "name": "owner_occupancy",
+            "type": "int"
+        },
+        {
+            "name": "loan_amount_000s",
+            "type": "int"
+        },
+        {
+            "name": "preapproval",
+            "type": "int"
+        },
+        {
+            "name": "action_taken",
+            "type": "int"
+        },
+        {
+            "name": "msamd",
+            "type": "string"
+        },
+        {
+            "name": "state_code",
+            "type": "string"
+        },
+        {
+            "name": "county_code",
+            "type": "string"
+        },
+        {
+            "name": "census_tract_number",
+            "type": "string"
+        },
+        {
+            "name": "applicant_ethnicity",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_ethnicity",
+            "type": "int"
+        },
+        {
+            "name": "applicant_race_1",
+            "type": "int"
+        },
+        {
+            "name": "applicant_race_2",
+            "type": "int"
+        },
+        {
+            "name": "applicant_race_3",
+            "type": "int"
+        },
+        {
+            "name": "applicant_race_4",
+            "type": "int"
+        },
+        {
+            "name": "applicant_race_5",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_race_1",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_race_2",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_race_3",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_race_4",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_race_5",
+            "type": "int"
+        },
+        {
+            "name": "applicant_sex",
+            "type": "int"
+        },
+        {
+            "name": "co_applicant_sex",
+            "type": "int"
+        },
+        {
+            "name": "applicant_income_000s",
+            "type": "int"
+        },
+        {
+            "name": "purchaser_type",
+            "type": "int"
+        },
+        {
+            "name": "denial_reason_1",
+            "type": "int"
+        },
+        {
+            "name": "denial_reason_2",
+            "type": "int"
+        },
+        {
+            "name": "denial_reason_3",
+            "type": "int"
+        },
+        {
+            "name": "rate_spread",
+            "type": "decimal(4,2)"
+        },
+        {
+            "name": "hoepa_status",
+            "type": "int"
+        },
+        {
+            "name": "lien_status",
+            "type": "int"
+        },
+        {
+            "name": "edit_status",
+            "type": "int"
+        },
+        {
+            "name": "sequence_number",
+            "type": "int"
+        },
+        {
+            "name": "population",
+            "type": "int"
+        },
+        {
+            "name": "minority_population",
+            "type": "decimal(5,2)"
+        },
+        {
+            "name": "hud_median_family_income",
+            "type": "int"
+        },
+        {
+            "name": "tract_to_msamd_income",
+            "type": "decimal(5,2)"
+        },
+        {
+            "name": "number_of_owner_occupied_units",
+            "type": "int"
+        },
+        {
+            "name": "number_of_1_to_4_family_units",
+            "type": "int"
+        },
+        {
+            "name": "application_date_indicator",
+            "type": "int"
+        },
+        {
+            "name": "source_file",
+            "type": "string"
+        },
+        {
+            "name": "source_sha256",
+            "type": "string"
+        },
+        {
+            "name": "ingested_at",
+            "type": "timestamp"
+        }
+    ]
+}
