@@ -24,3 +24,7 @@ scratchpad/*
 *.tfstate
 *.tfstate.*
 crash.log
+
+# Airflow
+airflow/.env
+airflow/config/airflow.cfg
