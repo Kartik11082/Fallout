@@ -1,6 +1,7 @@
 locals {
-  glue_databases = ["hmda_bronze", "hmda_silver", "hmda_gold", "hmda_ops"]
-
+  silver_schema   = jsondecode(file("${path.module}/../../airflow/dags/hmda/silver_lar.json"))
+  silver_location = "s3://${aws_s3_bucket.lake.bucket}/silver/lar"
+  glue_databases  = ["hmda_bronze", "hmda_silver", "hmda_gold", "hmda_ops"]
   # Header of the 2017 codes file, measured in step 1 (45 columns, in order)
   lar_codes_columns = [
     "as_of_year", "respondent_id", "agency_code", "loan_type", "property_type",
@@ -67,6 +68,49 @@ resource "aws_glue_catalog_table" "lar_codes_csv" {
       content {
         name = columns.value
         type = "string"
+      }
+    }
+  }
+}
+
+# ---------- Silver table over the Parquet files (schema from silver_lar.json) ----------
+resource "aws_glue_catalog_table" "silver_lar" {
+  name          = "lar"
+  database_name = aws_glue_catalog_database.this["hmda_silver"].name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "classification"            = "parquet"
+    "projection.enabled"        = "true"
+    "projection.year.type"      = "integer"
+    "projection.year.range"     = "2007,2017"
+    "storage.location.template" = "${local.silver_location}/year=$${year}"
+  }
+
+  dynamic "partition_keys" {
+    for_each = local.silver_schema.partition_keys
+
+    content {
+      name = partition_keys.value.name
+      type = partition_keys.value.type
+    }
+  }
+
+  storage_descriptor {
+    location      = local.silver_location
+    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+
+    dynamic "columns" {
+      for_each = local.silver_schema.columns
+
+      content {
+        name = columns.value.name
+        type = columns.value.type
       }
     }
   }
