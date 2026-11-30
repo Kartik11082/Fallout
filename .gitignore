@@ -16,3 +16,11 @@ venv
 kartik_accessKeys.csv
 platform/*
 CONTEXT.md
+scratchpad/*
+
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+crash.log
