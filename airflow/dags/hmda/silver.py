@@ -6,9 +6,8 @@ SCHEMA_FILE = Path(__file__).parent / "silver_lar.json"
 # Step 1 profiling: each column marks "missing" with one of these, never both
 MISSING_TOKENS = ["NA", ""]
 LINEAGE_COLUMNS = {"source_file", "source_sha256", "ingested_at"}
-BRONZE_COLUMN_COUNT = (
-    45  # the first 45 schema columns are the Bronze CSV header, in order
-)
+# The first 45 schema columns are the Bronze CSV header, in order
+BRONZE_COLUMN_COUNT = 45
 
 
 def load_schema() -> dict:
@@ -80,8 +79,12 @@ def write_silver(df, path: str, files: int = 2) -> None:
     df.repartition(files).write.mode("overwrite").parquet(path)
 
 
-def main(argv=None) -> None:
-    import argparse
+def run_silver(year: int, bucket: str, files: int = 2) -> dict:
+    """The whole Silver job for one year. Called by `python -m` and by the DAG.
+
+    Reads the Bronze manifest from S3, refuses it unless verified, writes Silver
+    Parquet, and fails unless the Parquet read back holds loaded_record_count rows.
+    """
     import datetime as dt
     import time
 
@@ -89,6 +92,45 @@ def main(argv=None) -> None:
 
     from hmda.layout import silver_prefix
     from hmda.spark_session import build_spark
+
+    started = time.monotonic()
+    manifest_key = f"bronze/lar/variant=codes/year={int(year)}/manifest.json"
+    body = boto3.client("s3").get_object(Bucket=bucket, Key=manifest_key)["Body"].read()
+    manifest = json.loads(body)
+    if manifest.get("activity_year") != year:
+        raise ValueError(
+            f"{manifest_key} is for year {manifest.get('activity_year')}, not {year}"
+        )
+
+    lineage = lineage_from_manifest(manifest, dt.datetime.now(dt.UTC))
+    silver_path = f"s3a://{bucket}/{silver_prefix(year)}"
+
+    spark = build_spark()
+    try:
+        raw = read_bronze(spark, f"s3a://{bucket}/{manifest['csv_gz_key']}")
+        write_silver(to_silver(raw, lineage), silver_path, files)
+        # Rows in = rows out: count what actually landed in S3, not the input DataFrame
+        written = spark.read.parquet(silver_path).count()
+    finally:
+        # Free the JVM's memory even when the job fails halfway (matters inside Airflow)
+        spark.stop()
+
+    expected = manifest["loaded_record_count"]
+    if written != expected:
+        raise ValueError(
+            f"year={year}: wrote {written} Silver rows, Bronze has {expected}"
+        )
+
+    return {
+        "year": year,
+        "silver_rows": written,
+        "seconds": round(time.monotonic() - started),
+        "path": silver_path,
+    }
+
+
+def main(argv=None) -> None:
+    import argparse
 
     parser = argparse.ArgumentParser(
         description="Bronze .csv.gz → Silver Parquet for one year"
@@ -98,37 +140,7 @@ def main(argv=None) -> None:
     parser.add_argument("--files", type=int, default=2, help="Parquet files to write")
     args = parser.parse_args(argv)
 
-    started = time.monotonic()
-    manifest_key = f"bronze/lar/variant=codes/year={args.year}/manifest.json"
-    body = (
-        boto3.client("s3")
-        .get_object(Bucket=args.bucket, Key=manifest_key)["Body"]
-        .read()
-    )
-    manifest = json.loads(body)
-    if manifest.get("activity_year") != args.year:
-        raise ValueError(
-            f"{manifest_key} is for year {manifest.get('activity_year')}, not {args.year}"
-        )
-
-    lineage = lineage_from_manifest(manifest, dt.datetime.now(dt.UTC))
-    silver_path = f"s3a://{args.bucket}/{silver_prefix(args.year)}"
-
-    spark = build_spark()
-    raw = read_bronze(spark, f"s3a://{args.bucket}/{manifest['csv_gz_key']}")
-    write_silver(to_silver(raw, lineage), silver_path, args.files)
-
-    # Rows in = rows out: count what actually landed in S3, not the input DataFrame
-    written = spark.read.parquet(silver_path).count()
-    expected = manifest["loaded_record_count"]
-    print(
-        f"year={args.year} silver_rows={written} expected={expected} "
-        f"seconds={time.monotonic() - started:.0f} path={silver_path}"
-    )
-    if written != expected:
-        raise ValueError(
-            f"year={args.year}: wrote {written} Silver rows, Bronze has {expected}"
-        )
+    print(run_silver(args.year, args.bucket, args.files))
 
 
 if __name__ == "__main__":

@@ -1,17 +1,12 @@
-def count_lar_records(
-    year: int, database: str, table: str, workgroup: str, timeout_s: int = 300
-) -> int:
-    """Run SELECT COUNT(*) for one Activity Year in Athena and return the number."""
+def run_query(sql: str, database: str, workgroup: str, timeout_s: int = 300) -> dict:
+    """Run one Athena query and return its FIRST row as {column_name: value_string}."""
     import time
 
     import boto3
 
     athena = boto3.client("athena")
-    # int() keeps anything but digits out of the SQL string
-    query = f"SELECT COUNT(*) FROM {database}.{table} WHERE year = '{int(year)}'"
-
     query_id = athena.start_query_execution(
-        QueryString=query,
+        QueryString=sql,
         QueryExecutionContext={"Database": database},
         WorkGroup=workgroup,
     )["QueryExecutionId"]
@@ -35,6 +30,19 @@ def count_lar_records(
         reason = status.get("StateChangeReason", "")
         raise RuntimeError(f"Athena query {query_id} ended {state}: {reason}")
 
-    results = athena.get_query_results(QueryExecutionId=query_id)
-    # Row 0 is the header (_col0); row 1 holds the count
-    return int(results["ResultSet"]["Rows"][1]["Data"][0]["VarCharValue"])
+    rows = athena.get_query_results(QueryExecutionId=query_id)["ResultSet"]["Rows"]
+    if len(rows) < 2:
+        raise RuntimeError(f"Athena query {query_id} returned no rows")
+    # Row 0 is the header; row 1 holds the values. A NULL cell has no VarCharValue.
+    header = [cell["VarCharValue"] for cell in rows[0]["Data"]]
+    values = [cell.get("VarCharValue") for cell in rows[1]["Data"]]
+    return dict(zip(header, values, strict=True))
+
+
+def count_lar_records(
+    year: int, database: str, table: str, workgroup: str, timeout_s: int = 300
+) -> int:
+    """COUNT(*) for one Activity Year of the Bronze table (its `year` is a string)."""
+    # int() keeps anything but digits out of the SQL string
+    sql = f"SELECT COUNT(*) AS n FROM {database}.{table} WHERE year = '{int(year)}'"
+    return int(run_query(sql, database, workgroup, timeout_s)["n"])

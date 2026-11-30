@@ -201,11 +201,74 @@ def hmda_pipeline():
             )
         return manifest
 
+    # One Spark JVM at a time: each takes ~4 GB inside the scheduler container,
+    # so mapped years queue here while lighter tasks still run side by side
+    @task(max_active_tis_per_dag=1)
+    def spark_to_silver(manifest: dict) -> dict:
+        from airflow.sdk import Variable
+        from hmda.silver import run_silver
+
+        # run_silver re-reads the manifest from S3 and refuses it unless verified,
+        # so the rule holds even if this task is ever run on its own
+        result = run_silver(manifest["activity_year"], Variable.get("hmda_lake_bucket"))
+        log.info(
+            "year=%s silver_rows=%s seconds=%s path=%s",
+            result["year"],
+            result["silver_rows"],
+            result["seconds"],
+            result["path"],
+        )
+        return {**manifest, **result}
+
+    @task
+    def verify_silver(source: dict) -> dict:
+        from airflow.sdk import Variable
+        from hmda.athena import run_query
+        from hmda.silver_checks import (
+            bronze_missing_sql,
+            null_mismatches,
+            silver_count_sql,
+            silver_null_sql,
+        )
+
+        year = source["activity_year"]
+        workgroup = Variable.get("hmda_athena_workgroup")
+
+        # 1. Rows in = rows out, through Athena and the Glue table (not Spark)
+        silver_rows = int(
+            run_query(silver_count_sql(year), "hmda_silver", workgroup)["n"]
+        )
+        if silver_rows != source["loaded_record_count"]:
+            raise ValueError(
+                f"year={year}: Athena counts {silver_rows} Silver rows, "
+                f"Bronze has {source['loaded_record_count']}"
+            )
+
+        # 2. Per column: Silver nulls must equal Bronze missing tokens (NA or blank)
+        bronze = run_query(bronze_missing_sql(year), "hmda_bronze", workgroup)
+        silver = run_query(silver_null_sql(year), "hmda_silver", workgroup)
+        mismatches = null_mismatches(bronze, silver)
+        log.info(
+            "year=%s silver_rows=%s null_check_columns=%s mismatches=%s",
+            year,
+            silver_rows,
+            len(bronze),
+            mismatches,
+        )
+        if mismatches:
+            raise ValueError(
+                f"year={year}: null counts differ (column: (bronze_missing, silver_nulls)): "
+                f"{mismatches}"
+            )
+        return {**source, "silver_verified": True}
+
     checked = check_source.expand(source=get_sources())
     downloaded = download.expand(source=checked)
     extracted = extract.expand(source=downloaded)
     manifested = write_manifest.expand(source=extracted)
-    verify_count.expand(source=manifested)
+    verified = verify_count.expand(source=manifested)
+    silvered = spark_to_silver.expand(manifest=verified)
+    verify_silver.expand(source=silvered)
 
 
 hmda_pipeline()
