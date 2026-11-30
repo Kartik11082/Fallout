@@ -9,3 +9,14 @@ airflow = [
     "apache-airflow==3.4.0",
     "apache-airflow-providers-amazon==9.39.0",
 ]
+
+dev = [
+    "pytest",
+    "ruff",
+    "requests",
+    "pyyaml"
+]
+
+[tool.pytest.ini_options]
+pythonpath = ["airflow/dags"]   # lets tests do `from hmda.manifest import ...`
+testpaths = ["tests"]

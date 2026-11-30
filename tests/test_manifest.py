@@ -1,0 +1,63 @@
+import pytest
+from hmda.manifest import MANIFEST_FIELDS, apply_count, build_manifest
+
+
+def _source() -> dict:
+    """A source dict as it looks when it reaches write_manifest (after extract)."""
+    return {
+        "source_url": "https://example.test/hmda_2017_codes.zip",
+        "file_variant": "codes",
+        "sha256": "c05e109d02d68679f9d7dd5263474e05cbb1052d832fefab748779b81f00ef45",
+        "bytes": 77467733,
+        "etag": "67a4-10",
+        "last_modified": "Tue, 17 Mar 2026 00:00:00 GMT",
+        "downloaded_at": "2026-11-30T00:00:00+00:00",
+        "published_record_count": 5986659,
+        "activity_year": 2017,
+    }
+
+
+def test_matching_count_sets_verified():
+    manifest = {
+        "published_record_count": 5986659,
+        "loaded_record_count": None,
+        "verified": False,
+    }
+
+    result = apply_count(manifest, 5986659, "2026-11-30T00:00:00Z")
+
+    assert result["verified"] is True
+    assert result["loaded_record_count"] == 5986659
+
+
+def test_mismatched_count_is_not_verified():
+    manifest = {"published_record_count": 5986659, "verified": False}
+
+    result = apply_count(manifest, 5986658, "2026-11-30T00:00:00Z")
+
+    assert result["verified"] is False
+    assert result["loaded_record_count"] == 5986658
+
+
+def test_apply_count_does_not_change_its_input():
+    manifest = {"published_record_count": 5986659, "verified": False}
+
+    apply_count(manifest, 5986659, "2026-11-30T00:00:00Z")
+
+    assert manifest == {"published_record_count": 5986659, "verified": False}
+
+
+def test_build_manifest_has_every_design_field_and_starts_unverified():
+    manifest = build_manifest(_source())
+
+    assert set(MANIFEST_FIELDS) <= manifest.keys()
+    assert manifest["loaded_record_count"] is None
+    assert manifest["verified"] is False
+
+
+def test_build_manifest_raises_when_a_field_is_missing():
+    source = _source()
+    del source["sha256"]
+
+    with pytest.raises(ValueError, match="sha256"):
+        build_manifest(source)
