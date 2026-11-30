@@ -6,7 +6,8 @@ def head_source(url: str) -> dict:
     response.raise_for_status()
 
     return {
-        "bytes": int(response.headers.get("Content-Length", 0)),
+        # [] not .get(): a missing size must fail here, not become a quiet 0
+        "bytes": int(response.headers["Content-Length"]),
         "etag": response.headers.get("ETag", "").strip('"'),
         "last_modified": response.headers.get("Last-Modified", ""),
     }
