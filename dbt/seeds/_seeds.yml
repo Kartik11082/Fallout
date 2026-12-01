@@ -1,0 +1,91 @@
+version: 2
+
+# Labels are copied word for word from the source in each seed's meta.source_url.
+# column_types are declared so dbt doesn't guess: '06' must stay a string.
+
+seeds:
+  - name: action_taken
+    description: "HMDA action_taken codes, 2007–2017 LAR code sheet."
+    meta: &lar_code_sheet
+      source_url: https://files.consumerfinance.gov/hmda-historic-data-dictionaries/lar_record_codes.pdf
+    config:
+      column_types: &code_label { code: int, label: varchar }
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: loan_type
+    description: "HMDA loan_type codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: loan_purpose
+    description: "HMDA loan_purpose codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: property_type
+    description: "HMDA property_type codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: lien_status
+    description: "HMDA lien_status codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: preapproval
+    description: "HMDA preapproval codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: owner_occupancy
+    description: "HMDA owner_occupancy codes."
+    meta: *lar_code_sheet
+    config:
+      column_types: *code_label
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: agency
+    description: "HMDA agency codes (the regulator a Lender reports to)."
+    meta: *lar_code_sheet
+    config:
+      column_types: { code: int, abbreviation: varchar, label: varchar }
+    columns:
+      - name: code
+        data_tests: [unique, not_null]
+
+  - name: states
+    description: "State and territory FIPS codes, Census Bureau."
+    meta:
+      source_url: https://www2.census.gov/geo/docs/reference/state.txt
+    config:
+      column_types:
+        { state_code: varchar, state_abbr: varchar, state_name: varchar }
+    columns:
+      - name: state_code
+        data_tests: [unique, not_null]
+      - name: state_abbr
+        data_tests: [unique, not_null]
