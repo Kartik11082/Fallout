@@ -1,0 +1,99 @@
+version: 2
+
+models:
+  - name: fct_lar_record
+    description: "One row per LAR Record, including Purchased Loans (ADR 0003). Iceberg, partitioned by year."
+    columns:
+      - name: year
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_year'), field: year}
+      - name: state_key
+        description: "Two-digit state FIPS code, or 'NA' when the record has no state."
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_state'), field: state_key}
+      - name: action_taken_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_action_taken'), field: action_taken_code}
+      - name: loan_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_loan_type'), field: loan_type_code}
+      - name: loan_purpose_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_loan_purpose'), field: loan_purpose_code}
+      - name: property_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_property_type'), field: property_type_code}
+      - name: lien_status_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_lien_status'), field: lien_status_code}
+      - name: preapproval_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_preapproval'), field: preapproval_code}
+      - name: owner_occupancy_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_owner_occupancy'), field: owner_occupancy_code}
+      - name: agency_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_agency'), field: agency_code}
+
+  - name: dim_action_taken
+    columns:
+      - name: action_taken_code
+        data_tests: [unique, not_null]
+  - name: dim_loan_type
+    columns:
+      - name: loan_type_code
+        data_tests: [unique, not_null]
+  - name: dim_loan_purpose
+    columns:
+      - name: loan_purpose_code
+        data_tests: [unique, not_null]
+  - name: dim_property_type
+    columns:
+      - name: property_type_code
+        data_tests: [unique, not_null]
+  - name: dim_lien_status
+    columns:
+      - name: lien_status_code
+        data_tests: [unique, not_null]
+  - name: dim_preapproval
+    columns:
+      - name: preapproval_code
+        data_tests: [unique, not_null]
+  - name: dim_owner_occupancy
+    columns:
+      - name: owner_occupancy_code
+        data_tests: [unique, not_null]
+  - name: dim_agency
+    columns:
+      - name: agency_code
+        data_tests: [unique, not_null]
+  - name: dim_state
+    description: "One row per state or territory, plus an 'NA' / Unknown row."
+    columns:
+      - name: state_key
+        data_tests: [unique, not_null]
+  - name: dim_year
+    columns:
+      - name: year
+        data_tests: [unique, not_null]

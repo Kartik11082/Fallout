@@ -16,7 +16,11 @@ models:
       +materialized: table
       +table_type: iceberg
       +format: parquet
+      # Iceberg rebuilds write a new copy, then swap names, so each build
+      # needs its own S3 folder: gold/hmda_gold/<table>/<random id>/
+      +s3_data_naming: schema_table_unique
     marts: # dashboard summaries (step 7)
       +materialized: table
       +table_type: iceberg
       +format: parquet
+      +s3_data_naming: schema_table_unique
