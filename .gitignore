@@ -28,3 +28,9 @@ crash.log
 # Airflow
 airflow/.env
 airflow/config/airflow.cfg
+
+# dbt (generated on every run)
+dbt/target/
+dbt/logs/
+dbt/dbt_packages/
+dbt/.user.yml
