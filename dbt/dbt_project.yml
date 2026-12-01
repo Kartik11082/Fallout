@@ -1,0 +1,22 @@
+name: hmda
+version: "1.0.0"
+profile: hmda # the top key in profiles.yml
+
+model-paths: ["models"]
+seed-paths: ["seeds"]
+
+# Every model lands in the profile's schema, hmda_gold. No `+schema:` here:
+# dbt would turn `+schema: staging` into a new database `hmda_gold_staging`.
+models:
+  hmda:
+    staging:
+      # Views: free to create, always read the current Silver data
+      +materialized: view
+    core: # facts + dimensions (step 4)
+      +materialized: table
+      +table_type: iceberg
+      +format: parquet
+    marts: # dashboard summaries (step 7)
+      +materialized: table
+      +table_type: iceberg
+      +format: parquet

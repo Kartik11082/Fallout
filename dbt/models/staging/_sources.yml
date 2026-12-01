@@ -1,0 +1,8 @@
+version: 2
+
+sources:
+  - name: silver # used as source('silver', ...)
+    schema: hmda_silver # Glue database, created by infra/terraform/glue_athena.tf
+    tables:
+      - name: lar
+        description: "One row per LAR Record, typed by Spark (slice 2). Partitioned by year."

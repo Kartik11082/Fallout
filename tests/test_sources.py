@@ -8,7 +8,8 @@ def test_load_2017():
     assert len(sources) == 1
     assert sources[0]["activity_year"] == 2017
     assert sources[0]["file_variant"] == "codes"
-    assert sources[0]["published_record_count"] == 5986659
+    assert sources[0]["subset"] == "all-records"
+    assert sources[0]["published_record_count"] == 14285496
 
 
 def test_unknown_year_raises():
