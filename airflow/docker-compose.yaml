@@ -286,6 +286,11 @@ services:
         echo "Airflow version:"
         /entrypoint airflow version
         echo
+        # HMDA: one Spark JVM at a time (~4 GB each). Runs after the migration above;
+        # "pools set" is idempotent, so re-running init is safe
+        echo "Creating the 1-slot spark pool:"
+        /entrypoint airflow pools set spark 1 "One Spark JVM at a time"
+        echo
         echo "Files in shared volumes:"
         echo
         ls -la /opt/airflow/{logs,dags,plugins,config}

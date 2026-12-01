@@ -48,3 +48,24 @@ def apply_count(manifest: dict, loaded_record_count: int, verified_at: str) -> d
         "verified": loaded_record_count == manifest["published_record_count"],
         "verified_at": verified_at,
     }
+
+
+def apply_panel_count(
+    manifest: dict, loaded_record_count: int, counted_at: str
+) -> dict:
+    """Return a NEW Panel manifest with its Bronze count recorded.
+
+    The CFPB publishes no Panel count, so `verified` stays False: the Panel gate is
+    "fingerprinted and counted" (silver_panel.panel_lineage), never "verified".
+    """
+    if loaded_record_count == 0:
+        raise ValueError(
+            f"year={manifest.get('activity_year')}: Athena counted 0 rows "
+            "in the Bronze Panel file"
+        )
+    return {
+        **manifest,
+        "loaded_record_count": loaded_record_count,
+        "verified": False,
+        "counted_at": counted_at,
+    }

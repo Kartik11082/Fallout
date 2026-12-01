@@ -201,9 +201,10 @@ def hmda_pipeline():
             )
         return manifest
 
-    # One Spark JVM at a time: each takes ~4 GB inside the scheduler container,
-    # so mapped years queue here while lighter tasks still run side by side
-    @task(max_active_tis_per_dag=1)
+    # One Spark JVM at a time: each takes ~4 GB inside the scheduler container.
+    # The 1-slot "spark" pool is shared by spark_to_silver AND panel_to_silver,
+    # so LAR and Panel Spark jobs queue for each other while lighter tasks run
+    @task(pool="spark")
     def spark_to_silver(manifest: dict) -> dict:
         from airflow.sdk import Variable
         from hmda.silver import run_silver
@@ -262,6 +263,71 @@ def hmda_pipeline():
             )
         return {**source, "silver_verified": True}
 
+    # ---------- Panel (the yearly Lender list) ----------
+
+    @task
+    def get_panel_sources(**context) -> list[dict]:
+        from hmda.sources import load_panel_sources
+
+        return load_panel_sources(context["params"]["years"])
+
+    @task
+    def count_panel(source: dict) -> dict:
+        import json
+
+        from airflow.providers.amazon.aws.hooks.s3 import S3Hook
+        from airflow.sdk import Variable
+        from hmda.athena import count_lar_records
+        from hmda.manifest import apply_panel_count
+
+        bucket = Variable.get("hmda_lake_bucket")
+        s3 = S3Hook(aws_conn_id=None)
+
+        # Same COUNT(*) helper as LAR, pointed at the Bronze Panel table
+        loaded = count_lar_records(
+            source["activity_year"],
+            Variable.get("hmda_bronze_database"),
+            "panel_csv",
+            Variable.get("hmda_athena_workgroup"),
+        )
+
+        # The count goes into the manifest IN S3: run_silver_panel re-reads it there
+        manifest = json.loads(s3.read_key(source["manifest_key"], bucket_name=bucket))
+        manifest = apply_panel_count(manifest, loaded, pendulum.now("UTC").isoformat())
+        s3.load_string(
+            string_data=json.dumps(manifest, indent=2),
+            key=source["manifest_key"],
+            bucket_name=bucket,
+            replace=True,
+        )
+        log.info(
+            "year=%s panel loaded_record_count=%s sha256=%s",
+            source["activity_year"],
+            loaded,
+            manifest["sha256"],
+        )
+        return manifest
+
+    @task(pool="spark")
+    def panel_to_silver(manifest: dict) -> dict:
+        from airflow.sdk import Variable
+        from hmda.silver_panel import run_silver_panel
+
+        # run_silver_panel refuses a manifest without sha256 + loaded_record_count,
+        # and fails unless the Parquet it wrote holds exactly that many rows
+        result = run_silver_panel(
+            manifest["activity_year"], Variable.get("hmda_lake_bucket")
+        )
+        log.info(
+            "year=%s panel silver_rows=%s seconds=%s path=%s",
+            result["year"],
+            result["silver_rows"],
+            result["seconds"],
+            result["path"],
+        )
+        return {**manifest, **result}
+
+    # ---------- LAR branch ----------
     checked = check_source.expand(source=get_sources())
     downloaded = download.expand(source=checked)
     extracted = extract.expand(source=downloaded)
@@ -269,6 +335,23 @@ def hmda_pipeline():
     verified = verify_count.expand(source=manifested)
     silvered = spark_to_silver.expand(manifest=verified)
     verify_silver.expand(source=silvered)
+
+    # ---------- Panel branch: same download path, own count, own Spark job ----------
+    # .override gives the reused tasks their own ids (otherwise: download__1, ...)
+    panel_checked = check_source.override(task_id="panel_check_source").expand(
+        source=get_panel_sources()
+    )
+    panel_downloaded = download.override(task_id="panel_download").expand(
+        source=panel_checked
+    )
+    panel_extracted = extract.override(task_id="panel_extract").expand(
+        source=panel_downloaded
+    )
+    panel_manifested = write_manifest.override(task_id="panel_write_manifest").expand(
+        source=panel_extracted
+    )
+    panel_counted = count_panel.expand(source=panel_manifested)
+    panel_to_silver.expand(manifest=panel_counted)
 
 
 hmda_pipeline()

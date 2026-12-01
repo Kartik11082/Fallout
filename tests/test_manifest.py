@@ -1,5 +1,10 @@
 import pytest
-from hmda.manifest import MANIFEST_FIELDS, apply_count, build_manifest
+from hmda.manifest import (
+    MANIFEST_FIELDS,
+    apply_count,
+    apply_panel_count,
+    build_manifest,
+)
 
 
 def _source() -> dict:
@@ -81,3 +86,32 @@ def test_build_manifest_accepts_a_panel_source():
 
     assert manifest["published_record_count"] is None
     assert manifest["verified"] is False
+
+
+def test_panel_count_is_recorded_but_never_verified():
+    manifest = {
+        "published_record_count": None,
+        "loaded_record_count": None,
+        "verified": False,
+    }
+
+    result = apply_panel_count(manifest, 5852, "2026-12-01T00:00:00Z")
+
+    assert result["loaded_record_count"] == 5852
+    assert result["verified"] is False
+    assert result["counted_at"] == "2026-12-01T00:00:00Z"
+    assert "verified_at" not in result
+
+
+def test_panel_count_does_not_change_its_input():
+    manifest = {"loaded_record_count": None, "verified": False}
+
+    apply_panel_count(manifest, 5852, "2026-12-01T00:00:00Z")
+
+    assert manifest == {"loaded_record_count": None, "verified": False}
+
+
+def test_panel_count_of_zero_fails():
+    # Zero rows would sail through Spark's "rows in = rows out" check
+    with pytest.raises(ValueError, match="0 rows"):
+        apply_panel_count({"activity_year": 2017}, 0, "2026-12-01T00:00:00Z")
