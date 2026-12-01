@@ -327,6 +327,16 @@ def hmda_pipeline():
         )
         return {**manifest, **result}
 
+    # ---------- Gold ----------
+
+    # One `dbt build` after every year's LAR and Panel are in Silver.
+    # build = seeds + models + tests, in dependency order. Any failed dbt test
+    # makes dbt exit non-zero, which turns this task (and the run) red.
+    # dbt has its own venv, so it runs as a program, not a Python import.
+    @task.bash
+    def dbt_build() -> str:
+        return "cd /opt/airflow/dbt && /opt/dbt-venv/bin/dbt build"
+
     # ---------- LAR branch ----------
     checked = check_source.expand(source=get_sources())
     downloaded = download.expand(source=checked)
@@ -334,7 +344,7 @@ def hmda_pipeline():
     manifested = write_manifest.expand(source=extracted)
     verified = verify_count.expand(source=manifested)
     silvered = spark_to_silver.expand(manifest=verified)
-    verify_silver.expand(source=silvered)
+    lar_silver_done = verify_silver.expand(source=silvered)
 
     # ---------- Panel branch: same download path, own count, own Spark job ----------
     # .override gives the reused tasks their own ids (otherwise: download__1, ...)
@@ -351,7 +361,12 @@ def hmda_pipeline():
         source=panel_extracted
     )
     panel_counted = count_panel.expand(source=panel_manifested)
-    panel_to_silver.expand(manifest=panel_counted)
+    panel_silver_done = panel_to_silver.expand(manifest=panel_counted)
+
+    # ---------- Gold: waits for BOTH branches, every mapped year ----------
+    # Upstream tasks are mapped (one copy per year); a plain task downstream
+    # waits for all copies, so dbt runs once per DAG run, not once per year
+    [lar_silver_done, panel_silver_done] >> dbt_build()
 
 
 hmda_pipeline()

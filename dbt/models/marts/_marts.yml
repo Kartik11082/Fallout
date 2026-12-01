@@ -10,5 +10,26 @@ models:
         description: "LAR Records with action_taken 1–5. Checked against Silver by assert_mart_applications_match_silver."
         data_tests: [not_null]
 
+  - name: mart_state_year
+    description: "One row per state per Activity Year, same columns as mart_yearly_funnel plus state names. Includes the 'NA' / Unknown row. Totals checked by assert_state_year_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: state_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_state'), field: state_key}
+
+  - name: mart_loan_mix
+    description: "One row per Activity Year x loan type x loan purpose: funnel counts, rates and originated dollars (thousands). Totals checked by assert_loan_mix_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: loan_type_code
+        data_tests: [not_null]
+      - name: loan_purpose_code
+        data_tests: [not_null]
+
   - name: story_eras
     description: "One row: Floor Year, its Origination Rate, and Recovery Year (D4). Null until 2008–2010 are loaded; checked by assert_story_eras_consistent."
