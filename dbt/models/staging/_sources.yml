@@ -6,3 +6,5 @@ sources:
     tables:
       - name: lar
         description: "One row per LAR Record, typed by Spark (slice 2). Partitioned by year."
+      - name: panel
+        description: "One row per Lender per Activity Year, from the CFPB Panel file, typed by Spark (slice 3 step 5). Partitioned by year."

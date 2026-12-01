@@ -97,3 +97,20 @@ models:
     columns:
       - name: year
         data_tests: [unique, not_null]
+  - name: dim_lender
+    description: "One row per Lender per Activity Year, from the Panel file. Key (year, respondent_id, agency_code): uniqueness and the fact join are checked by singular tests in tests/."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: respondent_id
+        data_tests: [not_null]
+      - name: agency_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_agency'), field: agency_code}
+      - name: lender_name
+        data_tests: [not_null]
+      - name: parent_lender_name
+        description: "Top holding company, else direct parent, else the Lender itself."
+        data_tests: [not_null]
