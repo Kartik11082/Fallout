@@ -1,0 +1,14 @@
+hmda: # must match `profile:` in dbt_project.yml later
+  target: dev
+  outputs:
+    dev:
+      type: athena
+      region_name: us-east-2
+      database: awsdatacatalog # Glue's catalog name; dbt debug will confirm
+      schema: hmda_gold
+      work_group: hmda
+      aws_profile_name: hmda
+      s3_staging_dir: s3://hmda-platform-athena-results-223455088419/dbt/
+      s3_data_dir: s3://hmda-platform-lake-223455088419/gold/
+      s3_data_naming: schema_table
+      threads: 4

@@ -76,10 +76,13 @@ x-airflow-common: &airflow-common
     AIRFLOW_CONFIG: "/opt/airflow/config/airflow.cfg"
     # HMDA: sign in to AWS with the hmda profile (mounted read-only below)
     AWS_PROFILE: hmda
+    DBT_PROFILES_DIR: /opt/airflow/dbt
     AWS_DEFAULT_REGION: us-east-2
   volumes:
     # HMDA: tests, read-only, for running Spark tests inside the container
     - ${AIRFLOW_PROJ_DIR:-.}/../tests:/opt/airflow/tests:ro
+    # HMDA: the dbt project at the repo root (also holds profiles.yml, see DBT_PROFILES_DIR)
+    - ${AIRFLOW_PROJ_DIR:-.}/../dbt:/opt/airflow/dbt
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     # HMDA: logs in a named Docker volume, not a folder OneDrive syncs
     - airflow-logs:/opt/airflow/logs
