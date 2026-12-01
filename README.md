@@ -1,4 +1,5 @@
 # HMDA Mortgage Story: Collapse and Recovery, 2007-2017
+[![Ask DeepWiki](https://deepwiki.com/badge.svg)](https://deepwiki.com/Kartik11082/Fallout)
 
 An interactive data story that processes eleven years of U.S. Home Mortgage Disclosure Act (HMDA) records with PySpark and shows how mortgage lending collapsed after 2008 and recovered.
 
