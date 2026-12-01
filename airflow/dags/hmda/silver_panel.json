@@ -1,0 +1,128 @@
+{
+    "table": "hmda_silver.panel",
+    "partition_keys": [
+        {
+            "name": "year",
+            "type": "int"
+        }
+    ],
+    "columns": [
+        {
+            "name": "activity_year",
+            "bronze_name": "Activity Year",
+            "type": "int"
+        },
+        {
+            "name": "respondent_id",
+            "bronze_name": "Respondent ID",
+            "type": "string"
+        },
+        {
+            "name": "agency_code",
+            "bronze_name": "Agency Code",
+            "type": "int"
+        },
+        {
+            "name": "parent_respondent_id",
+            "bronze_name": "Parent Respondent ID",
+            "type": "string"
+        },
+        {
+            "name": "parent_name",
+            "bronze_name": "Parent Name (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "parent_city",
+            "bronze_name": "Parent City (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "parent_state",
+            "bronze_name": "Parent State (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "region",
+            "bronze_name": "Region",
+            "type": "int"
+        },
+        {
+            "name": "assets",
+            "bronze_name": "Assets",
+            "type": "bigint"
+        },
+        {
+            "name": "other_lender_code",
+            "bronze_name": "Other Lender Code",
+            "type": "int"
+        },
+        {
+            "name": "respondent_name",
+            "bronze_name": "Respondent Name (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "respondent_city",
+            "bronze_name": "Respondent City (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "respondent_state",
+            "bronze_name": "Respondent State (Panel)",
+            "type": "string"
+        },
+        {
+            "name": "top_holder_rssd_id",
+            "bronze_name": "Top Holder RSSD ID",
+            "type": "bigint"
+        },
+        {
+            "name": "top_holder_name",
+            "bronze_name": "Top Holder Name",
+            "type": "string"
+        },
+        {
+            "name": "top_holder_city",
+            "bronze_name": "Top Holder City",
+            "type": "string"
+        },
+        {
+            "name": "top_holder_state",
+            "bronze_name": "Top Holder State",
+            "type": "string"
+        },
+        {
+            "name": "top_holder_country",
+            "bronze_name": "Top Holder Country",
+            "type": "string"
+        },
+        {
+            "name": "respondent_rssd_id",
+            "bronze_name": "Respondent RSSD ID",
+            "type": "bigint"
+        },
+        {
+            "name": "parent_rssd_id",
+            "bronze_name": "Parent RSSD ID",
+            "type": "bigint"
+        },
+        {
+            "name": "respondent_fips_state",
+            "bronze_name": "Respondent FIPS State Number",
+            "type": "string"
+        },
+        {
+            "name": "source_file",
+            "type": "string"
+        },
+        {
+            "name": "source_sha256",
+            "type": "string"
+        },
+        {
+            "name": "ingested_at",
+            "type": "timestamp"
+        }
+    ]
+}

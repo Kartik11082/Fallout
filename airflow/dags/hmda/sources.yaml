@@ -8,3 +8,6 @@
   published_record_count: 14285496
   published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-01; HEAD Content-Length 182021055)
   expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2017_panel.zip
+    expected_sha256: null

@@ -1,3 +1,4 @@
+import pytest
 from hmda.layout import bronze_keys, silver_prefix
 
 SOURCE_2017 = {
@@ -29,3 +30,30 @@ def test_csv_gz_sits_where_the_glue_table_looks():
 def test_silver_prefix_for_2017():
     # One folder per year, so overwriting 2017 can never touch another year
     assert silver_prefix(2017) == "silver/lar/year=2017/"
+
+
+PANEL_2017 = {
+    "dataset": "panel",
+    "activity_year": 2017,
+    "source_url": "https://files.consumerfinance.gov/hmda-historic-institution-data/"
+    "hmda_2017_panel.zip",
+}
+
+
+def test_bronze_keys_for_panel_2017():
+    # No variant= segment: the Panel file has one variant only
+    assert bronze_keys(PANEL_2017) == {
+        "zip": "bronze/panel/year=2017/hmda_2017_panel.zip",
+        "manifest": "bronze/panel/year=2017/manifest.json",
+        "csv_gz": "bronze/panel_csv/year=2017/hmda_2017_panel.csv.gz",
+    }
+
+
+def test_silver_prefix_for_panel():
+    assert silver_prefix(2017, "panel") == "silver/panel/year=2017/"
+
+
+def test_silver_prefix_rejects_unknown_dataset():
+    # A typo must fail, not quietly write to silver/<typo>/
+    with pytest.raises(ValueError, match="pannel"):
+        silver_prefix(2017, "pannel")

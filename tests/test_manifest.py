@@ -61,3 +61,23 @@ def test_build_manifest_raises_when_a_field_is_missing():
 
     with pytest.raises(ValueError, match="sha256"):
         build_manifest(source)
+
+
+def test_build_manifest_accepts_a_panel_source():
+    # Panel: file_variant and published_record_count are None ("doesn't apply"), not missing
+    source = {
+        "dataset": "panel",
+        "activity_year": 2017,
+        "source_url": "https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2017_panel.zip",
+        "file_variant": None,
+        "sha256": "abc",
+        "bytes": 228820,
+        "etag": "e",
+        "last_modified": "lm",
+        "downloaded_at": "2026-12-01T00:00:00Z",
+        "published_record_count": None,
+    }
+    manifest = build_manifest(source)
+
+    assert manifest["published_record_count"] is None
+    assert manifest["verified"] is False

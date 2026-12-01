@@ -18,6 +18,13 @@ locals {
   ]
 
   lar_codes_location = "s3://${aws_s3_bucket.lake.bucket}/bronze/lar_csv/variant=codes"
+
+  # Panel (slice 3 step 5): one schema file for Bronze, Silver and Spark.
+  # Columns with a bronze_name come from the CSV; the 3 lineage columns don't.
+  panel_schema          = jsondecode(file("${path.module}/../../airflow/dags/hmda/silver_panel.json"))
+  panel_csv_columns     = [for c in local.panel_schema.columns : c.name if can(c.bronze_name)]
+  panel_csv_location    = "s3://${aws_s3_bucket.lake.bucket}/bronze/panel_csv"
+  panel_silver_location = "s3://${aws_s3_bucket.lake.bucket}/silver/panel"
 }
 
 # ---------- Glue databases ----------
@@ -107,6 +114,95 @@ resource "aws_glue_catalog_table" "silver_lar" {
 
     dynamic "columns" {
       for_each = local.silver_schema.columns
+
+      content {
+        name = columns.value.name
+        type = columns.value.type
+      }
+    }
+  }
+}
+
+# ---------- Bronze Panel table over the .csv.gz files ----------
+# Columns are named by position in snake_case: Glue can't hold the header's
+# spaces and parentheses. Spark checks the real header text (bronze_name).
+resource "aws_glue_catalog_table" "panel_csv" {
+  name          = "panel_csv"
+  database_name = aws_glue_catalog_database.this["hmda_bronze"].name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "classification"            = "csv"
+    "skip.header.line.count"    = "1"
+    "projection.enabled"        = "true"
+    "projection.year.type"      = "integer"
+    "projection.year.range"     = "2007,2017"
+    "storage.location.template" = "${local.panel_csv_location}/year=$${year}"
+  }
+
+  partition_keys {
+    name = "year"
+    type = "string"
+  }
+
+  storage_descriptor {
+    location      = local.panel_csv_location
+    input_format  = "org.apache.hadoop.mapred.TextInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.HiveIgnoreKeyTextOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.serde2.OpenCSVSerde"
+      parameters = {
+        "separatorChar" = ","
+        "quoteChar"     = "\""
+      }
+    }
+
+    dynamic "columns" {
+      for_each = local.panel_csv_columns
+
+      content {
+        name = columns.value
+        type = "string"
+      }
+    }
+  }
+}
+
+# ---------- Silver Panel table over the Parquet files (schema from silver_panel.json) ----------
+resource "aws_glue_catalog_table" "silver_panel" {
+  name          = "panel"
+  database_name = aws_glue_catalog_database.this["hmda_silver"].name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "classification"            = "parquet"
+    "projection.enabled"        = "true"
+    "projection.year.type"      = "integer"
+    "projection.year.range"     = "2007,2017"
+    "storage.location.template" = "${local.panel_silver_location}/year=$${year}"
+  }
+
+  dynamic "partition_keys" {
+    for_each = local.panel_schema.partition_keys
+
+    content {
+      name = partition_keys.value.name
+      type = partition_keys.value.type
+    }
+  }
+
+  storage_descriptor {
+    location      = local.panel_silver_location
+    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+
+    dynamic "columns" {
+      for_each = local.panel_schema.columns
 
       content {
         name = columns.value.name
