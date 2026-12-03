@@ -71,6 +71,20 @@ def test_na_and_blank_become_null(spark):
     assert out["loan_amount_000s"] is None
 
 
+def test_spaces_only_become_null(spark):
+    # The 2007 file has " " where 2017 has ""; with ANSI casting " " would fail the job
+    out = one(spark, applicant_race_2=" ", edit_status="   ", respondent_id=" ")
+
+    assert out["applicant_race_2"] is None
+    assert out["edit_status"] is None
+    assert out["respondent_id"] is None
+
+
+def test_padded_value_is_kept_not_nulled(spark):
+    # Only spaces-ONLY values are missing; a padded code still casts to its number
+    assert one(spark, action_taken=" 3 ")["action_taken"] == 3
+
+
 def test_codes_become_ints(spark):
     out = one(spark, action_taken="3", applicant_income_000s="85")
 

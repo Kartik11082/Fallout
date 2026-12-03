@@ -132,7 +132,7 @@ def test_quoted_name_with_comma_stays_one_column(spark, tmp_path):
     path = write_csv(tmp_path, HEADER, [",".join(values)])
 
     row = to_silver_panel(
-        read_panel_bronze(spark, path, 2017), LINEAGE, 2017
+        read_panel_bronze(spark, path, 2017, "abc"), LINEAGE, 2017
     ).collect()[0]
 
     assert row.parent_name == "POPULAR NORTH AMERICA, INC."
@@ -144,8 +144,8 @@ def test_renamed_header_column_fails(spark, tmp_path):
     header = [("Total Assets" if h == "Assets" else h) for h in HEADER]
     path = write_csv(tmp_path, header, [",".join(["2017"] + [""] * (len(HEADER) - 1))])
 
-    with pytest.raises(Exception, match="CSV header does not conform to the schema"):
-        read_panel_bronze(spark, path, 2017).collect()
+    with pytest.raises(Exception, match="header doesn't match"):
+        read_panel_bronze(spark, path, 2017, "abc").collect()
 
 
 # --- the 2007-2009 layout: 16 columns, older names ---
@@ -163,7 +163,7 @@ def test_2007_file_reads_and_maps_onto_the_same_silver_columns(spark, tmp_path):
     ]  # fmt: skip
     path = write_csv(tmp_path, OLD_HEADER, [",".join(values)])
 
-    df = to_silver_panel(read_panel_bronze(spark, path, 2007), LINEAGE, 2007)
+    df = to_silver_panel(read_panel_bronze(spark, path, 2007, "abc"), LINEAGE, 2007)
     row = df.collect()[0]
 
     assert len(df.columns) == 24  # same Silver table as 2010-2017
@@ -180,7 +180,7 @@ def test_2007_columns_the_layout_lacks_are_null(spark, tmp_path):
     path = write_csv(tmp_path, OLD_HEADER, [",".join(values)])
 
     row = to_silver_panel(
-        read_panel_bronze(spark, path, 2007), LINEAGE, 2007
+        read_panel_bronze(spark, path, 2007, "abc"), LINEAGE, 2007
     ).collect()[0]
 
     assert row.top_holder_name is None
@@ -192,5 +192,5 @@ def test_2007_header_on_a_2010_year_fails(spark, tmp_path):
     # The layout is chosen by year, so an old-layout file under a new year still stops
     path = write_csv(tmp_path, OLD_HEADER, [",".join(["2010"] + [""] * 15)])
 
-    with pytest.raises(Exception, match="Number of column in CSV header"):
-        read_panel_bronze(spark, path, 2010).collect()
+    with pytest.raises(Exception, match="header doesn't match"):
+        read_panel_bronze(spark, path, 2010, "abc").collect()

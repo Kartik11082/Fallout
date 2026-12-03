@@ -20,7 +20,8 @@ def test_null_sql_covers_every_column(build_sql):
     sql = build_sql(2017)
 
     for column in data_columns():
-        assert f"count_if({column} " in sql
+        # Bronze trims before comparing (count_if(trim(col) ...)); Silver doesn't
+        assert f"count_if({column} " in sql or f"count_if(trim({column}) " in sql
         assert f"AS {column}" in sql
 
 
@@ -28,7 +29,8 @@ def test_bronze_uses_string_year_and_missing_tokens():
     sql = bronze_missing_sql(2017)
 
     assert "FROM hmda_bronze.lar_codes_csv WHERE year = '2017'" in sql
-    assert "count_if(state_code IN ('NA', '')) AS state_code" in sql
+    # trim(): " " (spaces only, seen in 2007) is missing too, as in to_silver()
+    assert "count_if(trim(state_code) IN ('NA', '')) AS state_code" in sql
 
 
 def test_silver_uses_int_year():
