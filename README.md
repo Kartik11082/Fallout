@@ -23,9 +23,9 @@ Only **2017** is loaded so far: the all-records file, 14,285,496 records, matchi
 
 ## Where it came from
 
-This started as a 24-hour entry for the EnVision x BALC Hackathon 2026 ("Data Grand Prix"): a PySpark script, a FastAPI server and a React story. That version is still in `fallout/` and `hmda_state/`, and the tag `hackathon-v1` points at it.
+This started as a 24-hour hackathon entry. The original version was removed from the repo and is still available at the git tag `hackathon-v1`.
 
-The rebuild keeps the story and the React pages, but every number now comes from a tested pipeline. Definitions were chosen to be correct for HMDA rather than to match the hackathon, so some numbers differ from it.
+Every number now comes from a tested pipeline, and definitions are chosen to be correct for HMDA.
 
 ## How it works
 
@@ -75,7 +75,6 @@ infra/terraform/      S3, Glue, Athena, IAM, site bucket and CloudFront
 frontend/             React + Vite dashboard (src/data reads and shapes the JSON)
 scripts/              deploy_site.ps1: build and publish the dashboard
 tests/                pytest for the pipeline code (Spark tests run in the container)
-fallout/, hmda_state/ the original hackathon pipeline and data
 ```
 
 ## Run it
