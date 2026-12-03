@@ -17,9 +17,14 @@ def silver_count_sql(year: int) -> str:
 
 
 def bronze_missing_sql(year: int) -> str:
-    """One query, one scan: for each column, how many values are a missing token."""
+    """One query, one scan: for each column, how many values are a missing token.
+
+    Trimmed first, like to_silver(), so " " counts as missing on both sides.
+    """
     tokens = ", ".join(f"'{t}'" for t in MISSING_TOKENS)  # 'NA', ''
-    counts = ", ".join(f"count_if({c} IN ({tokens})) AS {c}" for c in data_columns())
+    counts = ", ".join(
+        f"count_if(trim({c}) IN ({tokens})) AS {c}" for c in data_columns()
+    )
     # Bronze's `year` partition is a string
     return f"SELECT {counts} FROM {BRONZE_TABLE} WHERE year = '{int(year)}'"
 

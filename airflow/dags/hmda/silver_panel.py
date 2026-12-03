@@ -5,7 +5,11 @@ Same shape as silver.py (LAR), with four Panel differences:
 - cleaning is trim → blank to null → pad → cast, because Panel pads values with spaces;
 - the gate is "fingerprinted and counted", not "verified": the CFPB publishes no Panel count;
 - 2007-2009 files use an older 16-column layout (layout_2007_2009 in the schema file):
-  13 columns map onto the same Silver names, 3 are dropped, and the 8 it lacks are null.
+  13 columns map onto the same Silver names, 3 are dropped, and the 8 it lacks are null;
+- the CSV is parsed in Python before Spark (a few thousand rows), so every row's field
+  count is checked. Spark fills a short row's missing columns with null, even in
+  FAILFAST mode, which shifts values into the wrong columns. A short or long row fails
+  the job unless silver_panel.json lists a reviewed repair for that exact file and line.
 """
 
 import json
@@ -35,6 +39,81 @@ def header_layout(year: int) -> list[tuple[str, str | None]]:
     if int(year) in old["years"]:
         return [(c["bronze_name"], c["name"]) for c in old["columns"]]
     return [(c["bronze_name"], c["name"]) for c in csv_columns()]
+
+
+def panel_repairs(year: int, source_sha256: str) -> list[dict]:
+    """Reviewed repairs for this exact published file (same year AND same SHA-256)."""
+    return [
+        r
+        for r in load_panel_schema().get("repairs", [])
+        if r["year"] == int(year) and r["source_sha256"] == source_sha256
+    ]
+
+
+def apply_repair(row: list[str], repair: dict, width: int, where: str) -> list[str]:
+    """Split one field back into the fixed-width fields it swallowed. No guessing:
+    the respondent ID, the field's length and the resulting width must all match."""
+    i, widths = repair["split_field_index"], repair["widths"]
+    fits = (
+        row[1].strip() == repair["respondent_id"]
+        and len(row[i]) == sum(widths)
+        and len(row) + len(widths) - 1 == width
+    )
+    if not fits:
+        raise ValueError(
+            f"{where}: the repair listed for this line doesn't fit the row: {row}"
+        )
+    pieces, start = [], 0
+    for w in widths:
+        pieces.append(row[i][start : start + w])
+        start += w
+    return row[:i] + pieces + row[i + 1 :]
+
+
+def parse_panel_rows(lines, year: int, source_sha256: str):
+    """Check a Panel CSV and return (header, rows), every row as long as the header.
+
+    lines: the CSV text, line by line (an open text file works). No Spark, no AWS.
+    The header must equal the year's layout, and a row with the wrong number of
+    fields fails unless panel_repairs() lists it. A listed repair that matches no
+    row also fails: it means the file or the repair is not what was reviewed.
+    """
+    import csv
+
+    reader = csv.reader(lines)
+    header = next(reader)
+    expected = [h for h, _ in header_layout(year)]
+    if header != expected:
+        raise ValueError(
+            f"year={year}: the Panel header doesn't match this year's layout. "
+            f"Got {header}, expected {expected}"
+        )
+
+    repairs = {r["line"]: r for r in panel_repairs(year, source_sha256)}
+    used, rows = set(), []
+    for row in reader:
+        if not row:  # a blank line, which Spark also skips
+            continue
+        if len(row) != len(header):
+            line = reader.line_num
+            where = f"year={year} line {line}"
+            if line not in repairs:
+                raise ValueError(
+                    f"{where}: {len(row)} fields, but the header has {len(header)}. "
+                    "Values would land in the wrong columns. If the cause is known, "
+                    "list a reviewed repair in silver_panel.json"
+                )
+            row = apply_repair(row, repairs[line], len(header), where)
+            used.add(line)
+        rows.append(row)
+
+    unused = sorted(set(repairs) - used)
+    if unused:
+        raise ValueError(
+            f"year={year}: repairs listed for lines {unused} matched no row; "
+            "the file is not the one the repair was reviewed against"
+        )
+    return header, rows
 
 
 def panel_lineage(manifest: dict, ingested_at) -> dict:
@@ -89,22 +168,20 @@ def to_silver_panel(raw_df, lineage: dict, year: int):
     return raw_df.select(*exprs)
 
 
-def read_panel_bronze(spark, path: str, year: int):
-    """Every column as a string; Spark checks the file's header against the year's layout."""
+def read_panel_bronze(spark, path: str, year: int, source_sha256: str):
+    """A local Panel .csv or .csv.gz → DataFrame, every column a string, named by
+    the header text. parse_panel_rows() checks the header and every row first."""
+    import gzip
+
     from pyspark.sql.types import StringType, StructField, StructType
 
-    schema = StructType(
-        [StructField(header, StringType()) for header, _ in header_layout(year)]
-    )
-    return (
-        spark.read.schema(schema)
-        .option("header", True)
-        # A malformed row stops the job instead of quietly becoming a row of nulls
-        .option("mode", "FAILFAST")
-        # Compare the real header with bronze_name instead of renaming by position
-        .option("enforceSchema", False)
-        .csv(path)
-    )
+    opener = gzip.open if path.endswith(".gz") else open
+    # newline="": let the csv module handle line endings (the files use CRLF)
+    with opener(path, "rt", encoding="utf-8", newline="") as f:
+        header, rows = parse_panel_rows(f, year, source_sha256)
+
+    schema = StructType([StructField(h, StringType()) for h in header])
+    return spark.createDataFrame(rows, schema)
 
 
 def run_silver_panel(year: int, bucket: str) -> dict:
@@ -115,6 +192,8 @@ def run_silver_panel(year: int, bucket: str) -> dict:
     loaded_record_count rows.
     """
     import datetime as dt
+    import os
+    import tempfile
     import time
 
     import boto3  # in the image via the Amazon provider
@@ -124,8 +203,9 @@ def run_silver_panel(year: int, bucket: str) -> dict:
     from hmda.spark_session import build_spark
 
     started = time.monotonic()
+    s3 = boto3.client("s3")
     manifest_key = f"bronze/panel/year={int(year)}/manifest.json"
-    body = boto3.client("s3").get_object(Bucket=bucket, Key=manifest_key)["Body"].read()
+    body = s3.get_object(Bucket=bucket, Key=manifest_key)["Body"].read()
     manifest = json.loads(body)
     if manifest.get("activity_year") != year:
         raise ValueError(
@@ -137,8 +217,13 @@ def run_silver_panel(year: int, bucket: str) -> dict:
 
     spark = build_spark("hmda-silver-panel")
     try:
-        raw = read_panel_bronze(spark, f"s3a://{bucket}/{manifest['csv_gz_key']}", year)
-        # One file: 5,852 rows is far below any reason to split
+        # The file is small (under 1 MB zipped), so Python reads it locally and checks
+        # every row before Spark sees it
+        with tempfile.TemporaryDirectory() as tmp:
+            local = os.path.join(tmp, "panel.csv.gz")
+            s3.download_file(bucket, manifest["csv_gz_key"], local)
+            raw = read_panel_bronze(spark, local, year, manifest["sha256"])
+        # One file: about 8,000 rows is far below any reason to split
         write_silver(to_silver_panel(raw, lineage, year), silver_path, files=1)
         # Rows in = rows out: count what actually landed in S3
         written = spark.read.parquet(silver_path).count()

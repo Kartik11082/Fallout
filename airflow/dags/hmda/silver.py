@@ -49,8 +49,11 @@ def to_silver(raw_df, lineage: dict):
         else:
             # Missing token → null FIRST, then cast. With ANSI mode on, casting "NA"
             # to int would fail; any other value that can't be cast still fails the job.
+            # Compared after trimming: the 2007 file has " " (spaces only) where 2017
+            # has "", and " " can't be cast. silver_checks counts missing the same way.
             raw = F.col(name)
-            expr = F.when(raw.isin(MISSING_TOKENS), None).otherwise(raw).cast(type_)
+            missing = F.trim(raw).isin(MISSING_TOKENS)
+            expr = F.when(missing, None).otherwise(raw).cast(type_)
         exprs.append(expr.alias(name))
 
     # One select: schema order, and any column not in the schema is dropped

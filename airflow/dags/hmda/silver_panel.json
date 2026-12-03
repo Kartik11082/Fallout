@@ -198,5 +198,21 @@
                 "name": null
             }
         ]
-    }
+    },
+    "repairs": [
+        {
+            "year": 2007,
+            "source_sha256": "6890f5fad41d6a2bfdf272dc8dfea8c166e364e39c03d1e9d234aafee3c94f4c",
+            "line": 8611,
+            "respondent_id": "9900000375",
+            "split_field_index": 2,
+            "widths": [
+                1,
+                10,
+                30,
+                25
+            ],
+            "why": "The CFPB built this CSV from a fixed-width file. On this line Parent ID, Parent Name and Parent City were blank and lost their commas, so field 3 is Agency Code (1) + 65 spaces and the row has 13 fields. Splitting it at the fixed widths gives back the 16 fields. Checked 2026-12-02: the only short row in the 2007-2016 Panel files."
+        }
+    ]
 }

@@ -69,7 +69,7 @@ seeds:
         data_tests: [unique, not_null]
 
   - name: agency
-    description: "HMDA agency codes (the regulator a Lender reports to)."
+    description: "HMDA agency codes (the regulator a Lender reports to). Code 4 (OTS, Office of Thrift Supervision) is not on the current code sheet; it comes from the CFPB data dictionary panel_2007-2009.pdf and appears in 2007 data (5,000,564 LAR records, 606 Lenders)."
     meta: *lar_code_sheet
     config:
       column_types: { code: int, abbreviation: varchar, label: varchar }
