@@ -22,3 +22,18 @@ output "lar_codes_table" {
   description = "Bronze table over the codes .csv.gz files"
   value       = aws_glue_catalog_table.lar_codes_csv.name
 }
+
+output "site_bucket" {
+  description = "Private S3 bucket holding the dashboard files (read only by CloudFront)"
+  value       = aws_s3_bucket.site.bucket
+}
+
+output "distribution_id" {
+  description = "CloudFront distribution id, needed to invalidate the cache after an export"
+  value       = aws_cloudfront_distribution.site.id
+}
+
+output "site_url" {
+  description = "Public dashboard address"
+  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
+}
