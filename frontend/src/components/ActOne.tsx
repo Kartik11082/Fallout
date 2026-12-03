@@ -1,274 +1,155 @@
-import { useLayoutEffect, useRef, useState } from "react";
 import { Area, AreaChart, CartesianGrid, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { CollapseData } from "../dataService";
-import { LoanTypeAmountTooltip } from "./LoanTypeAmountTooltip";
+import { fmtDollars000s, fmtMillions, fmtPp, fmtRate } from "../data/format";
+import { BASE_YEAR, CRISIS_WINDOW, crisisSummary, funnelSeries, inRange, loanTypeSeries } from "../data/select";
+import type { Dashboard } from "../data/types";
+import { cardClass, tileClass, tooltipStyle } from "./styles";
+import { LegendChip, NeedsYears, PageNav, TrendFrame } from "./ui";
 
 interface ActOneProps {
   onPrev: () => void;
   onNext: () => void;
-  story: CollapseData;
+  data: Dashboard;
 }
 
-interface ApprovalCollapseCardProps {
-  story: CollapseData;
-}
+// The collapse is told on 2007 (the baseline) through the end of the crisis window
+const COLLAPSE_YEARS: [number, number] = [BASE_YEAR, CRISIS_WINDOW[1]];
 
-function ApprovalCollapseCard({ story }: ApprovalCollapseCardProps) {
-  const [isFlipped, setIsFlipped] = useState(false);
-  const [frontHeight, setFrontHeight] = useState(188);
-  const [backHeight, setBackHeight] = useState(188);
-  const frontMeasureRef = useRef<HTMLDivElement | null>(null);
-  const backMeasureRef = useRef<HTMLDivElement | null>(null);
-
-  useLayoutEffect(() => {
-    const measureHeights = () => {
-      const nextFrontHeight = frontMeasureRef.current?.offsetHeight ?? 188;
-      const nextBackHeight = backMeasureRef.current?.offsetHeight ?? nextFrontHeight;
-      setFrontHeight(nextFrontHeight);
-      setBackHeight(nextBackHeight);
-    };
-
-    measureHeights();
-    window.addEventListener("resize", measureHeights);
-
-    return () => {
-      window.removeEventListener("resize", measureHeights);
-    };
-  }, [story]);
-
-  return (
-    <div
-      className="flip-card mt-8"
-      style={{ height: `${isFlipped ? backHeight : frontHeight}px` }}
-      onMouseEnter={() => setIsFlipped(true)}
-      onMouseLeave={() => setIsFlipped(false)}
-      onFocus={() => setIsFlipped(true)}
-      onBlur={() => setIsFlipped(false)}
-      tabIndex={0}
-    >
-      <div ref={frontMeasureRef} className="pointer-events-none absolute inset-x-0 top-0 -z-10 opacity-0">
-        <div className="rounded-[28px] border border-[var(--color-border)] bg-[var(--color-coral-soft)] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]">Approval collapse</p>
-          <p className="mt-4 text-5xl font-semibold text-[var(--color-coral)]">-31 pp</p>
-        </div>
-      </div>
-
-      <div ref={backMeasureRef} className="pointer-events-none absolute inset-x-0 top-0 -z-10 opacity-0">
-        <div className="rounded-[28px] border border-[var(--color-border)] bg-[var(--color-ink)] p-5 text-white">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/65">What this shows</p>
-          <p className="mt-4 text-base leading-7">
-            This card captures how sharply approvals fell once credit conditions tightened. The drop matters because it marks the moment demand was still there, but lenders stopped converting applications into loans.
-          </p>
-        </div>
-      </div>
-
-      <div className="flip-card-inner">
-        <div className="flip-face rounded-[28px] border border-[var(--color-border)] bg-[var(--color-coral-soft)] p-5">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]">Approval collapse</p>
-          <p className="mt-4 text-5xl font-semibold text-[var(--color-coral)]">-31 pp</p>
-        </div>
-
-        <div className="flip-face flip-face-back rounded-[28px] border border-[var(--color-border)] bg-[var(--color-ink)] p-5 text-white">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-white/65">What this shows</p>
-          <p className="mt-4 text-base leading-7">
-            This card captures how sharply approvals fell once credit conditions tightened. The drop matters because it marks the moment demand was still there, but lenders stopped converting applications into loans.
-          </p>
-        </div>
-      </div>
-
-      <div className="mt-4 rounded-[22px] border border-[var(--color-border)] bg-white/80 p-4 text-sm leading-6 text-[var(--color-ink)] md:hidden">
-        This card captures how sharply approvals fell once credit conditions tightened, which is why it anchors the collapse story.
-      </div>
-    </div>
-  );
-}
-
-export function ActOne({ onPrev, onNext, story }: ActOneProps) {
-  const gapSeries = story.gapSeries.map((point) => ({
-    ...point,
-    gap: parseInt(Math.max(point.applications - point.originations, 0).toString()),
-  }));
-  const loanTypeSeries = story.loanTypeSeries;
-  const mix2009 = loanTypeSeries.find((point) => point.year === 2009) ?? loanTypeSeries[2] ?? null;
+export function ActOne({ onPrev, onNext, data }: ActOneProps) {
+  const loaded = data.meta.years_loaded;
+  const crisis = crisisSummary(data.yearly, data.eras);
+  const funnel = funnelSeries(data.yearly).filter((point) => inRange(point.year, COLLAPSE_YEARS));
+  const loanTypes = loanTypeSeries(data.loanMix).filter((point) => inRange(point.year, COLLAPSE_YEARS));
+  const need = `${COLLAPSE_YEARS[0]}–${COLLAPSE_YEARS[1]} loaded`;
 
   return (
     <div className="mx-auto flex w-full max-w-[1400px] flex-col gap-10 px-4 py-8 md:px-8 md:py-10">
       <section className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <aside className="rounded-[32px] border border-[var(--color-border)] bg-[var(--color-surface)] p-8 shadow-[var(--shadow-soft)]">
+        <aside className={cardClass}>
           <p className="text-[11px] font-semibold uppercase tracking-[0.26em] text-[var(--color-muted)]">Act one</p>
           <h2 className="mt-4 text-4xl leading-tight text-[var(--color-ink)]" style={{ fontFamily: "var(--font-display)" }}>
             The collapse
           </h2>
-          <p className="mt-5 text-base leading-7 text-[var(--color-ink)]">The market froze fast, then lending standards shifted.</p>
+          <p className="mt-5 text-base leading-7 text-[var(--color-ink)]">
+            How far the share of applications that became loans fell between the 2007 baseline and the worst crisis year.
+          </p>
 
-          <ApprovalCollapseCard story={story} />
+          <div className="mt-8 rounded-[28px] border border-[var(--color-border)] bg-[var(--color-coral-soft)] p-5">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--color-muted)]">Origination Rate drop</p>
+            {crisis.dropPp !== null && crisis.floor !== null ? (
+              <>
+                <p className="mt-4 text-5xl font-semibold text-[var(--color-coral)]">{fmtPp(crisis.dropPp)}</p>
+                <p className="mt-2 text-sm text-[var(--color-ink)]">
+                  {fmtRate(crisis.baseRate)} in {BASE_YEAR} to {fmtRate(crisis.floor.rate)} in {crisis.floor.year}
+                </p>
+              </>
+            ) : (
+              <NeedsYears need={`${BASE_YEAR} and the crisis years ${CRISIS_WINDOW[0]}–${CRISIS_WINDOW[1]}`} loaded={loaded} className="mt-4 bg-white/60" />
+            )}
+            <p className="mt-3 text-xs leading-5 text-[var(--color-muted)]">
+              Origination Rate = originations ÷ applications. The floor year is the crisis year with the lowest rate, computed in dbt.
+            </p>
+          </div>
 
-          <div className="mt-6 space-y-3">
-            {[
-              `${story.kpis.applicationsPeak} applications at the peak`,
-              `${story.kpis.originationsFloor} originated at the floor`,
-              `${story.kpis.approvalDrop} total approval-rate drop`,
-            ].map((line) => (
-              <div key={line} className="rounded-[20px] border border-[var(--color-border)] bg-[var(--color-sand)] px-4 py-3 text-sm text-[var(--color-ink)]">
-                {line}
-              </div>
-            ))}
+          <div className="mt-6 space-y-3 text-sm text-[var(--color-ink)]">
+            <div className="rounded-[20px] border border-[var(--color-border)] bg-[var(--color-sand)] px-4 py-3">
+              Most applications in a loaded year:{" "}
+              {crisis.peakApplications ? `${fmtMillions(crisis.peakApplications.value)} (${crisis.peakApplications.year})` : "—"}
+            </div>
+            <div className="rounded-[20px] border border-[var(--color-border)] bg-[var(--color-sand)] px-4 py-3">
+              Floor year: {crisis.floor ? crisis.floor.year : `needs ${CRISIS_WINDOW[0]}–${CRISIS_WINDOW[1]}`}
+            </div>
           </div>
         </aside>
 
         <div className="space-y-6">
-          <article className="rounded-[32px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] md:p-8">
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <h3 className="text-2xl font-semibold text-[var(--color-ink)]">
-                  Mortgage approvals broke sharply between 2007 and 2009.
-                </h3>
-                <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
-                  X-axis: year. Y-axis: loan volume in millions, with applications above originations.
-                </p>
-              </div>
-              <div className="rounded-full bg-[var(--color-coral-soft)] px-4 py-2 text-sm text-[var(--color-coral)]">
-                Marker year: {story.approvalShift.floorYear}
-              </div>
-            </div>
-
+          <article className={cardClass}>
+            <h3 className="text-2xl font-semibold text-[var(--color-ink)]">Applications and originations, {COLLAPSE_YEARS[0]}–{COLLAPSE_YEARS[1]}</h3>
+            <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
+              X-axis: year. Y-axis: millions of applications (action taken 1–5) and originated loans. The shaded band is the gap.
+            </p>
             <div className="mt-6 flex flex-wrap gap-3 text-sm text-[var(--color-ink)]">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-accent)]" />
-                <span>Applications</span>
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-mint)]" />
-                <span>Originations</span>
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-coral-soft)]" />
-                <span>Gap between applications and originations</span>
-              </div>
+              <LegendChip color="var(--color-accent)" label="Applications" />
+              <LegendChip color="var(--color-mint)" label="Originations" />
+              <LegendChip color="var(--color-coral-soft)" label="Gap" />
             </div>
-
-            <div className="mt-6 h-[340px] rounded-[24px] border border-[var(--color-border)] bg-[var(--color-page)] p-4">
-              {gapSeries.length > 0 ? (
+            {funnel.length > 0 ? (
+              <TrendFrame points={funnel.length} loaded={loaded} height={340}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={gapSeries}>
+                  <AreaChart data={funnel}>
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                     <XAxis dataKey="year" axisLine={false} tickLine={false} stroke="var(--color-muted)" />
-                    <YAxis axisLine={false} tickLine={false} stroke="var(--color-muted)" width={48} tickFormatter={(value) => `${value}M`} />
-                    <Tooltip contentStyle={{ borderRadius: 12, border: '1px solid var(--color-border)', fontSize: 13 }} formatter={(value: any, name: any) => [`${value}M`, name === 'gapFill' ? 'Applications (gap fill)' : String(name).charAt(0).toUpperCase() + String(name).slice(1)]} labelFormatter={(label) => `Year: ${label}`} />
-                    {story.markers.floorYear !== null ? <ReferenceLine x={story.markers.floorYear} stroke="var(--color-coral)" strokeDasharray="4 4" /> : null}
-                    <Area type="monotone" dataKey="originations" stackId="gap-band" stroke="none" fill="transparent" fillOpacity={0} />
-                    <Area type="monotone" dataKey="gap" stackId="gap-band" stroke="none" fill="var(--color-coral-soft)" />
-                    <Area type="monotone" dataKey="originations" stroke="var(--color-mint)" fill="var(--color-mint-soft)" fillOpacity={0.8} />
-                    <Area type="monotone" dataKey="applications" stroke="var(--color-accent)" fill="var(--color-accent-soft)" fillOpacity={0.65} />
+                    <YAxis axisLine={false} tickLine={false} stroke="var(--color-muted)" width={56} tickFormatter={(v) => fmtMillions(Number(v))} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [fmtMillions(Number(v)), String(name)]} labelFormatter={(l) => `Year: ${l}`} />
+                    {crisis.floor ? <ReferenceLine x={crisis.floor.year} stroke="var(--color-coral)" strokeDasharray="4 4" /> : null}
+                    <Area type="monotone" dataKey="originations" stackId="band" stroke="none" fill="transparent" legendType="none" tooltipType="none" />
+                    <Area type="monotone" dataKey="gap" name="Gap" stackId="band" stroke="none" fill="var(--color-coral-soft)" />
+                    <Area type="monotone" dataKey="originations" name="Originations" stroke="var(--color-mint)" fill="var(--color-mint-soft)" fillOpacity={0.8} />
+                    <Area type="monotone" dataKey="applications" name="Applications" stroke="var(--color-accent)" fill="var(--color-accent-soft)" fillOpacity={0.65} />
                   </AreaChart>
                 </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-[16px] border border-dashed border-[var(--color-border)] text-sm text-[var(--color-muted)]">
-                  X chart data missing
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-3">
-              {(gapSeries.length > 0
-                ? gapSeries.slice(0, 3).map((point) => (
-                  <div key={point.year} className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4">
+              </TrendFrame>
+            ) : (
+              <div className="mt-6 h-[200px]">
+                <NeedsYears need={need} loaded={loaded} />
+              </div>
+            )}
+            {funnel.length > 0 ? (
+              <div className="mt-6 grid gap-4 md:grid-cols-4">
+                {funnel.map((point) => (
+                  <div key={point.year} className={tileClass}>
                     <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-muted)]">{point.year}</p>
-                    <p className="mt-3 text-sm text-[var(--color-ink)]">{point.applications}M applications</p>
-                    <p className="mt-1 text-sm text-[var(--color-ink)]">{point.originations}M originations</p>
-                    <p className="mt-1 text-sm text-[var(--color-coral)]">{point.approvalRate ?? "X"}% approval rate</p>
+                    <p className="mt-3 text-sm text-[var(--color-ink)]">{fmtMillions(point.applications)} applications</p>
+                    <p className="mt-1 text-sm text-[var(--color-ink)]">{fmtMillions(point.originations)} originations</p>
+                    <p className="mt-1 text-sm text-[var(--color-coral)]">{fmtRate(point.originationRate)} Origination Rate</p>
                   </div>
-                ))
-                : [
-                  <div key="gap-x-1" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                  <div key="gap-x-2" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                  <div key="gap-x-3" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                ])}
-            </div>
+                ))}
+              </div>
+            ) : null}
           </article>
 
-          <article className="rounded-[32px] border border-[var(--color-border)] bg-[var(--color-surface)] p-6 shadow-[var(--shadow-soft)] md:p-8">
-            <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
-              <div>
-                <h3 className="text-2xl font-semibold text-[var(--color-ink)]">
-                  Private lending gave ground to government-backed production.
-                </h3>
-                <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
-                  X-axis: year. Y-axis: share of originated loans, split between conventional and government-backed lending.
-                </p>
-              </div>
-              <div className="rounded-full bg-[var(--color-mint-soft)] px-4 py-2 text-sm text-[var(--color-mint)]">
-                2009 mix: {mix2009 ? `${mix2009.conventional}% conventional / ${mix2009.govtBacked}% government-backed` : "X"}
-              </div>
-            </div>
-
+          <article className={cardClass}>
+            <h3 className="text-2xl font-semibold text-[var(--color-ink)]">Government-backed share of originations, {COLLAPSE_YEARS[0]}–{COLLAPSE_YEARS[1]}</h3>
+            <p className="mt-3 text-sm leading-6 text-[var(--color-muted)]">
+              X-axis: year. Y-axis: share of originated loans. Government-backed = FHA, VA and FSA/RHS loans.
+            </p>
             <div className="mt-6 flex flex-wrap gap-3 text-sm text-[var(--color-ink)]">
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-accent)]" />
-                <span>Conventional share</span>
-              </div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-[var(--color-border)] bg-white/80 px-3 py-2">
-                <span className="h-2.5 w-2.5 rounded-full bg-[var(--color-mint)]" />
-                <span>Government-backed share</span>
-              </div>
+              <LegendChip color="var(--color-accent)" label="Conventional" />
+              <LegendChip color="var(--color-mint)" label="Government-backed" />
             </div>
-
-            <div className="mt-6 h-[320px] rounded-[24px] border border-[var(--color-border)] bg-[var(--color-page)] p-4">
-              {loanTypeSeries.length > 0 ? (
+            {loanTypes.length > 0 ? (
+              <TrendFrame points={loanTypes.length} loaded={loaded} height={320}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart data={loanTypeSeries} stackOffset="expand">
+                  <AreaChart data={loanTypes} stackOffset="expand">
                     <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" vertical={false} />
                     <XAxis dataKey="year" axisLine={false} tickLine={false} stroke="var(--color-muted)" />
-                    <YAxis axisLine={false} tickLine={false} stroke="var(--color-muted)" width={48} tickFormatter={(value) => `${Math.round(value * 100)}%`} />
-                    <Tooltip content={<LoanTypeAmountTooltip />} />
-                    {mix2009 ? <ReferenceLine x={mix2009.year} stroke="var(--color-accent)" strokeDasharray="4 4" /> : null}
-                    <Area type="monotone" dataKey="conventional" stackId="1" stroke="none" fill="var(--color-accent)" fillOpacity={0.85} />
-                    <Area type="monotone" dataKey="govtBacked" stackId="1" stroke="none" fill="var(--color-mint)" fillOpacity={0.85} />
+                    <YAxis axisLine={false} tickLine={false} stroke="var(--color-muted)" width={48} tickFormatter={(v) => fmtRate(Number(v), 0)} />
+                    <Tooltip contentStyle={tooltipStyle} formatter={(v, name) => [fmtMillions(Number(v)), String(name)]} labelFormatter={(l) => `Year: ${l}`} />
+                    <Area type="monotone" dataKey="conventional" name="Conventional" stackId="1" stroke="none" fill="var(--color-accent)" fillOpacity={0.85} />
+                    <Area type="monotone" dataKey="govtBacked" name="Government-backed" stackId="1" stroke="none" fill="var(--color-mint)" fillOpacity={0.85} />
                   </AreaChart>
                 </ResponsiveContainer>
-              ) : (
-                <div className="flex h-full items-center justify-center rounded-[16px] border border-dashed border-[var(--color-border)] text-sm text-[var(--color-muted)]">
-                  X chart data missing
-                </div>
-              )}
-            </div>
-
-            <div className="mt-6 grid gap-4 md:grid-cols-4">
-              {(loanTypeSeries.length > 0
-                ? loanTypeSeries.map((point) => (
-                  <div key={point.year} className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4">
+              </TrendFrame>
+            ) : (
+              <div className="mt-6 h-[200px]">
+                <NeedsYears need={need} loaded={loaded} />
+              </div>
+            )}
+            {loanTypes.length > 0 ? (
+              <div className="mt-6 grid gap-4 md:grid-cols-4">
+                {loanTypes.map((point) => (
+                  <div key={point.year} className={tileClass}>
                     <p className="text-xs uppercase tracking-[0.24em] text-[var(--color-muted)]">{point.year}</p>
-                    <p className="mt-2 text-sm text-[var(--color-accent)]">{point.conventional}% conventional</p>
-                    <p className="mt-1 text-sm text-[var(--color-mint)]">{point.govtBacked}% government-backed</p>
+                    <p className="mt-2 text-sm text-[var(--color-mint)]">{fmtRate(point.govtShare)} government-backed</p>
+                    <p className="mt-1 text-sm text-[var(--color-muted)]">{fmtDollars000s(point.govtAmount000s)} lent</p>
                   </div>
-                ))
-                : [
-                  <div key="loan-x-1" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                  <div key="loan-x-2" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                  <div key="loan-x-3" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                  <div key="loan-x-4" className="rounded-[20px] border border-[var(--color-border)] bg-white/80 p-4 text-sm text-[var(--color-muted)]">X</div>,
-                ])}
-            </div>
+                ))}
+              </div>
+            ) : null}
           </article>
         </div>
       </section>
 
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <button
-          type="button"
-          onClick={onPrev}
-          className="rounded-full border border-[var(--color-border)] bg-white/80 px-5 py-3 text-sm font-semibold text-[var(--color-ink)] transition hover:border-[var(--color-accent)]"
-        >
-          Back to overview
-        </button>
-        <button
-          type="button"
-          onClick={onNext}
-          className="rounded-full bg-[var(--color-accent)] px-5 py-3 text-sm font-semibold text-white transition hover:bg-[var(--color-ink)]"
-        >
-          Continue to recovery
-        </button>
-      </div>
+      <PageNav onPrev={onPrev} onNext={onNext} prevLabel="Back to overview" nextLabel="Continue to recovery" />
     </div>
   );
 }
