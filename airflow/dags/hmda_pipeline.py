@@ -337,6 +337,41 @@ def hmda_pipeline():
     def dbt_build() -> str:
         return "cd /opt/airflow/dbt && /opt/dbt-venv/bin/dbt build"
 
+    # ---------- Publish: Gold marts + Bronze manifests -> the public site ----------
+
+    # Runs after dbt_build, so dbt's tests have already passed. This task then runs
+    # its own checks on the exported files BEFORE uploading, so a failed check leaves
+    # the last published data in place. Uses the same `hmda` AWS profile as every task.
+    @task
+    def export_marts_json() -> dict:
+        import boto3
+        from airflow.providers.amazon.aws.hooks.s3 import S3Hook
+        from airflow.sdk import Variable
+        from hmda.athena import run_query_rows
+        from hmda.publish import build_meta, collect_files, publish
+
+        workgroup = Variable.get("hmda_athena_workgroup")
+        s3 = S3Hook(aws_conn_id=None)
+
+        def fetch(sql: str) -> list[dict]:
+            return run_query_rows(sql, "hmda_gold", workgroup)
+
+        files = collect_files(fetch, s3, Variable.get("hmda_lake_bucket"))
+        generated_at = pendulum.now("UTC").isoformat()
+        meta = build_meta(files, generated_at)
+        keys = publish(
+            files,
+            meta,
+            s3.get_conn(),  # the plain boto3 S3 client: put_object lets us set headers
+            Variable.get("hmda_site_bucket"),
+            boto3.client("cloudfront"),
+            Variable.get("hmda_distribution_id"),
+            caller_reference=generated_at,
+        )
+        sizes = {name: len(text.encode("utf-8")) for name, text in files.items()}
+        log.info("published keys=%s bytes=%s", keys, sizes)
+        return {"generated_at": generated_at, "keys": keys, "bytes": sizes}
+
     # ---------- LAR branch ----------
     checked = check_source.expand(source=get_sources())
     downloaded = download.expand(source=checked)
@@ -366,7 +401,11 @@ def hmda_pipeline():
     # ---------- Gold: waits for BOTH branches, every mapped year ----------
     # Upstream tasks are mapped (one copy per year); a plain task downstream
     # waits for all copies, so dbt runs once per DAG run, not once per year
-    [lar_silver_done, panel_silver_done] >> dbt_build()
+    built = dbt_build()
+    [lar_silver_done, panel_silver_done] >> built
+
+    # ---------- Publish: only after dbt build (and all its tests) is green ----------
+    built >> export_marts_json()
 
 
 hmda_pipeline()
