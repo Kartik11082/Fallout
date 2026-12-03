@@ -919,7 +919,7 @@ wheels = [
 ]
 
 [[package]]
-name = "data-grand-prix-2026"
+name = "fallout"
 version = "0.1.0"
 source = { virtual = "." }
 

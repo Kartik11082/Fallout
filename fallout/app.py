@@ -17,7 +17,7 @@ ch.setFormatter(logging.Formatter("%(levelname)s - %(message)s"))
 logger.addHandler(ch)
 
 app = FastAPI(
-    title="Data Grand Prix API",
+    title="Fallout",
     description="Serves precomputed HMDA chart and story JSON exports to the visualization frontend.",
     version="1.2.0",
 )
@@ -184,4 +184,3 @@ if __name__ == "__main__":
 
     logger.info("Starting uvicorn on 0.0.0.0:8000...")
     uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True)
-

@@ -1,9 +1,10 @@
 import json
+
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 
 # 1. Read the JSON structure
-file_path = r"c:\Users\karke\OneDrive\Desktop\projects\DataGrandPrix\fallout\output\credit_freeze_analysis.json"
+file_path = r"c:\Users\karke\OneDrive\Desktop\projects\Fallout\fallout\output\credit_freeze_analysis.json"
 
 with open(file_path, "r") as f:
     data = json.load(f)
