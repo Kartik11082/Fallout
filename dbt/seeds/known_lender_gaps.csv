@@ -1,0 +1,3 @@
+year,respondent_id,agency_code,lar_records,reason
+2013,84-1542642,9,849,"Colorado Mortgage Alliance LLC files LAR in 2007-2013 and is in the Panel for 2007-2012, but CFPB's hmda_2013_panel file has no row for it (Bronze and Silver both hold all 7,189 rows of that file)."
+2014,41-1795868,7,173877,"Files LAR in 2014-2017 and is in the Panel as DITECH FINANCIAL LLC for 2015-2017, but CFPB's hmda_2014_panel file has no row for this key (Silver holds all 7,062 rows of that file)."

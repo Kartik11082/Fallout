@@ -18,8 +18,13 @@ action_taken,
 purchaser_type,
 hoepa_status,
 
--- where: kept as strings, because '06' is not 6
-state_code, county_code, census_tract_number, msamd,
+-- where: kept as strings, because '06' is not 6.
+-- CFPB's 2014 file dropped the leading zeros ('6', not '06'; '89', not '089').
+-- Padding is for values that are too short only: lpad would also cut a too-long
+-- value, and a bad code must stay visible so the dim_state test catches it.
+case when length(state_code) < 2 then lpad(state_code, 2, '0') else state_code end as state_code,
+case when length(county_code) < 3 then lpad(county_code, 3, '0') else county_code end as county_code,
+census_tract_number, msamd,
 
 -- applicant (codes; the applicant-profile dimension comes in step 4)
 applicant_ethnicity,

@@ -77,6 +77,25 @@ seeds:
       - name: code
         data_tests: [unique, not_null]
 
+  - name: known_lender_gaps
+    description: "LAR Lenders that CFPB's Panel file for the same year does not list. Each row names the exact year, Lender key and LAR Record count. assert_every_lar_record_has_a_lender skips only these keys, and fails if a listed count changes or a listed gap disappears. Found by Athena queries against Bronze and Silver, not published by CFPB."
+    meta:
+      source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2013_panel.zip
+    config:
+      column_types:
+        {
+          year: int,
+          respondent_id: varchar,
+          agency_code: int,
+          lar_records: bigint,
+          reason: varchar,
+        }
+    columns:
+      - name: respondent_id
+        data_tests: [not_null]
+      - name: lar_records
+        data_tests: [not_null]
+
   - name: states
     description: "State and territory FIPS codes, Census Bureau."
     meta:
