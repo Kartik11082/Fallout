@@ -1,3 +1,121 @@
+# One entry per Activity Year. published_record_count is what makes a Verified Year:
+# Athena's Bronze count must equal it. Counts and sizes for 2007-2016 come from
+# consumerfinance.gov/data-research/hmda/historic-data/?geo=nationwide&records=all-records&field_descriptions=codes
+# (checked 2026-12-02); each listed size matched the file's HEAD Content-Length.
+#
+# Panel files come in two layouts (CFPB data dictionaries panel_2007-2009.pdf and
+# panel_2010-2017.pdf). Check the 2007-2009 header before running panel_to_silver.
+
+- activity_year: 2007
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2007_nationwide_all-records_codes.zip
+  published_record_count: 26605695
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 461153015)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2007_panel.zip
+    expected_sha256: null
+
+- activity_year: 2008
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2008_nationwide_all-records_codes.zip
+  published_record_count: 17391570
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 309218535)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2008_panel.zip
+    expected_sha256: null
+
+- activity_year: 2009
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2009_nationwide_all-records_codes.zip
+  published_record_count: 19493491
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 331306969)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2009_panel.zip
+    expected_sha256: null
+
+- activity_year: 2010
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2010_nationwide_all-records_codes.zip
+  published_record_count: 16348557
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 367783947)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2010_panel.zip
+    expected_sha256: null
+
+- activity_year: 2011
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2011_nationwide_all-records_codes.zip
+  published_record_count: 14873415
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 335220558)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2011_panel.zip
+    expected_sha256: null
+
+- activity_year: 2012
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2012_nationwide_all-records_codes.zip
+  published_record_count: 18691551
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 434688766)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2012_panel.zip
+    expected_sha256: null
+
+- activity_year: 2013
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2013_nationwide_all-records_codes.zip
+  published_record_count: 17016159
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 400187028)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2013_panel.zip
+    expected_sha256: null
+
+- activity_year: 2014
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2014_nationwide_all-records_codes.zip
+  published_record_count: 12049341
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 537814267)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2014_panel.zip
+    expected_sha256: null
+
+- activity_year: 2015
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2015_nationwide_all-records_codes.zip
+  published_record_count: 14374184
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 337265498)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2015_panel.zip
+    expected_sha256: null
+
+- activity_year: 2016
+  subset: all-records
+  file_variant: codes
+  source_url: https://files.consumerfinance.gov/hmda-historic-loan-data/hmda_2016_nationwide_all-records_codes.zip
+  published_record_count: 16332987
+  published_count_source: consumerfinance.gov/data-research/hmda/historic-data/ (checked 2026-12-02; HEAD Content-Length 384109860)
+  expected_sha256: null
+  panel:
+    source_url: https://files.consumerfinance.gov/hmda-historic-institution-data/hmda_2016_panel.zip
+    expected_sha256: null
+
 - activity_year: 2017
   # All records, not the first-lien subset: the first-lien file holds only
   # originations (action_taken = 1 in every row), so it can't show a funnel

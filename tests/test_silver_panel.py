@@ -6,7 +6,12 @@ import pytest
 
 pytest.importorskip("pyspark")  # Spark tests run in the container; skipped on Windows
 
-from hmda.silver_panel import csv_columns, read_panel_bronze, to_silver_panel
+from hmda.silver_panel import (
+    csv_columns,
+    header_layout,
+    read_panel_bronze,
+    to_silver_panel,
+)
 from pyspark.sql import SparkSession
 
 LINEAGE = {
@@ -50,7 +55,7 @@ def panel_row(**overrides) -> dict:
 def one(spark, **overrides):
     """to_silver_panel() on a single row; returns that row."""
     df = spark.createDataFrame([panel_row(**overrides)])
-    return to_silver_panel(df, LINEAGE).collect()[0]
+    return to_silver_panel(df, LINEAGE, 2017).collect()[0]
 
 
 # --- cleaning rules, one per thing seen in the real 2017 file ---
@@ -93,7 +98,7 @@ def test_assets_above_int32_fit(spark):
 
 
 def test_columns_are_snake_case_in_schema_order(spark):
-    df = to_silver_panel(spark.createDataFrame([panel_row()]), LINEAGE)
+    df = to_silver_panel(spark.createDataFrame([panel_row()]), LINEAGE, 2017)
 
     assert df.columns[:3] == ["activity_year", "respondent_id", "agency_code"]
     assert df.columns[-3:] == ["source_file", "source_sha256", "ingested_at"]
@@ -126,7 +131,9 @@ def test_quoted_name_with_comma_stays_one_column(spark, tmp_path):
     values += [""] * (len(HEADER) - len(values))
     path = write_csv(tmp_path, HEADER, [",".join(values)])
 
-    row = to_silver_panel(read_panel_bronze(spark, path), LINEAGE).collect()[0]
+    row = to_silver_panel(
+        read_panel_bronze(spark, path, 2017), LINEAGE, 2017
+    ).collect()[0]
 
     assert row.parent_name == "POPULAR NORTH AMERICA, INC."
     assert row.parent_rssd_id is None
@@ -138,4 +145,52 @@ def test_renamed_header_column_fails(spark, tmp_path):
     path = write_csv(tmp_path, header, [",".join(["2017"] + [""] * (len(HEADER) - 1))])
 
     with pytest.raises(Exception, match="CSV header does not conform to the schema"):
-        read_panel_bronze(spark, path).collect()
+        read_panel_bronze(spark, path, 2017).collect()
+
+
+# --- the 2007-2009 layout: 16 columns, older names ---
+
+OLD_HEADER = [header for header, _ in header_layout(2007)]
+
+
+def test_2007_file_reads_and_maps_onto_the_same_silver_columns(spark, tmp_path):
+    # Values in the shape of the real 2007 file's first data row (padded with spaces)
+    values = [
+        "2007", "95-4769926", "7", "0000001074", "FARMERS INSURANCE GROUP FEDERA",
+        "LOS ANGELOS              ", "CA", "09", "0000500000", "5",
+        "COMMUNITY MORTGAGE FUNDING  LL", "3201 W. TEMPLE AVE. SUITE 120           ",
+        "POMONA                   ", "CA", "91768     ", "95-4769926",
+    ]  # fmt: skip
+    path = write_csv(tmp_path, OLD_HEADER, [",".join(values)])
+
+    df = to_silver_panel(read_panel_bronze(spark, path, 2007), LINEAGE, 2007)
+    row = df.collect()[0]
+
+    assert len(df.columns) == 24  # same Silver table as 2010-2017
+    assert (row.respondent_id, row.agency_code) == ("95-4769926", 7)
+    assert row.parent_respondent_id == "0000001074"
+    assert row.parent_city == "LOS ANGELOS"  # trimmed
+    assert (row.region, row.assets) == (9, 500000)
+    assert row.respondent_name == "COMMUNITY MORTGAGE FUNDING  LL"
+    assert row.respondent_city == "POMONA"
+
+
+def test_2007_columns_the_layout_lacks_are_null(spark, tmp_path):
+    values = ["2007", "1", "7"] + [""] * (len(OLD_HEADER) - 3)
+    path = write_csv(tmp_path, OLD_HEADER, [",".join(values)])
+
+    row = to_silver_panel(
+        read_panel_bronze(spark, path, 2007), LINEAGE, 2007
+    ).collect()[0]
+
+    assert row.top_holder_name is None
+    assert row.respondent_rssd_id is None
+    assert row.respondent_fips_state is None
+
+
+def test_2007_header_on_a_2010_year_fails(spark, tmp_path):
+    # The layout is chosen by year, so an old-layout file under a new year still stops
+    path = write_csv(tmp_path, OLD_HEADER, [",".join(["2010"] + [""] * 15)])
+
+    with pytest.raises(Exception, match="Number of column in CSV header"):
+        read_panel_bronze(spark, path, 2010).collect()

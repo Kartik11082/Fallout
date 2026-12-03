@@ -124,5 +124,79 @@
             "name": "ingested_at",
             "type": "timestamp"
         }
-    ]
+    ],
+    "layout_2007_2009": {
+        "description": "Panel files for these years use the CFPB's older layout (data dictionary panel_2007-2009.pdf; header checked 2026-12-02). Columns in file order; name null = not kept in Silver. Silver columns this layout lacks are written as null.",
+        "years": [
+            2007,
+            2008,
+            2009
+        ],
+        "columns": [
+            {
+                "bronze_name": "Activity Year",
+                "name": "activity_year"
+            },
+            {
+                "bronze_name": "Respondent Identification Number",
+                "name": "respondent_id"
+            },
+            {
+                "bronze_name": "Agency Code",
+                "name": "agency_code"
+            },
+            {
+                "bronze_name": "Parent Identification Number",
+                "name": "parent_respondent_id"
+            },
+            {
+                "bronze_name": "Parent Name",
+                "name": "parent_name"
+            },
+            {
+                "bronze_name": "Parent City",
+                "name": "parent_city"
+            },
+            {
+                "bronze_name": "Parent State",
+                "name": "parent_state"
+            },
+            {
+                "bronze_name": "Region",
+                "name": "region"
+            },
+            {
+                "bronze_name": "Assets",
+                "name": "assets"
+            },
+            {
+                "bronze_name": "Other Lender Code",
+                "name": "other_lender_code"
+            },
+            {
+                "bronze_name": "Respondent Name",
+                "name": "respondent_name"
+            },
+            {
+                "bronze_name": "Respondent Address",
+                "name": null
+            },
+            {
+                "bronze_name": "Respondent City",
+                "name": "respondent_city"
+            },
+            {
+                "bronze_name": "Respondent State",
+                "name": "respondent_state"
+            },
+            {
+                "bronze_name": "Respondent Zip Code",
+                "name": null
+            },
+            {
+                "bronze_name": "Tax ID",
+                "name": null
+            }
+        ]
+    }
 }

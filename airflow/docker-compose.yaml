@@ -138,6 +138,9 @@ services:
       timeout: 10s
       retries: 5
       start_period: 30s
+      # Check every 5 s while starting, so the services waiting on this one
+      # start as soon as it answers instead of up to 30 s later
+      start_interval: 5s
     restart: always
     depends_on:
       <<: *airflow-common-depends-on
@@ -160,6 +163,10 @@ services:
     restart: always
     depends_on:
       <<: *airflow-common-depends-on
+      # Tasks report to the Execution API on the API server. Starting before it
+      # answers fails the first task with "Could not reach the Execution API server"
+      airflow-apiserver:
+        condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
 
@@ -225,6 +232,10 @@ services:
     restart: always
     depends_on:
       <<: *airflow-common-depends-on
+      # Tasks report to the Execution API on the API server. Starting before it
+      # answers fails the first task with "Could not reach the Execution API server"
+      airflow-apiserver:
+        condition: service_healthy
       airflow-init:
         condition: service_completed_successfully
 

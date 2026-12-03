@@ -1,9 +1,11 @@
 """Panel: Bronze .csv.gz → Silver Parquet (slice 3 step 5).
 
-Same shape as silver.py (LAR), with three Panel differences:
+Same shape as silver.py (LAR), with four Panel differences:
 - each column has two names: bronze_name (the CSV header text) and name (snake_case);
 - cleaning is trim → blank to null → pad → cast, because Panel pads values with spaces;
-- the gate is "fingerprinted and counted", not "verified": the CFPB publishes no Panel count.
+- the gate is "fingerprinted and counted", not "verified": the CFPB publishes no Panel count;
+- 2007-2009 files use an older 16-column layout (layout_2007_2009 in the schema file):
+  13 columns map onto the same Silver names, 3 are dropped, and the 8 it lacks are null.
 """
 
 import json
@@ -24,6 +26,15 @@ def load_panel_schema() -> dict:
 def csv_columns() -> list[dict]:
     """The 21 schema entries that come from the CSV (they have a bronze_name)."""
     return [c for c in load_panel_schema()["columns"] if "bronze_name" in c]
+
+
+def header_layout(year: int) -> list[tuple[str, str | None]]:
+    """The year's CSV columns in file order: (header text, Silver name or None to drop)."""
+    schema = load_panel_schema()
+    old = schema["layout_2007_2009"]
+    if int(year) in old["years"]:
+        return [(c["bronze_name"], c["name"]) for c in old["columns"]]
+    return [(c["bronze_name"], c["name"]) for c in csv_columns()]
 
 
 def panel_lineage(manifest: dict, ingested_at) -> dict:
@@ -47,19 +58,25 @@ def panel_lineage(manifest: dict, ingested_at) -> dict:
     }
 
 
-def to_silver_panel(raw_df, lineage: dict):
+def to_silver_panel(raw_df, lineage: dict, year: int):
     """Bronze strings (named by header text) → typed snake_case Silver columns. No I/O."""
     # Imported here so the schema helpers work where PySpark isn't installed (Windows)
     from pyspark.sql import functions as F
+
+    # Silver name → this year's header text, for the columns the file has
+    source = {name: header for header, name in header_layout(year) if name}
 
     exprs = []
     for column in load_panel_schema()["columns"]:
         name, type_ = column["name"], column["type"]
         if name in LINEAGE_COLUMNS:
             expr = F.lit(lineage[name]).cast(type_)
+        elif name not in source:
+            # The older layout has no such column (Top Holder, RSSD IDs, FIPS state)
+            expr = F.lit(None).cast(type_)
         else:
             # Backticks: the header text has spaces and parentheses
-            value = F.trim(F.col(f"`{column['bronze_name']}`"))
+            value = F.trim(F.col(f"`{source[name]}`"))
             # Trim first, so "   " also counts as blank
             value = F.when(value == "", None).otherwise(value)
             if name in LEFT_PAD_2:
@@ -72,12 +89,12 @@ def to_silver_panel(raw_df, lineage: dict):
     return raw_df.select(*exprs)
 
 
-def read_panel_bronze(spark, path: str):
-    """Every column as a string; Spark checks the file's header against bronze_name."""
+def read_panel_bronze(spark, path: str, year: int):
+    """Every column as a string; Spark checks the file's header against the year's layout."""
     from pyspark.sql.types import StringType, StructField, StructType
 
     schema = StructType(
-        [StructField(c["bronze_name"], StringType()) for c in csv_columns()]
+        [StructField(header, StringType()) for header, _ in header_layout(year)]
     )
     return (
         spark.read.schema(schema)
@@ -120,9 +137,9 @@ def run_silver_panel(year: int, bucket: str) -> dict:
 
     spark = build_spark("hmda-silver-panel")
     try:
-        raw = read_panel_bronze(spark, f"s3a://{bucket}/{manifest['csv_gz_key']}")
+        raw = read_panel_bronze(spark, f"s3a://{bucket}/{manifest['csv_gz_key']}", year)
         # One file: 5,852 rows is far below any reason to split
-        write_silver(to_silver_panel(raw, lineage), silver_path, files=1)
+        write_silver(to_silver_panel(raw, lineage, year), silver_path, files=1)
         # Rows in = rows out: count what actually landed in S3
         written = spark.read.parquet(silver_path).count()
     finally:
