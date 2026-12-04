@@ -1,0 +1,122 @@
+{
+ "status": "REQUEST_SUCCEEDED",
+ "responseTime": 0,
+ "message": [],
+ "Results": {
+  "series": [
+   {
+    "seriesID": "CUUR0000SA0",
+    "data": [
+     {
+      "year": "2017",
+      "period": "M12",
+      "periodName": "December",
+      "value": "246.524",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M11",
+      "periodName": "November",
+      "value": "246.669",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M10",
+      "periodName": "October",
+      "value": "246.663",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M09",
+      "periodName": "September",
+      "value": "246.819",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M08",
+      "periodName": "August",
+      "value": "245.519",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M07",
+      "periodName": "July",
+      "value": "244.786",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M06",
+      "periodName": "June",
+      "value": "244.955",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M05",
+      "periodName": "May",
+      "value": "244.733",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M04",
+      "periodName": "April",
+      "value": "244.524",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M03",
+      "periodName": "March",
+      "value": "243.801",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M02",
+      "periodName": "February",
+      "value": "243.603",
+      "footnotes": [
+       {}
+      ]
+     },
+     {
+      "year": "2017",
+      "period": "M01",
+      "periodName": "January",
+      "value": "242.839",
+      "footnotes": [
+       {}
+      ]
+     }
+    ]
+   }
+  ]
+ }
+}

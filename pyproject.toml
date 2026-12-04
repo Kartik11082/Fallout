@@ -14,7 +14,8 @@ dev = [
     "pytest",
     "ruff",
     "requests",
-    "pyyaml"
+    "pyyaml",
+    "pyarrow>=26.0.1",
 ]
 
 [tool.pytest.ini_options]

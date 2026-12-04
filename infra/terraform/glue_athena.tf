@@ -25,6 +25,12 @@ locals {
   panel_csv_columns     = [for c in local.panel_schema.columns : c.name if can(c.bronze_name)]
   panel_csv_location    = "s3://${aws_s3_bucket.lake.bucket}/bronze/panel_csv"
   panel_silver_location = "s3://${aws_s3_bucket.lake.bucket}/silver/panel"
+
+  # Reference series (Treasury 10-year yield, BLS CPI; ADR 0012). The schema and the
+  # list of series come from the same files the DAG reads, so they can't drift apart.
+  reference_schema          = jsondecode(file("${path.module}/../../airflow/dags/hmda/silver_reference.json"))
+  reference_series_ids      = [for s in yamldecode(file("${path.module}/../../airflow/dags/hmda/reference_sources.yaml")) : s.series_id]
+  reference_silver_location = "s3://${aws_s3_bucket.lake.bucket}/silver/reference_series"
 }
 
 # ---------- Glue databases ----------
@@ -203,6 +209,52 @@ resource "aws_glue_catalog_table" "silver_panel" {
 
     dynamic "columns" {
       for_each = local.panel_schema.columns
+
+      content {
+        name = columns.value.name
+        type = columns.value.type
+      }
+    }
+  }
+}
+
+# ---------- Silver reference series over Parquet (schema from silver_reference.json) ----------
+# No Bronze table: these files are a few hundred rows, so the DAG parses and counts
+# them in Python. Athena only needs to read Silver, for the row-count check and dbt.
+resource "aws_glue_catalog_table" "silver_reference_series" {
+  name          = "reference_series"
+  database_name = aws_glue_catalog_database.this["hmda_silver"].name
+  table_type    = "EXTERNAL_TABLE"
+
+  parameters = {
+    "classification"     = "parquet"
+    "projection.enabled" = "true"
+    # enum, not integer: the partitions are series names, listed in reference_sources.yaml
+    "projection.series_id.type"   = "enum"
+    "projection.series_id.values" = join(",", local.reference_series_ids)
+    "storage.location.template"   = "${local.reference_silver_location}/series_id=$${series_id}"
+  }
+
+  dynamic "partition_keys" {
+    for_each = local.reference_schema.partition_keys
+
+    content {
+      name = partition_keys.value.name
+      type = partition_keys.value.type
+    }
+  }
+
+  storage_descriptor {
+    location      = local.reference_silver_location
+    input_format  = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetInputFormat"
+    output_format = "org.apache.hadoop.hive.ql.io.parquet.MapredParquetOutputFormat"
+
+    ser_de_info {
+      serialization_library = "org.apache.hadoop.hive.ql.io.parquet.serde.ParquetHiveSerDe"
+    }
+
+    dynamic "columns" {
+      for_each = local.reference_schema.columns
 
       content {
         name = columns.value.name

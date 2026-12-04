@@ -4,9 +4,10 @@
 
 .DESCRIPTION
   The site bucket has two owners:
-    data/       the Airflow export_marts_json task (the JSON the page reads)
+    data/       the Airflow export_marts_json task (JSON for the page, Parquet for DuckDB)
+    exports/    the same task (CSV for Tableau)
     everything  this script (index.html, assets/, icons)
-  This script never writes, overwrites or deletes anything under data/.
+  This script never writes, overwrites or deletes anything under data/ or exports/.
 
   Upload order keeps every visitor on a working page:
     1. assets/  content-hashed by Vite, so cached for a year (immutable)
@@ -78,8 +79,10 @@ if (-not $found) {
 Invoke-Checked 'npm run build' { npm --prefix (Join-Path $root 'frontend') run build }
 
 if (-not (Test-Path (Join-Path $dist 'index.html'))) { throw "Build produced no dist\index.html." }
-if (Test-Path (Join-Path $dist 'data')) {
-    throw "dist\data exists: the build must never ship data/, which belongs to the Airflow export."
+foreach ($owned in 'data', 'exports') {
+    if (Test-Path (Join-Path $dist $owned)) {
+        throw "dist\$owned exists: the build must never ship $owned/, which belongs to the Airflow export."
+    }
 }
 
 $dry = @()
@@ -95,7 +98,7 @@ Invoke-Checked 'upload assets' {
 Write-Host "`n[2/4] icons and other root files (1 hour)"
 Invoke-Checked 'upload root files' {
     aws s3 sync $dist "s3://$bucket" @aws @dry `
-        --exclude 'assets/*' --exclude 'index.html' --exclude 'data/*' `
+        --exclude 'assets/*' --exclude 'index.html' --exclude 'data/*' --exclude 'exports/*' `
         --cache-control 'public, max-age=3600'
 }
 
