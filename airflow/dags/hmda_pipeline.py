@@ -327,9 +327,102 @@ def hmda_pipeline():
         )
         return {**manifest, **result}
 
+    # ---------- Reference series (Treasury 10-year yield, BLS CPI; ADR 0012) ----------
+    # Not tied to the `years` param. Every run checks Bronze against the pins, and
+    # downloads only if they differ: the data is frozen, so an outage at BLS or
+    # Treasury can't fail an HMDA batch. No Spark: a few hundred rows, in Python.
+
+    @task
+    def get_reference_sources() -> list[dict]:
+        from hmda.reference import load_reference_sources
+
+        return load_reference_sources()
+
+    @task
+    def reference_to_bronze(source: dict) -> dict:
+        import requests
+        from airflow.providers.amazon.aws.hooks.s3 import S3Hook
+        from airflow.sdk import Variable
+        from hmda.reference import ingest_to_bronze
+
+        # ingest_to_bronze checks every pin BEFORE uploading, like `download` does.
+        # When Bronze already holds the pinned files it downloads nothing
+        manifest = ingest_to_bronze(
+            source,
+            requests,
+            S3Hook(aws_conn_id=None).get_conn(),
+            Variable.get("hmda_lake_bucket"),
+            pendulum.now("UTC").isoformat(),
+        )
+        log.info(
+            "series=%s downloaded_at=%s bronze_rows=%s first=%s last=%s sha256=%s",
+            manifest["series_id"],
+            manifest["downloaded_at"],
+            manifest["bronze_row_count"],
+            manifest["first_date"],
+            manifest["last_date"],
+            [f["sha256"] for f in manifest["files"]],
+        )
+        return manifest
+
+    @task
+    def reference_to_silver(manifest: dict) -> dict:
+        import datetime as dt
+
+        from airflow.providers.amazon.aws.hooks.s3 import S3Hook
+        from airflow.sdk import Variable
+        from hmda.athena import run_query
+        from hmda.reference import (
+            SILVER_DATABASE,
+            apply_silver_count,
+            bronze_to_silver,
+            read_manifest,
+            silver_count_sql,
+            write_manifest,
+        )
+
+        series_id = manifest["series_id"]
+        bucket = Variable.get("hmda_lake_bucket")
+        s3 = S3Hook(aws_conn_id=None).get_conn()
+
+        # bronze_to_silver re-reads the manifest and files from S3 and refuses
+        # anything unpinned, so the rule holds even if this task runs on its own
+        # A plain datetime, the type the tests use (pendulum's is a subclass)
+        result = bronze_to_silver(series_id, s3, bucket, dt.datetime.now(dt.UTC))
+
+        # Rows in = rows out, counted through Athena and the Glue table
+        counted = int(
+            run_query(
+                silver_count_sql(series_id),
+                SILVER_DATABASE,
+                Variable.get("hmda_athena_workgroup"),
+            )["n"]
+        )
+        # Save the evidence first, then fail: Provenance shows both counts either way
+        manifest = apply_silver_count(
+            read_manifest(s3, bucket, series_id),
+            counted,
+            pendulum.now("UTC").isoformat(),
+        )
+        write_manifest(s3, bucket, manifest)
+        log.info(
+            "series=%s silver_rows=%s athena_rows=%s bronze_rows=%s",
+            series_id,
+            result["silver_rows"],
+            counted,
+            manifest["bronze_row_count"],
+        )
+        if counted != manifest["bronze_row_count"]:
+            raise ValueError(
+                f"series={series_id}: Athena counts {counted} Silver rows, "
+                f"Bronze has {manifest['bronze_row_count']}"
+            )
+        return manifest
+
     # ---------- Gold ----------
 
-    # One `dbt build` after every year's LAR and Panel are in Silver.
+    # One `dbt build` after every year's LAR and Panel, and every reference
+    # series, are in Silver.
     # build = seeds + models + tests, in dependency order. Any failed dbt test
     # makes dbt exit non-zero, which turns this task (and the run) red.
     # dbt has its own venv, so it runs as a program, not a Python import.
@@ -337,7 +430,8 @@ def hmda_pipeline():
     def dbt_build() -> str:
         return "cd /opt/airflow/dbt && /opt/dbt-venv/bin/dbt build"
 
-    # ---------- Publish: Gold marts + Bronze manifests -> the public site ----------
+    # ---------- Publish: Gold marts + manifests -> the public site ----------
+    # data/*.json for the page, data/parquet/ for DuckDB, exports/tableau/ for Tableau
 
     # Runs after dbt_build, so dbt's tests have already passed. This task then runs
     # its own checks on the exported files BEFORE uploading, so a failed check leaves
@@ -347,14 +441,14 @@ def hmda_pipeline():
         import boto3
         from airflow.providers.amazon.aws.hooks.s3 import S3Hook
         from airflow.sdk import Variable
-        from hmda.athena import run_query_rows
+        from hmda.athena import QueryResult, run_query_typed
         from hmda.publish import build_meta, collect_files, publish
 
         workgroup = Variable.get("hmda_athena_workgroup")
         s3 = S3Hook(aws_conn_id=None)
 
-        def fetch(sql: str) -> list[dict]:
-            return run_query_rows(sql, "hmda_gold", workgroup)
+        def fetch(sql: str) -> QueryResult:  # rows plus column types (for Parquet)
+            return run_query_typed(sql, "hmda_gold", workgroup)
 
         files = collect_files(fetch, s3, Variable.get("hmda_lake_bucket"))
         generated_at = pendulum.now("UTC").isoformat()
@@ -368,7 +462,7 @@ def hmda_pipeline():
             Variable.get("hmda_distribution_id"),
             caller_reference=generated_at,
         )
-        sizes = {name: len(text.encode("utf-8")) for name, text in files.items()}
+        sizes = {path: len(body) for path, body in files.items()}
         log.info("published keys=%s bytes=%s", keys, sizes)
         return {"generated_at": generated_at, "keys": keys, "bytes": sizes}
 
@@ -398,11 +492,15 @@ def hmda_pipeline():
     panel_counted = count_panel.expand(source=panel_manifested)
     panel_silver_done = panel_to_silver.expand(manifest=panel_counted)
 
-    # ---------- Gold: waits for BOTH branches, every mapped year ----------
-    # Upstream tasks are mapped (one copy per year); a plain task downstream
-    # waits for all copies, so dbt runs once per DAG run, not once per year
+    # ---------- Reference branch: one mapped copy per series ----------
+    reference_bronze = reference_to_bronze.expand(source=get_reference_sources())
+    reference_silver_done = reference_to_silver.expand(manifest=reference_bronze)
+
+    # ---------- Gold: waits for ALL THREE branches, every mapped copy ----------
+    # Upstream tasks are mapped (one copy per year or series); a plain task
+    # downstream waits for all copies, so dbt runs once per DAG run
     built = dbt_build()
-    [lar_silver_done, panel_silver_done] >> built
+    [lar_silver_done, panel_silver_done, reference_silver_done] >> built
 
     # ---------- Publish: only after dbt build (and all its tests) is green ----------
     built >> export_marts_json()

@@ -1,0 +1,66 @@
+# Reference series: outside data that gives the HMDA story context (ADR 0012).
+# They are not HMDA data and never make a Verified Year. dbt reads them only
+# through the marts (mart_rates_year, mart_cpi_year), so Provenance lists
+# everything the dashboard and the models saw.
+#
+# Kept apart from sources.yaml: load_sources() reads activity_year from every
+# entry there, and these entries have none.
+#
+# expected_sha256 is required here (never null). A mismatch fails the download
+# BEFORE anything reaches Bronze, the same rule as a pinned HMDA file.
+# Checked by hand on 2026-12-03.
+
+- series_id: treasury_10y
+  kind: treasury_csv
+  title: 10-year Treasury par yield (constant maturity), daily
+  publisher: U.S. Department of the Treasury
+  unit: percent
+  frequency: daily
+  value_column: "10 Yr" # read by header name: the two decade files have different columns
+  citation: >-
+    U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates, 10 Yr.
+    https://home.treasury.gov/resource-center/data-chart-center/interest-rates
+  rights: >-
+    Treasury's site states no reuse terms. Works of the U.S. federal government are
+    not under copyright (17 U.S.C. 105). The yields are computed by Treasury from
+    market quotes the Federal Reserve Bank of New York collects.
+  # The hashes equal the sha256 Treasury lists for these files in its own manifest
+  # (/api/rates/manifest.json, read by hand 2026-12-03). The DAG never calls that
+  # manifest: it is an internal endpoint of Treasury's web page, not a documented API.
+  pin_source: Treasury's published manifest, read 2026-12-03
+  retrieved: "2026-12-03"
+  files:
+    # Two-digit years in the Date column ("1/3/00"): each row must fall in `years`
+    - source_url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2000-2009.csv
+      years: [2000, 2009]
+      expected_sha256: 260156356f50bcc8d48a307c962520cd413605937b4cc5e19f83f7b165733424
+    - source_url: https://home.treasury.gov/resource-center/data-chart-center/interest-rates/daily-treasury-rate-archives/par-yield-curve-rates-2010-2019.csv
+      years: [2010, 2019]
+      expected_sha256: a9278f347b48b819d68f91961e3e1a18431514ae3763ef888cc9f1bdb064b254
+
+- series_id: cpi_u
+  kind: bls_api
+  title: CPI for All Urban Consumers, all items, U.S. city average, not seasonally adjusted (1982-84=100), monthly
+  publisher: U.S. Bureau of Labor Statistics
+  unit: index, 1982-84=100
+  frequency: monthly
+  bls_series_id: CUUR0000SA0 # not seasonally adjusted: never revised, BLS's usual deflator
+  api_url: https://api.bls.gov/publicAPI/v1/timeseries/data/
+  # The keyless API returns at most 10 years per request. A longer range is cut short
+  # with only a warning message, so the code also checks the years that come back.
+  year_ranges: [[2007, 2016], [2017, 2017]]
+  citation: >-
+    U.S. Bureau of Labor Statistics, Consumer Price Index for All Urban Consumers:
+    All Items in U.S. City Average, not seasonally adjusted (CUUR0000SA0).
+    https://data.bls.gov/timeseries/CUUR0000SA0
+  rights: >-
+    BLS: everything it publishes is in the public domain, except previously
+    copyrighted photographs and illustrations; it asks to be cited as the source.
+    https://www.bls.gov/opub/copyright-information.htm
+  # An API answer is not a file: it carries a responseTime that changes on every call.
+  # So the fingerprint is the SHA-256 of the canonical CSV built from it
+  # (reference.canonical_csv). BLS publishes no hash: this pin proves "unchanged
+  # since we first checked", not "matches the publisher".
+  pin_source: SHA-256 of our canonical CSV, first built 2026-12-03 (BLS publishes no hash)
+  retrieved: "2026-12-03"
+  expected_sha256: 9d36f8f20ad31f3c571c50cc34426be9ddfe77dbe08642b56fbbc82eacfe6b6d

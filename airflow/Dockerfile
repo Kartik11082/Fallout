@@ -5,7 +5,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends openjdk-21-jre-
 ENV JAVA_HOME=/usr/lib/jvm/java-21-openjdk-amd64
 
 USER airflow
-RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" "pyspark==4.2.1" pytest
+# pyarrow writes the reference-series Silver Parquet (hmda/reference.py); same
+# version as the dev group in pyproject.toml, so tests run what the DAG runs
+RUN pip install --no-cache-dir "apache-airflow==${AIRFLOW_VERSION}" "pyspark==4.2.1" "pyarrow==26.0.1" pytest
 
 # s3a: hadoop-aws must equal the Hadoop version bundled in pyspark (3.5.0),
 # plus its two compile-scope dependencies from the hadoop-aws 3.5.0 POM

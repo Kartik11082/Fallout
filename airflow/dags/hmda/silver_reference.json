@@ -1,0 +1,31 @@
+{
+    "table": "hmda_silver.reference_series",
+    "partition_keys": [
+        {
+            "name": "series_id",
+            "type": "string"
+        }
+    ],
+    "columns": [
+        {
+            "name": "observation_date",
+            "type": "date"
+        },
+        {
+            "name": "value",
+            "type": "double"
+        },
+        {
+            "name": "source_file",
+            "type": "string"
+        },
+        {
+            "name": "source_sha256",
+            "type": "string"
+        },
+        {
+            "name": "ingested_at",
+            "type": "timestamp"
+        }
+    ]
+}

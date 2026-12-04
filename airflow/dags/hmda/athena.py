@@ -1,3 +1,6 @@
+from dataclasses import dataclass
+
+
 def _run_to_completion(
     athena, sql: str, database: str, workgroup: str, timeout_s: int
 ) -> str:
@@ -73,18 +76,29 @@ def _convert_cell(
     return value  # varchar, date, ...: keep the text, so "06" keeps its zero
 
 
-def run_query_rows(
+@dataclass(frozen=True)
+class QueryResult:
+    """Every row of a query, plus each column's Athena type in result order.
+
+    The export needs the types as well as the values: a column that is all NULL
+    still has a type, and Parquet must be told it (it can't be guessed from None).
+    """
+
+    columns: tuple[tuple[str, str], ...]  # ((name, athena_type), ...)
+    rows: list[dict]
+
+
+def run_query_typed(
     sql: str, database: str, workgroup: str, timeout_s: int = 300, athena=None
-) -> list[dict]:
-    """Run one Athena query and return ALL rows as [{column_name: typed_value}, ...]."""
+) -> QueryResult:
+    """Run one Athena query and return ALL rows, typed, with the column types."""
     if athena is None:
         import boto3
 
         athena = boto3.client("athena")
     query_id = _run_to_completion(athena, sql, database, workgroup, timeout_s)
 
-    names: list[str] | None = None
-    types: list[str] = []
+    columns: tuple[tuple[str, str], ...] | None = None
     result: list[dict] = []
     # Athena returns at most 1,000 rows per call, so walk the pages
     pages = athena.get_paginator("get_query_results").paginate(
@@ -92,22 +106,27 @@ def run_query_rows(
     )
     for page in pages:
         rows = page["ResultSet"]["Rows"]
-        if names is None:
+        if columns is None:
             info = page["ResultSet"]["ResultSetMetadata"]["ColumnInfo"]
-            names = [column["Name"] for column in info]
-            types = [column["Type"] for column in info]
-            rows = rows[
-                1:
-            ]  # row 0 of the FIRST page is the header; later pages have none
+            columns = tuple((column["Name"], column["Type"]) for column in info)
+            # row 0 of the FIRST page is the header; later pages have none
+            rows = rows[1:]
         for row in rows:
             cells = [cell.get("VarCharValue") for cell in row["Data"]]
             result.append(
                 {
                     name: _convert_cell(cell, athena_type)
-                    for name, cell, athena_type in zip(names, cells, types, strict=True)
+                    for (name, athena_type), cell in zip(columns, cells, strict=True)
                 }
             )
-    return result
+    return QueryResult(columns or (), result)
+
+
+def run_query_rows(
+    sql: str, database: str, workgroup: str, timeout_s: int = 300, athena=None
+) -> list[dict]:
+    """Run one Athena query and return ALL rows as [{column_name: typed_value}, ...]."""
+    return run_query_typed(sql, database, workgroup, timeout_s, athena).rows
 
 
 def count_lar_records(
