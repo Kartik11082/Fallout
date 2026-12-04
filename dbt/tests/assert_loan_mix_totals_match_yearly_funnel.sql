@@ -9,7 +9,8 @@ with summed as (
         sum(decided_applications)   as decided_applications,
         sum(originations)           as originations,
         sum(denials)                as denials,
-        sum(originated_amount_000s) as originated_amount_000s
+        sum(originated_amount_000s) as originated_amount_000s,
+        sum(originated_amount_real_000s) as originated_amount_real_000s
     from {{ ref('mart_loan_mix') }}
     group by year
 )
@@ -27,3 +28,6 @@ where f.lar_records            is distinct from s.lar_records
    or f.originations           is distinct from s.originations
    or f.denials                is distinct from s.denials
    or f.originated_amount_000s is distinct from s.originated_amount_000s
+   -- Real Dollars are doubles: equal within one part in a billion
+   or abs(f.originated_amount_real_000s - s.originated_amount_real_000s)
+        > 1e-9 * abs(f.originated_amount_real_000s)

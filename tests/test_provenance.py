@@ -6,11 +6,15 @@ from hmda.provenance import (
     LAR_PREFIX,
     PANEL_PREFIX,
     PUBLIC_FIELDS,
+    REFERENCE_FILE_FIELDS,
+    REFERENCE_PREFIX,
+    REFERENCE_PUBLIC_FIELDS,
     build_provenance,
     export_provenance,
     lar_status,
     panel_status,
     read_manifests,
+    reference_status,
 )
 
 # The real 2017 manifests, as read from S3 on 2026-12-02
@@ -183,4 +187,78 @@ def test_same_lake_gives_identical_bytes():
 def test_envelope():
     doc = json.loads(export_provenance(_lake(), "bucket")["provenance.json"])
     assert doc["schema_version"] == 1
-    assert set(doc) == {"schema_version", "lar", "panel"}
+    assert set(doc) == {"schema_version", "lar", "panel", "reference"}
+    # A lake with no reference manifests yet still publishes: the list is empty
+    assert doc["reference"] == []
+
+
+# ---------- reference series (ADR 0012) ----------
+
+# Shaped like the manifest reference.ingest_to_bronze writes
+TREASURY = {
+    "series_id": "treasury_10y",
+    "kind": "treasury_csv",
+    "title": "10-year Treasury par yield (constant maturity), daily",
+    "publisher": "U.S. Department of the Treasury",
+    "unit": "percent",
+    "frequency": "daily",
+    "citation": "U.S. Department of the Treasury, Daily Treasury Par Yield Curve Rates",
+    "rights": "Works of the U.S. federal government are not under copyright",
+    "pin_source": "Treasury's published manifest, read 2026-12-03",
+    "value_column": "10 Yr",
+    "bls_series_id": None,
+    "files": [
+        {
+            "source_url": "https://home.treasury.gov/x/par-yield-curve-rates-2010-2019.csv",
+            "bronze_key": "bronze/reference/series_id=treasury_10y/par-yield-curve-rates-2010-2019.csv",
+            "years": [2010, 2019],
+            "sha256": "a9278f347b48b819d68f91961e3e1a18431514ae3763ef888cc9f1bdb064b254",
+            "expected_sha256": "a9278f347b48b819d68f91961e3e1a18431514ae3763ef888cc9f1bdb064b254",
+            "bytes": 160256,
+        }
+    ],
+    "bronze_row_count": 2503,
+    "first_date": "2010-01-04",
+    "last_date": "2019-12-31",
+    "downloaded_at": "2026-12-03T12:00:00+00:00",
+    "silver_row_count": None,
+}
+
+
+def test_reference_series_is_pinned_until_silver_is_counted():
+    assert reference_status(TREASURY) == "pinned"
+    assert reference_status({**TREASURY, "silver_row_count": 2503}) == "loaded"
+    assert reference_status({**TREASURY, "silver_row_count": 2502}) == "mismatch"
+
+
+def test_a_reference_file_off_its_pin_is_refused():
+    bad = copy.deepcopy(TREASURY)
+    bad["files"][0]["sha256"] = "0" * 64
+    with pytest.raises(ValueError, match="not pinned"):
+        reference_status(bad)
+
+
+def test_reference_rows_keep_only_public_fields():
+    doc = build_provenance([LAR_2017], [PANEL_2017], [TREASURY])
+    [row] = doc["reference"]
+
+    assert set(row) == {*REFERENCE_PUBLIC_FIELDS, "files", "status"}
+    assert set(row["files"][0]) == set(REFERENCE_FILE_FIELDS)
+    text = json.dumps(doc["reference"])
+    assert "bronze_key" not in text and "bronze/" not in text
+
+
+def test_reference_manifests_are_read_from_their_own_prefix():
+    s3 = _lake()
+    s3.objects[f"{REFERENCE_PREFIX}series_id=treasury_10y/manifest.json"] = json.dumps(
+        TREASURY
+    )
+    doc = json.loads(export_provenance(s3, "bucket")["provenance.json"])
+
+    assert [r["series_id"] for r in doc["reference"]] == ["treasury_10y"]
+    assert [r["activity_year"] for r in doc["lar"]] == [2017]  # LAR untouched
+
+
+def test_two_manifests_for_one_series_are_refused():
+    with pytest.raises(ValueError, match="same series"):
+        build_provenance([LAR_2017], [], [TREASURY, copy.deepcopy(TREASURY)])

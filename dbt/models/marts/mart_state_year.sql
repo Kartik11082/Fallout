@@ -14,6 +14,8 @@ select
     c.*,
     s.state_abbr,
     s.state_name,
-    {{ funnel_rates() }}
+    {{ funnel_rates() }},
+    {{ funnel_real_dollars() }}
 from counts c
 join {{ ref('dim_state') }} s on c.state_key = s.state_key
+left join {{ ref('mart_cpi_year') }} cpi on cpi.year = c.year

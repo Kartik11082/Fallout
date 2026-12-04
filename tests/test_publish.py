@@ -3,12 +3,14 @@ import json
 
 import pytest
 from hmda import publish as publish_module
-from hmda.publish import build_meta, collect_files, publish
+from hmda.publish import build_meta, collect_files, content_type, publish
 
 FILES = {
-    "yearly.json": json.dumps({"years_loaded": [2016, 2017], "rows": []}),
-    "state_year.json": "{}",
-    "provenance.json": "{}",
+    "data/yearly.json": json.dumps({"years_loaded": [2016, 2017], "rows": []}).encode(),
+    "data/state_year.json": b"{}",
+    "data/provenance.json": b"{}",
+    "data/parquet/mart_yearly_funnel.parquet": b"PAR1...PAR1",
+    "exports/tableau/mart_yearly_funnel.csv": b"year\n2017\n",
 }
 
 
@@ -32,73 +34,119 @@ def _publish(rec: Recorder, files=FILES, meta="{meta}"):
     return publish(files, meta, rec, "site-bucket", rec, "DIST123", "run-1")
 
 
+def _puts(rec: Recorder) -> dict:
+    return {c[1]["Key"]: c[1] for c in rec.calls if c[0] == "put"}
+
+
 def test_data_files_first_then_meta_then_invalidation():
     rec = Recorder()
     _publish(rec)
     kinds = [c[0] for c in rec.calls]
-    assert kinds == ["put", "put", "put", "put", "invalidate"]
+    assert kinds == ["put"] * (len(FILES) + 1) + ["invalidate"]
     keys = [c[1]["Key"] for c in rec.calls if c[0] == "put"]
     assert keys[-1] == "data/meta.json"
-    assert keys[:-1] == sorted(f"data/{n}" for n in FILES)
+    assert keys[:-1] == sorted(FILES)
 
 
-def test_everything_lands_in_the_site_bucket_under_data():
+def test_everything_lands_in_the_site_bucket_at_its_path():
     rec = Recorder()
     keys = _publish(rec)
-    assert all(k.startswith("data/") for k in keys)
+    assert set(keys) == {*FILES, "data/meta.json"}
     assert {c[1]["Bucket"] for c in rec.calls if c[0] == "put"} == {"site-bucket"}
 
 
-def test_headers_json_everywhere_and_meta_is_never_cached():
+def test_each_file_type_gets_its_content_type():
     rec = Recorder()
     _publish(rec)
-    puts = {c[1]["Key"]: c[1] for c in rec.calls if c[0] == "put"}
-    assert all(p["ContentType"] == "application/json" for p in puts.values())
-    assert puts["data/meta.json"]["CacheControl"] == "no-cache"
-    assert puts["data/yearly.json"]["CacheControl"] == "max-age=300"
+    puts = _puts(rec)
+    assert puts["data/yearly.json"]["ContentType"] == "application/json"
+    assert puts["data/meta.json"]["ContentType"] == "application/json"
+    assert (
+        puts["data/parquet/mart_yearly_funnel.parquet"]["ContentType"]
+        == "application/vnd.apache.parquet"
+    )
+    assert (
+        puts["exports/tableau/mart_yearly_funnel.csv"]["ContentType"]
+        == "text/csv; charset=utf-8"
+    )
 
 
-def test_body_is_the_utf8_bytes_of_the_text():
+def test_meta_is_never_cached_and_data_for_five_minutes():
     rec = Recorder()
-    _publish(rec, files={**FILES, "state_year.json": '{"n":"Curaçao"}'})
-    puts = {c[1]["Key"]: c[1] for c in rec.calls if c[0] == "put"}
-    assert puts["data/state_year.json"]["Body"] == '{"n":"Curaçao"}'.encode()
+    _publish(rec)
+    puts = _puts(rec)
+    assert puts["data/meta.json"]["CacheControl"] == "no-cache"
+    assert {p["CacheControl"] for k, p in puts.items() if k != "data/meta.json"} == {
+        "max-age=300"
+    }
 
 
-def test_one_wildcard_invalidation_with_a_unique_reference():
+def test_body_is_sent_as_given_and_meta_as_utf8():
+    rec = Recorder()
+    _publish(rec, meta='{"n":"Curaçao"}')
+    puts = _puts(rec)
+    assert puts["data/parquet/mart_yearly_funnel.parquet"]["Body"] == b"PAR1...PAR1"
+    assert puts["data/meta.json"]["Body"] == '{"n":"Curaçao"}'.encode()
+
+
+def test_invalidation_covers_data_and_exports_with_a_unique_reference():
     rec = Recorder()
     _publish(rec)
     (_, args) = rec.calls[-1]
     assert args["DistributionId"] == "DIST123"
-    assert args["InvalidationBatch"]["Paths"] == {"Quantity": 1, "Items": ["/data/*"]}
+    assert args["InvalidationBatch"]["Paths"] == {
+        "Quantity": 2,
+        "Items": ["/data/*", "/exports/*"],
+    }
     assert args["InvalidationBatch"]["CallerReference"] == "run-1"
+
+
+@pytest.mark.parametrize(
+    ("path", "message"),
+    [
+        ("data/notes.txt", "no content type"),
+        ("index.html", "no content type"),
+        ("tableau/x.csv", "outside"),  # no invalidation would clear it
+        ("data/meta.json", "meta.json"),  # only publish() writes it, and last
+    ],
+)
+def test_a_bad_path_fails_before_anything_is_uploaded(path, message):
+    rec = Recorder()
+    with pytest.raises(ValueError, match=message):
+        _publish(rec, files={**FILES, path: b"x"})
+    assert rec.calls == []
 
 
 def test_a_failed_upload_means_no_meta_and_no_invalidation():
     rec = Recorder(fail_on_key="data/state_year.json")
     with pytest.raises(RuntimeError, match="refused"):
         _publish(rec)
-    keys = [c[1]["Key"] for c in rec.calls if c[0] == "put"]
-    assert "data/meta.json" not in keys
+    assert "data/meta.json" not in _puts(rec)
     assert all(c[0] != "invalidate" for c in rec.calls)
 
 
-def test_meta_lists_years_sizes_and_fingerprints():
+def test_content_type_by_extension():
+    assert content_type("exports/tableau/a.b.csv") == "text/csv; charset=utf-8"
+    with pytest.raises(ValueError):
+        content_type("data/yearly")
+
+
+def test_meta_lists_years_sizes_and_fingerprints_of_every_file():
     meta = json.loads(build_meta(FILES, "2026-12-02T10:00:00+00:00"))
     assert meta["schema_version"] == 1
     assert meta["generated_at"] == "2026-12-02T10:00:00+00:00"
     assert meta["years_loaded"] == [2016, 2017]
     assert list(meta["files"]) == sorted(FILES)
-    text = FILES["state_year.json"]
-    assert meta["files"]["state_year.json"] == {
-        "bytes": len(text),
-        "sha256": hashlib.sha256(text.encode()).hexdigest(),
+    body = FILES["exports/tableau/mart_yearly_funnel.csv"]
+    assert meta["files"]["exports/tableau/mart_yearly_funnel.csv"] == {
+        "bytes": len(body),
+        "sha256": hashlib.sha256(body).hexdigest(),
     }
 
 
 def test_meta_counts_bytes_not_characters():
-    meta = json.loads(build_meta({**FILES, "provenance.json": "é"}, "t"))
-    assert meta["files"]["provenance.json"]["bytes"] == 2
+    meta = json.loads(build_meta({**FILES, "data/provenance.json": "é".encode()}, "t"))
+    assert meta["files"]["data/provenance.json"]["bytes"] == 2
 
 
 def test_meta_is_repeatable_for_the_same_run_time():
@@ -107,7 +155,7 @@ def test_meta_is_repeatable_for_the_same_run_time():
 
 def test_collect_files_merges_marts_and_provenance(monkeypatch):
     monkeypatch.setattr(
-        publish_module, "export_marts", lambda fetch: {"yearly.json": "y"}
+        publish_module, "export_marts", lambda fetch: {"data/yearly.json": b"y"}
     )
     monkeypatch.setattr(
         publish_module,
@@ -115,8 +163,8 @@ def test_collect_files_merges_marts_and_provenance(monkeypatch):
         lambda s3, bucket: {"provenance.json": f"p:{bucket}"},
     )
     assert collect_files(None, object(), "lake") == {
-        "yearly.json": "y",
-        "provenance.json": "p:lake",
+        "data/yearly.json": b"y",
+        "data/provenance.json": b"p:lake",
     }
 
 

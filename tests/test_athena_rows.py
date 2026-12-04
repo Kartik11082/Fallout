@@ -1,5 +1,5 @@
 import pytest
-from hmda.athena import _convert_cell, run_query, run_query_rows
+from hmda.athena import _convert_cell, run_query, run_query_rows, run_query_typed
 
 
 class FakeAthena:
@@ -128,3 +128,19 @@ def test_run_query_with_no_data_row_raises():
 )
 def test_convert_cell(value, athena_type, expected):
     assert _convert_cell(value, athena_type) == expected
+
+
+def test_typed_result_keeps_the_column_types_even_with_no_rows():
+    fake = FakeAthena(pages=[[HEADER]], columns=COLUMNS)
+    result = run_query_typed("select 1", "db", "wg", athena=fake)
+    assert result.columns == tuple(COLUMNS)
+    assert result.rows == []
+
+
+def test_typed_result_rows_match_run_query_rows():
+    fake = FakeAthena(
+        pages=[[HEADER, [_cell("2017"), _cell("06"), _cell(None)]]], columns=COLUMNS
+    )
+    assert run_query_typed("select 1", "db", "wg", athena=fake).rows == run_query_rows(
+        "select 1", "db", "wg", athena=fake
+    )

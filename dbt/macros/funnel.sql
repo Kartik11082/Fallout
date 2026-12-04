@@ -43,3 +43,10 @@
         cast(preapproval_denials as double)
                 / nullif(preapproval_decided_applications, 0)              as preapproval_application_denial_rate
 {% endmacro %}
+
+{# Real Dollars: put in the SELECT of a funnel mart that joins mart_cpi_year as
+   `left join {{ ref('mart_cpi_year') }} cpi on cpi.year = c.year`.
+   Applied to the year's total, so states and loan mix still add up to the year. #}
+{% macro funnel_real_dollars() %}
+        originated_amount_000s * cpi.factor_to_base_year as originated_amount_real_000s
+{% endmacro %}

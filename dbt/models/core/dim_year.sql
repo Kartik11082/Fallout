@@ -1,3 +1,3 @@
--- One row per Activity Year loaded. Story eras (Floor Year, Recovery Year) come in step 7.
+-- One row per Activity Year loaded. The story eras are computed in story_eras.
 select distinct year
 from {{ ref('stg_lar') }}

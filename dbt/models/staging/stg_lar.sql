@@ -22,9 +22,16 @@ hoepa_status,
 -- CFPB's 2014 file dropped the leading zeros ('6', not '06'; '89', not '089').
 -- Padding is for values that are too short only: lpad would also cut a too-long
 -- value, and a bad code must stay visible so the dim_state test catches it.
-case when length(state_code) < 2 then lpad(state_code, 2, '0') else state_code end as state_code,
-case when length(county_code) < 3 then lpad(county_code, 3, '0') else county_code end as county_code,
-census_tract_number, msamd,
+case
+    when length(state_code) < 2 then lpad (state_code, 2, '0')
+    else state_code
+end as state_code,
+case
+    when length(county_code) < 3 then lpad (county_code, 3, '0')
+    else county_code
+end as county_code,
+census_tract_number,
+msamd,
 
 -- applicant (codes; the applicant-profile dimension comes in step 4)
 applicant_ethnicity,
@@ -47,6 +54,7 @@ action_taken in (1, 2) as is_approval,
 action_taken = 3 as is_denial,
 
 -- lineage (added by Spark in slice 2)
+
 
 source_file,
     source_sha256,

@@ -9,6 +9,9 @@ models:
       - name: applications
         description: "LAR Records with action_taken 1–5. Checked against Silver by assert_mart_applications_match_silver."
         data_tests: [not_null]
+      - name: originated_amount_real_000s
+        description: "Real Dollars: originated dollars (thousands) times mart_cpi_year.factor_to_base_year. Null would mean a year without CPI."
+        data_tests: [not_null]
 
   - name: mart_state_year
     description: "One row per state per Activity Year, same columns as mart_yearly_funnel plus state names. Includes the 'NA' / Unknown row. Totals checked by assert_state_year_totals_match_yearly_funnel."
@@ -31,5 +34,60 @@ models:
       - name: loan_purpose_code
         data_tests: [not_null]
 
+  - name: mart_rates_year
+    description: "One row per Activity Year loaded: the 10-year Treasury par yield in percent (D18, ADR 0012). Average and year-end over trading days with a value; year-over-year change in percentage points. Same-year values: forecasts lag them (D17). Checked by assert_rates_year_in_range and assert_reference_marts_years_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [unique, not_null]
+      - name: rate_10y_avg
+        data_tests: [not_null]
+      - name: rate_10y_year_end
+        data_tests: [not_null]
+      - name: rate_10y_yoy_change
+        description: "Average minus the previous year's average. Silver starts in 2000, so it is set for every HMDA year."
+        data_tests: [not_null]
+
+  - name: mart_cpi_year
+    description: "One row per Activity Year loaded: CPI-U (not seasonally adjusted) annual average, rounded to 3 decimals as BLS publishes it, and the factor to base-year dollars (var deflator_base_year, 2017). Checked by assert_cpi_year_is_complete and assert_reference_marts_years_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [unique, not_null]
+      - name: cpi_avg
+        data_tests: [not_null]
+      - name: factor_to_base_year
+        data_tests: [not_null]
+
+  - name: mart_applicant_profile
+    description: "One row per Activity Year x income band x loan-size band (T3): Applications, decisions, Denial Rate, Real Dollars asked for and lent, and loan-to-income (ratio of totals). Bands are fixed in 2017 dollars (vars income_band_cuts_000s, loan_band_cuts_000s); 'Not reported' bands keep every Application. Totals checked by assert_applicant_profile_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: income_band
+        data_tests: [not_null]
+      - name: loan_band
+        data_tests: [not_null]
+
+  - name: mart_lender_concentration
+    description: "One row per Activity Year x Parent Lender rank (T3): the top N Parent Lenders by Applications (var lender_concentration_top_n), one 'all_other' row, and a 'not_in_panel' row for the known Panel gaps. Shares of the year's Applications, one by one and cumulative. Totals checked by assert_lender_concentration_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: row_order
+        data_tests: [not_null]
+      - name: row_kind
+        data_tests: [not_null]
+      - name: application_share
+        data_tests: [not_null]
+
+  - name: mart_denial_decomposition
+    description: "One row per Activity Year x loan type x loan purpose (T3): the change in Denial Rate since the base year (var story_base_year), split into mix_effect and within_effect (Kitagawa, symmetric). Summed over a year they equal the change in mart_yearly_funnel's Denial Rate; checked by assert_denial_decomposition_sums_to_rate_change."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: mix_effect
+        data_tests: [not_null]
+      - name: within_effect
+        data_tests: [not_null]
+
   - name: story_eras
-    description: "One row: Floor Year, its Origination Rate, and Recovery Year (D4). Null until 2008–2010 are loaded; checked by assert_story_eras_consistent."
+    description: "One row: Trough Year, Dollar Recovery Year and Volume Recovery in Real Dollars against the base year (D29, O1), plus the old Floor Year and Recovery Year columns (D4) until slice S2. Checked by assert_story_eras_consistent."

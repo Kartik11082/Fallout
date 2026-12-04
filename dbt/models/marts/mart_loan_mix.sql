@@ -15,7 +15,9 @@ select
     lt.loan_type_label,
     lt.is_government_backed,
     lp.loan_purpose_label,
-    {{ funnel_rates() }}
+    {{ funnel_rates() }},
+    {{ funnel_real_dollars() }}
 from counts c
 join {{ ref('dim_loan_type') }}    lt on c.loan_type_code = lt.loan_type_code
 join {{ ref('dim_loan_purpose') }} lp on c.loan_purpose_code = lp.loan_purpose_code
+left join {{ ref('mart_cpi_year') }} cpi on cpi.year = c.year
