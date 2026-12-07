@@ -90,4 +90,4 @@ models:
         data_tests: [not_null]
 
   - name: story_eras
-    description: "One row: Trough Year, Dollar Recovery Year and Volume Recovery in Real Dollars against the base year (D29, O1), plus the old Floor Year and Recovery Year columns (D4) until slice S2. Checked by assert_story_eras_consistent."
+    description: "One row: Trough Year, Dollar Recovery Year and Volume Recovery in Real Dollars against the base year (D29, O1). Checked by assert_story_eras_consistent."

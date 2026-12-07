@@ -8,14 +8,11 @@
 --   Volume Recovery:      Applications in the latest year as a share of the base
 --                         year's. A number, not a year
 -- All null until the base year and at least one later year are loaded.
---
--- floor_year, floor_origination_rate, recovery_year and crisis_window_years_loaded
--- are the old Origination Rate eras (D4). They stay only until slice S2 replaces the
--- charts that read eras.json, then they go (CONTEXT.md no longer defines them).
+-- (The old Origination Rate eras, Floor Year and Recovery Year (D4), were removed in S2.)
 {% set base_year = var('story_base_year') %}
 
 with funnel as (
-    select year, applications, origination_rate, originated_amount_real_000s
+    select year, applications, originated_amount_real_000s
     from {{ ref('mart_yearly_funnel') }}
 ),
 
@@ -63,23 +60,6 @@ latest as (
     from later
     order by year desc
     limit 1
-),
-
--- ---------- old eras (D4), kept until S2 ----------
-floor_year as (
-    select year as floor_year, origination_rate as floor_origination_rate
-    from funnel
-    where year between 2008 and 2010
-    order by origination_rate, year -- ties: the earlier year
-    limit 1
-),
-
-recovery_year as (
-    select min(f.year) as recovery_year
-    from funnel f
-    cross join floor_year fl
-    where f.year > fl.floor_year
-      and f.origination_rate > fl.floor_origination_rate + 0.02
 )
 
 select
@@ -95,16 +75,8 @@ select
     d.dollar_recovery_year,
     l.latest_year,
     l.latest_real_share,
-    l.volume_recovery,
-
-    -- old eras (D4), until S2
-    fl.floor_year,
-    fl.floor_origination_rate,
-    r.recovery_year,
-    (select count(*) from funnel where year between 2008 and 2010) as crisis_window_years_loaded
+    l.volume_recovery
 from (select 1 as one) as one_row
 left join trough t on true
 left join dollar_recovery d on true
 left join latest l on true
-left join floor_year fl on true
-left join recovery_year r on true

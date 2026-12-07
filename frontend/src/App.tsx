@@ -1,29 +1,39 @@
-import { useCallback, useEffect, useState } from "react";
-import { ActOne } from "./components/ActOne";
-import { ActThree } from "./components/ActThree";
-import { ActTwo } from "./components/ActTwo";
-import { ExecutiveSummary } from "./components/ExecutiveSummary";
-import { LandingPage } from "./components/LandingPage";
+import { useEffect, useState, type KeyboardEvent } from "react";
+import { FilterBar } from "./components/FilterBar";
 import { Provenance } from "./components/Provenance";
+import { TabCollapse } from "./components/TabCollapse";
+import { TabHook } from "./components/TabHook";
+import { TabMap } from "./components/TabMap";
+import { TabRecovery } from "./components/TabRecovery";
+import { TabStayed } from "./components/TabStayed";
 import { CoverageBanner } from "./components/ui";
+import { DEFAULT_FILTERS, type Filters } from "./data/filters";
 import { loadDashboard } from "./data/load";
 import type { Dashboard } from "./data/types";
 import "./index.css";
 
-const pageLabels = ["Overview", "Collapse", "Recovery", "Behavior Shift", "Summary", "Provenance"];
-const navLabels = pageLabels.slice(1);
-const lastPage = pageLabels.length - 1;
+// The story, in order (spec section 8.1). Numbers are the spec's chapter numbers:
+// chapters 6-8 are the model chapters (S3-S5) and get a tab when they are built.
+const TABS = [
+  { id: "hook", number: 1, label: "The short version" },
+  { id: "collapse", number: 2, label: "The collapse" },
+  { id: "recovery", number: 3, label: "A partial recovery" },
+  { id: "who-stayed", number: 4, label: "Who stayed" },
+  { id: "map", number: 5, label: "The map" },
+  { id: "how-we-know", number: 9, label: "How we know" },
+] as const;
+
+type TabId = (typeof TABS)[number]["id"];
+
+// The open tab lives in the URL hash, so a tab can be linked to and survives a reload
+const tabFromHash = (): TabId => TABS.find((tab) => `#${tab.id}` === window.location.hash)?.id ?? TABS[0].id;
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; data: Dashboard };
 
 export default function App() {
-  const [currentPage, setCurrentPage] = useState(0);
   const [load, setLoad] = useState<LoadState>({ status: "loading" });
-  const [isIntroTransitioning, setIsIntroTransitioning] = useState(false);
-
-  const beginStory = useCallback(() => setIsIntroTransitioning(true), []);
-  const goNext = useCallback(() => setCurrentPage((page) => Math.min(page + 1, lastPage)), []);
-  const goPrev = useCallback(() => setCurrentPage((page) => Math.max(page - 1, 0)), []);
+  const [activeTab, setActiveTab] = useState<TabId>(tabFromHash);
+  const [filters, setFilters] = useState<Filters>(DEFAULT_FILTERS);
 
   useEffect(() => {
     let cancelled = false;
@@ -35,41 +45,27 @@ export default function App() {
     };
   }, []);
 
+  // Back and forward (and an edited hash) fire popstate: follow them
   useEffect(() => {
-    if (!isIntroTransitioning) return;
-    const timeoutId = window.setTimeout(() => {
-      setCurrentPage(1);
-      setIsIntroTransitioning(false);
-    }, 950);
-    return () => window.clearTimeout(timeoutId);
-  }, [isIntroTransitioning]);
+    const onPopState = () => setActiveTab(tabFromHash());
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, []);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: "auto" });
-  }, [currentPage]);
+  const openTab = (id: TabId) => {
+    window.history.pushState(null, "", `#${id}`); // a history entry per tab, so Back works
+    setActiveTab(id);
+    document.getElementById(`tab-${id}`)?.focus();
+  };
 
-  useEffect(() => {
-    const handleKeyDown = (event: KeyboardEvent) => {
-      const forward = event.code === "Space" || event.key === "ArrowRight";
-      if (currentPage === 0) {
-        if (forward && !isIntroTransitioning && load.status === "ready") {
-          event.preventDefault();
-          beginStory();
-        }
-        return;
-      }
-      if (forward) {
-        event.preventDefault();
-        goNext();
-      }
-      if (event.key === "ArrowLeft") {
-        event.preventDefault();
-        goPrev();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [currentPage, isIntroTransitioning, load.status, beginStory, goNext, goPrev]);
+  // Arrow keys move between tabs, as in the WAI-ARIA tabs pattern
+  const onTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
+    if (step === 0) return;
+    event.preventDefault();
+    const index = TABS.findIndex((tab) => tab.id === activeTab);
+    openTab(TABS[(index + step + TABS.length) % TABS.length].id);
+  };
 
   if (load.status !== "ready") {
     return (
@@ -77,7 +73,7 @@ export default function App() {
         {load.status === "loading" ? (
           <p className="text-sm text-[var(--color-muted)]">Loading the HMDA data…</p>
         ) : (
-          <div className="max-w-[36rem] rounded-[24px] border border-[var(--color-coral)] bg-[var(--color-coral-soft)] p-6">
+          <div className="max-w-[36rem] rounded-lg border border-[var(--color-coral)] bg-[var(--color-coral-soft)] p-6">
             <p className="font-semibold">The data could not be loaded.</p>
             <p className="mt-2 font-mono text-xs">{load.message}</p>
           </div>
@@ -87,69 +83,69 @@ export default function App() {
   }
 
   const { data } = load;
-  const renderPage = () => {
-    switch (currentPage) {
-      case 1:
-        return <ActOne onNext={goNext} onPrev={goPrev} data={data} />;
-      case 2:
-        return <ActTwo onNext={goNext} onPrev={goPrev} data={data} />;
-      case 3:
-        return <ActThree onNext={goNext} onPrev={goPrev} data={data} />;
-      case 4:
-        return <ExecutiveSummary onNext={goNext} onPrev={goPrev} data={data} />;
-      case 5:
-        return <Provenance onPrev={goPrev} data={data} />;
-      default:
-        return <LandingPage onBegin={beginStory} data={data} isTransitioning={isIntroTransitioning} />;
+  const tab = TABS.find((candidate) => candidate.id === activeTab) ?? TABS[0];
+
+  const renderTab = () => {
+    switch (tab.id) {
+      case "hook":
+        return <TabHook data={data} filters={filters} />;
+      case "collapse":
+        return <TabCollapse data={data} filters={filters} />;
+      case "recovery":
+        return <TabRecovery data={data} filters={filters} />;
+      case "who-stayed":
+        return <TabStayed data={data} filters={filters} />;
+      case "map":
+        return <TabMap data={data} filters={filters} />;
+      case "how-we-know":
+        return <Provenance data={data} />;
     }
   };
 
-  const showHeader = currentPage > 0;
-
   return (
     <div className="min-h-screen text-[var(--color-ink)]">
-      {showHeader ? (
-        <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[color:rgba(247,246,241,0.88)] backdrop-blur">
-          <div className="mx-auto flex max-w-[1400px] items-center justify-between gap-6 px-4 py-4 md:px-8">
-            <div>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.28em] text-[var(--color-muted)]">Fallout</p>
-              <h1 className="mt-1 text-xl text-[var(--color-ink)]" style={{ fontFamily: "var(--font-display)" }}>
-                HMDA mortgage story
-              </h1>
-            </div>
-
-            <nav className="flex flex-wrap items-center justify-end gap-2">
-              {navLabels.map((label, navIndex) => {
-                const pageIndex = navIndex + 1;
-                const isActive = pageIndex === currentPage;
-                return (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => setCurrentPage(pageIndex)}
-                    className={`rounded-full border px-4 py-2 text-sm transition ${
-                      isActive
-                        ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
-                        : "border-[var(--color-border)] bg-white/80 text-[var(--color-muted)] hover:border-[var(--color-accent)] hover:text-[var(--color-ink)]"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                );
-              })}
-            </nav>
+      <header className="sticky top-0 z-50 border-b border-[var(--color-border)] bg-[var(--color-surface)]">
+        <div className="mx-auto max-w-[1400px] px-4 pt-4 md:px-8">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+            <h1 className="text-lg font-semibold">Fallout: U.S. mortgage lending, 2007–2017</h1>
+            <p className="text-sm text-[var(--color-muted)]">Source: mortgage records lenders report under the Home Mortgage Disclosure Act, published by the CFPB</p>
           </div>
-        </header>
-      ) : null}
 
-      {showHeader ? (
-        <div className="mx-auto max-w-[1400px] px-4 pt-6 md:px-8">
-          <CoverageBanner loaded={data.meta.years_loaded} />
+          <div role="tablist" aria-label="Story chapters" onKeyDown={onTabKeyDown} className="mt-3 flex gap-1 overflow-x-auto">
+            {TABS.map(({ id, number, label }) => {
+              const selected = id === activeTab;
+              return (
+                <button
+                  key={id}
+                  id={`tab-${id}`}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  aria-controls="tab-panel"
+                  tabIndex={selected ? 0 : -1}
+                  onClick={() => openTab(id)}
+                  className={`shrink-0 border-b-2 px-3 py-2 text-sm transition-colors ${
+                    selected
+                      ? "border-[var(--color-accent)] font-semibold text-[var(--color-ink)]"
+                      : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+                  }`}
+                >
+                  <span className="mr-1.5 tabular-nums text-[var(--color-muted)]">{number}</span>
+                  {label}
+                </button>
+              );
+            })}
+          </div>
         </div>
-      ) : null}
+      </header>
 
-      <main key={currentPage} className={showHeader ? "animate-fade-in" : undefined}>
-        {renderPage()}
+      <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 pt-5 md:px-8">
+        {tab.id === "how-we-know" ? null : <FilterBar filters={filters} onChange={setFilters} />}
+        <CoverageBanner loaded={data.meta.years_loaded} />
+      </div>
+
+      <main id="tab-panel" role="tabpanel" aria-labelledby={`tab-${tab.id}`} key={tab.id} className="animate-fade-in">
+        {renderTab()}
       </main>
     </div>
   );
