@@ -18,7 +18,7 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Dashboard on S3 + CloudFront, including a Provenance page | Done, to be rebuilt |
 | All years, 2007-2017, loaded and verified | Done |
 | Treasury 10-year yield, consumer price index, dollars in 2017 prices | Done |
-| Rebuild the dashboard as a story | Next |
+| Rebuild the dashboard as a story | In progress |
 | Forecasting, denial classifier, fairness audit | Planned |
 | Ask box (a typed question picks a chart) | Planned |
 | CI on GitHub Actions; move the site off AWS | Planned |
@@ -63,7 +63,7 @@ One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the yea
 
 Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
 
-The dashboard has no server and runs no queries. It is a static React build that reads six JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras and provenance. The same export also publishes Parquet and CSV copies of the marts.
+The dashboard has no server and runs no queries. It is a static React build that reads ten JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras, provenance, applicant profile, lender concentration, denial breakdown and price index. The export also writes `rates.json`, which no chart uses yet, plus Parquet and CSV copies of the marts.
 
 ### Definitions
 
@@ -77,8 +77,6 @@ The dashboard has no server and runs no queries. It is a static React build that
 | Trough Year | The year from 2008 on with the lowest Real Dollars originated |
 | Dollar Recovery Year | The first year after 2007 whose Real Dollars reach 95% of 2007's |
 | Volume Recovery | Applications in the latest year as a share of 2007's |
-
-The live page still shows two older measures, Floor Year and Recovery Year (both based on the Origination Rate), until it is rebuilt.
 
 ### What is checked
 

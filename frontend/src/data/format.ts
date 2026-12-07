@@ -29,6 +29,10 @@ export const fmtDollars000s = (thousands: number | null): string => {
   return `$${Math.round(dollars).toLocaleString("en-US")}`;
 };
 
+/** [2012, 2016] -> "2012 and 2016"; [2012, 2015, 2016] -> "2012, 2015 and 2016" */
+export const fmtList = (items: (string | number)[]): string =>
+  items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
+
 /** 182021055 -> "173.6 MB" */
 export const fmtBytes = (bytes: number): string =>
   bytes >= 1024 * 1024 ? `${(bytes / 1024 / 1024).toFixed(1)} MB` : `${(bytes / 1024).toFixed(1)} KB`;

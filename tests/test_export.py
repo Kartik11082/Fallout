@@ -40,11 +40,8 @@ TYPES = {
     **{
         c: "integer"
         for c in (
-            "floor_year",
-            "recovery_year",
             "trough_year",
             "dollar_recovery_year",
-            "crisis_window_years_loaded",
             "base_year",
             "income_band_order",
             "loan_band_order",
@@ -115,10 +112,6 @@ def _tables() -> dict[str, list[dict]]:
         ],
         "story_eras": [
             {
-                "floor_year": None,
-                "floor_origination_rate": None,
-                "recovery_year": None,
-                "crisis_window_years_loaded": 0,
                 "trough_year": None,
                 "dollar_recovery_year": None,  # all NULL: Parquet still needs a type
                 "volume_recovery": None,
@@ -220,6 +213,11 @@ def test_json_for_the_page_parquet_for_ask_csv_for_every_mart():
         "data/state_year.json",
         "data/loan_mix.json",
         "data/eras.json",
+        "data/rates.json",
+        "data/cpi.json",
+        "data/applicant_profile.json",
+        "data/lender_concentration.json",
+        "data/denial_decomposition.json",
     }
     assert {p for p in files if p.endswith(".parquet")} == {
         "data/parquet/mart_yearly_funnel.parquet",

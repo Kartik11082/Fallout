@@ -20,6 +20,7 @@ export interface FunnelColumns {
   preapproval_decided_applications: number;
   preapproval_denials: number;
   originated_amount_000s: number | null;
+  originated_amount_real_000s: number | null; // in 2017 dollars, via the CPI (D28)
   denial_rate: number | null; // denials / decided (D2)
   approval_rate: number | null; // approvals / decided (D3)
   origination_rate: number | null; // originations / applications (D3). Never "approval rate"
@@ -46,11 +47,19 @@ export interface LoanMixRow extends FunnelColumns {
   loan_purpose_label: string;
 }
 
+/** story_eras: the story's turning points, computed in dbt. Shares are of the base year (2007). */
 export interface ErasRow {
-  floor_year: number | null;
-  floor_origination_rate: number | null;
-  recovery_year: number | null;
-  crisis_window_years_loaded: number;
+  base_year: number;
+  base_year_loaded: boolean;
+  later_years_loaded: number;
+  trough_year: number | null; // lowest Real Dollars from 2008 on
+  trough_real_000s: number | null;
+  trough_real_share: number | null;
+  dollar_recovery_threshold: number; // 0.95
+  dollar_recovery_year: number | null; // null: no year reached the threshold
+  latest_year: number | null;
+  latest_real_share: number | null;
+  volume_recovery: number | null; // Applications, latest year / base year
 }
 
 /** Every mart file has this envelope. */
@@ -81,10 +90,49 @@ export interface ProvenanceRow {
   status: ProvenanceStatus;
 }
 
+/** A reference series (CPI, Treasury yield): pinned files, not HMDA. */
+export interface ReferenceSeries {
+  series_id: string;
+  title: string;
+  publisher: string;
+  citation: string;
+  pin_source: string;
+  downloaded_at: string | null;
+  first_date: string | null;
+  last_date: string | null;
+  bronze_row_count: number | null;
+  silver_row_count: number | null;
+  files: { source_url: string; sha256: string; expected_sha256: string; bytes: number }[];
+  status: string;
+}
+
 export interface ProvenanceFile {
   schema_version: number;
   lar: ProvenanceRow[];
   panel: ProvenanceRow[];
+  reference: ReferenceSeries[];
+}
+
+/** mart_applicant_profile: one row per year x income band x loan-size band. */
+export interface ApplicantProfileRow {
+  year: number;
+  income_band_order: number; // 0 = not reported
+  income_band: string;
+  loan_band_order: number;
+  loan_band: string;
+  applications: number;
+  decided_applications: number;
+  denials: number;
+  originations: number;
+  denial_rate: number | null;
+}
+
+/** mart_cpi_year: the price index and the factor that restates a year in 2017 dollars. */
+export interface CpiRow {
+  year: number;
+  cpi_avg: number;
+  base_year: number;
+  factor_to_base_year: number;
 }
 
 export interface Meta {
@@ -102,4 +150,6 @@ export interface Dashboard {
   loanMix: LoanMixRow[];
   eras: ErasRow;
   provenance: ProvenanceFile;
+  applicantProfile: ApplicantProfileRow[];
+  cpi: CpiRow[];
 }

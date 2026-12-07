@@ -1,4 +1,6 @@
 import type {
+  ApplicantProfileRow,
+  CpiRow,
   Dashboard,
   ErasRow,
   LoanMixRow,
@@ -36,15 +38,19 @@ export async function loadDashboard(): Promise<Dashboard> {
   // The data files may sit in the browser cache for 5 minutes. Adding the export's
   // timestamp to the URL means a new export can never be read with old data files.
   const version = `?v=${encodeURIComponent(meta.generated_at)}`;
-  const [yearly, stateYear, loanMix, eras, provenance] = await Promise.all([
-    getJson<MartFile<YearlyRow>>(`yearly.json${version}`),
-    getJson<MartFile<StateYearRow>>(`state_year.json${version}`),
-    getJson<MartFile<LoanMixRow>>(`loan_mix.json${version}`),
-    getJson<MartFile<ErasRow>>(`eras.json${version}`),
-    getJson<ProvenanceFile>(`provenance.json${version}`),
-  ]);
+  const [yearly, stateYear, loanMix, eras, provenance, applicantProfile, cpi] =
+    await Promise.all([
+      getJson<MartFile<YearlyRow>>(`yearly.json${version}`),
+      getJson<MartFile<StateYearRow>>(`state_year.json${version}`),
+      getJson<MartFile<LoanMixRow>>(`loan_mix.json${version}`),
+      getJson<MartFile<ErasRow>>(`eras.json${version}`),
+      getJson<ProvenanceFile>(`provenance.json${version}`),
+      getJson<MartFile<ApplicantProfileRow>>(`applicant_profile.json${version}`),
+      getJson<MartFile<CpiRow>>(`cpi.json${version}`),
+    ]);
 
-  for (const [name, file] of Object.entries({ yearly, stateYear, loanMix, eras, provenance })) {
+  const files = { yearly, stateYear, loanMix, eras, provenance, applicantProfile, cpi };
+  for (const [name, file] of Object.entries(files)) {
     checkSchema(name, file.schema_version);
   }
   if (eras.rows.length !== 1) {
@@ -58,5 +64,7 @@ export async function loadDashboard(): Promise<Dashboard> {
     loanMix: loanMix.rows,
     eras: eras.rows[0],
     provenance,
+    applicantProfile: applicantProfile.rows,
+    cpi: [...cpi.rows].sort((a, b) => a.year - b.year),
   };
 }

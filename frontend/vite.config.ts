@@ -15,6 +15,7 @@ export default defineConfig({
   server: {
     proxy: {
       '/data': { target: DATA_ORIGIN, changeOrigin: true },
+      '/exports': { target: DATA_ORIGIN, changeOrigin: true },
     },
   },
 })

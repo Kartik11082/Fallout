@@ -112,10 +112,6 @@ ERAS = MartExport(
     "story_eras",
     "1",  # a single row
     (
-        "floor_year",
-        "floor_origination_rate",
-        "recovery_year",
-        "crisis_window_years_loaded",
         "trough_year",
         "dollar_recovery_year",
         "volume_recovery",
@@ -126,11 +122,13 @@ RATES = MartExport(
     "mart_rates_year",
     "year",
     ("year", "rate_10y_avg", "rate_10y_year_end", "rate_10y_yoy_change"),
+    json_name="rates.json",
 )
 CPI = MartExport(
     "mart_cpi_year",
     "year",
     ("year", "cpi_avg", "base_year", "factor_to_base_year"),
+    json_name="cpi.json",
 )
 APPLICANT_PROFILE = MartExport(
     "mart_applicant_profile",
@@ -145,6 +143,7 @@ APPLICANT_PROFILE = MartExport(
         "denial_rate",
         "loan_to_income",
     ),
+    json_name="applicant_profile.json",
 )
 LENDER_CONCENTRATION = MartExport(
     "mart_lender_concentration",
@@ -158,6 +157,7 @@ LENDER_CONCENTRATION = MartExport(
         "application_share",
         "cumulative_application_share",
     ),
+    json_name="lender_concentration.json",
 )
 DENIAL_DECOMPOSITION = MartExport(
     "mart_denial_decomposition",
@@ -170,6 +170,7 @@ DENIAL_DECOMPOSITION = MartExport(
         "mix_effect",
         "within_effect",
     ),
+    json_name="denial_decomposition.json",
 )
 
 EXPORTS = (
