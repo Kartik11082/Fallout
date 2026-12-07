@@ -431,7 +431,7 @@ def hmda_pipeline():
         return "cd /opt/airflow/dbt && /opt/dbt-venv/bin/dbt build"
 
     # ---------- Publish: Gold marts + manifests -> the public site ----------
-    # data/*.json for the page, data/parquet/ for DuckDB, exports/tableau/ for Tableau
+    # data/*.json for the page, data/parquet/ for DuckDB, exports/csv/ for download
 
     # Runs after dbt_build, so dbt's tests have already passed. This task then runs
     # its own checks on the exported files BEFORE uploading, so a failed check leaves

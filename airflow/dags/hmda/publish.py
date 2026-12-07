@@ -7,7 +7,7 @@ Order matters and is the whole point of this module:
 A failing guard therefore leaves the previously published site untouched.
 
 Files are {site_path: bytes}: data/*.json for the page, data/parquet/*.parquet for
-DuckDB, exports/tableau/*.csv for Tableau.
+DuckDB, exports/csv/*.csv for download.
 """
 
 import hashlib
@@ -21,8 +21,8 @@ META_KEY = DATA_PREFIX + "meta.json"
 DATA_CACHE = "max-age=300"  # browsers may reuse a data file for 5 minutes
 META_CACHE = "no-cache"  # browsers must re-check meta.json every time (cheap, via ETag)
 
-# Without the right type a browser may refuse to parse a file, and DuckDB and
-# Tableau rely on it too. A file with any other extension is refused
+# Without the right type a browser may refuse to parse a file, and DuckDB
+# relies on it too. A file with any other extension is refused
 CONTENT_TYPES = {
     ".json": "application/json",
     ".csv": "text/csv; charset=utf-8",

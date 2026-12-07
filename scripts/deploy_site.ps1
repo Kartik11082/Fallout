@@ -5,7 +5,7 @@
 .DESCRIPTION
   The site bucket has two owners:
     data/       the Airflow export_marts_json task (JSON for the page, Parquet for DuckDB)
-    exports/    the same task (CSV for Tableau)
+    exports/    the same task (CSV for download)
     everything  this script (index.html, assets/, icons)
   This script never writes, overwrites or deletes anything under data/ or exports/.
 

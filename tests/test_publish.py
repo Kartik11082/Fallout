@@ -10,7 +10,7 @@ FILES = {
     "data/state_year.json": b"{}",
     "data/provenance.json": b"{}",
     "data/parquet/mart_yearly_funnel.parquet": b"PAR1...PAR1",
-    "exports/tableau/mart_yearly_funnel.csv": b"year\n2017\n",
+    "exports/csv/mart_yearly_funnel.csv": b"year\n2017\n",
 }
 
 
@@ -66,7 +66,7 @@ def test_each_file_type_gets_its_content_type():
         == "application/vnd.apache.parquet"
     )
     assert (
-        puts["exports/tableau/mart_yearly_funnel.csv"]["ContentType"]
+        puts["exports/csv/mart_yearly_funnel.csv"]["ContentType"]
         == "text/csv; charset=utf-8"
     )
 
@@ -106,7 +106,7 @@ def test_invalidation_covers_data_and_exports_with_a_unique_reference():
     [
         ("data/notes.txt", "no content type"),
         ("index.html", "no content type"),
-        ("tableau/x.csv", "outside"),  # no invalidation would clear it
+        ("csv/x.csv", "outside"),  # no invalidation would clear it
         ("data/meta.json", "meta.json"),  # only publish() writes it, and last
     ],
 )
@@ -126,7 +126,7 @@ def test_a_failed_upload_means_no_meta_and_no_invalidation():
 
 
 def test_content_type_by_extension():
-    assert content_type("exports/tableau/a.b.csv") == "text/csv; charset=utf-8"
+    assert content_type("exports/csv/a.b.csv") == "text/csv; charset=utf-8"
     with pytest.raises(ValueError):
         content_type("data/yearly")
 
@@ -137,8 +137,8 @@ def test_meta_lists_years_sizes_and_fingerprints_of_every_file():
     assert meta["generated_at"] == "2026-12-02T10:00:00+00:00"
     assert meta["years_loaded"] == [2016, 2017]
     assert list(meta["files"]) == sorted(FILES)
-    body = FILES["exports/tableau/mart_yearly_funnel.csv"]
-    assert meta["files"]["exports/tableau/mart_yearly_funnel.csv"] == {
+    body = FILES["exports/csv/mart_yearly_funnel.csv"]
+    assert meta["files"]["exports/csv/mart_yearly_funnel.csv"] == {
         "bytes": len(body),
         "sha256": hashlib.sha256(body).hexdigest(),
     }

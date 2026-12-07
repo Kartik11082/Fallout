@@ -203,7 +203,7 @@ def _json(files, name):
 
 
 def _csv(files, table):
-    return list(csv.reader(io.StringIO(files[f"exports/tableau/{table}.csv"].decode())))
+    return list(csv.reader(io.StringIO(files[f"exports/csv/{table}.csv"].decode())))
 
 
 def _parquet(files, table):
@@ -227,7 +227,7 @@ def test_json_for_the_page_parquet_for_ask_csv_for_every_mart():
         "data/parquet/mart_loan_mix.parquet",
     }
     assert {p for p in files if p.endswith(".csv")} == {
-        f"exports/tableau/{spec.table}.csv" for spec in EXPORTS
+        f"exports/csv/{spec.table}.csv" for spec in EXPORTS
     }
     assert len(EXPORTS) == 9
 
@@ -293,7 +293,7 @@ def test_csv_booleans_floats_and_quoting():
 
 
 def test_csv_is_utf8_without_a_bom():
-    body = export_marts(_fetch(_tables()))["exports/tableau/mart_applicant_profile.csv"]
+    body = export_marts(_fetch(_tables()))["exports/csv/mart_applicant_profile.csv"]
     assert not body.startswith(b"\xef\xbb\xbf")
     assert "$50k–75k" in body.decode("utf-8")
     assert b"\r\n" not in body

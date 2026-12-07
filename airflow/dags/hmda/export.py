@@ -1,5 +1,5 @@
 """Gold marts -> the published data files: JSON for the page, Parquet for DuckDB,
-CSV for Tableau.
+CSV for download.
 
 Pure code: it asks a `fetch(sql) -> QueryResult` function for rows and column types
 and returns {site_path: bytes}. The DAG passes the real Athena reader; tests pass a
@@ -27,7 +27,7 @@ GOLD_DATABASE = "hmda_gold"
 # Site paths (keys in the site bucket)
 DATA_PREFIX = "data/"
 PARQUET_PREFIX = "data/parquet/"  # under data/, so the /data/* invalidation covers it
-CSV_PREFIX = "exports/tableau/"
+CSV_PREFIX = "exports/csv/"
 
 # Columns that macros/funnel.sql puts on every funnel mart
 FUNNEL_COLUMNS = (
@@ -76,7 +76,7 @@ class MartExport:
     required_columns: tuple[str, ...]  # the page, workbooks and Ask rely on these
     json_name: str | None = None  # data/<name> for the React page; None = no JSON
     parquet: bool = False  # data/parquet/<table>.parquet for the Ask box (D44)
-    # Every mart gets exports/tableau/<table>.csv
+    # Every mart gets exports/csv/<table>.csv
 
 
 YEARLY = MartExport(
@@ -265,12 +265,12 @@ def to_json(document: dict) -> str:
     return json.dumps(document, separators=(",", ":"), allow_nan=False)
 
 
-# ---------- CSV (Tableau) ----------
+# ---------- CSV (download) ----------
 
 
 def _csv_cell(value) -> str:
     if value is None:
-        return ""  # Tableau reads an empty field as NULL
+        return ""  # an empty field means NULL
     if isinstance(value, bool):  # before int: bool is a kind of int
         return "true" if value else "false"
     if isinstance(value, float):
