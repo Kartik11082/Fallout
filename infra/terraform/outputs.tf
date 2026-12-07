@@ -37,3 +37,8 @@ output "site_url" {
   description = "Public dashboard address"
   value       = "https://${aws_cloudfront_distribution.site.domain_name}"
 }
+
+output "sagemaker_role_arn" {
+  description = "Role that SageMaker jobs run as"
+  value       = aws_iam_role.sagemaker.arn
+}

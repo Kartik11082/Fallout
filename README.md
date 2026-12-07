@@ -10,16 +10,30 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 
 ## Status
 
-| Slice | What | State |
-| --- | --- | --- |
-| 1 | Download CFPB files to Bronze, fingerprint them, check the record count | Done |
-| 2 | Spark: Bronze to typed Silver Parquet | Done |
-| 3 | dbt: Silver to Gold Iceberg facts, dimensions and marts, with tests | Done |
-| 4 | Dashboard on S3 + CloudFront, including a Provenance page | Done |
-| 5 | CI on GitHub Actions | Next |
-| 6 | Load and verify 2007-2016 | Planned |
+| What | State |
+| --- | --- |
+| Download CFPB files to Bronze, fingerprint them, check the record count | Done |
+| Spark: Bronze to typed Silver Parquet | Done |
+| dbt: Silver to Gold Iceberg facts, dimensions and marts, with tests | Done |
+| Dashboard on S3 + CloudFront, including a Provenance page | Done, to be rebuilt |
+| All years, 2007-2017, loaded and verified | Done |
+| Treasury 10-year yield, consumer price index, dollars in 2017 prices | Done |
+| Rebuild the dashboard as a story | Next |
+| Forecasting, denial classifier, fairness audit | Planned |
+| Ask box (a typed question picks a chart) | Planned |
+| CI on GitHub Actions; move the site off AWS | Planned |
 
-Only **2017** is loaded so far: the all-records file, 14,285,496 records, matching the count the CFPB publishes. Pages that need other years say what they need instead of showing a number.
+All eleven years are loaded: 187,462,446 records, each year matching the count the CFPB publishes.
+
+## Planned: models and experiments
+
+Designed, not built yet.
+
+- **Forecasting:** Applications and originated dollars by state and year, backtested against a "same as last year" baseline (Nixtla `statsforecast` and `mlforecast`).
+- **Denial classifier:** predicts denied or approved from loan, income and property fields. Race, ethnicity and sex are never inputs. Logistic regression, random forest and gradient boosting are tuned and compared on 2007 only.
+- **Experiments:** how the 2007 model ages compared with one retrained every year, and how much of the fall in the Denial Rate the applications themselves explain.
+- **Fairness audit:** outcomes and errors by race, ethnicity and sex (Fairlearn).
+- **Infrastructure:** SageMaker jobs started by Airflow, trials tracked in MLflow, the winner kept in the SageMaker Model Registry. The forecasting data is small enough for a laptop; the classifier is what needs SageMaker.
 
 ## Where it came from
 
@@ -40,14 +54,16 @@ S3 silver/   Parquet partitioned by year: typed, NA -> null, lineage columns
    |  dbt-athena: one `dbt build` (seeds, models, tests)
    v
 S3 gold/     Iceberg tables: facts, dimensions, marts
-   |  Airflow: export marts to JSON
+   |  Airflow: export marts to JSON, Parquet and CSV
    v
 S3 site bucket (private) -> CloudFront -> React dashboard
 ```
 
-One Airflow DAG, `hmda_pipeline(years=[2017])`, runs it all. For each year it downloads the loan file and the lender (Panel) file, checks them and writes Silver; then `dbt_build` runs once, and `export_marts_json` publishes the marts.
+One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the years to load (default: 2017). For each year it downloads the loan file and the lender (Panel) file, checks them and writes Silver; then `dbt_build` runs once, and `export_marts_json` publishes the marts.
 
-The dashboard has no server and runs no queries. It is a static React build that reads six JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras and provenance.
+Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
+
+The dashboard has no server and runs no queries. It is a static React build that reads six JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras and provenance. The same export also publishes Parquet and CSV copies of the marts.
 
 ### Definitions
 
@@ -57,13 +73,19 @@ The dashboard has no server and runs no queries. It is a static React build that
 | Denial Rate | Denied (3) / decided (1, 2, 3) |
 | Approval Rate | Approved (1, 2) / decided (1, 2, 3) |
 | Origination Rate | Originated (1) / Applications. Never called an "approval rate" |
-| Floor Year, Recovery Year | Computed in dbt: the 2008-2010 year with the lowest Origination Rate, and the first year after it more than 2 points higher |
+| Real Dollars | Originated dollars restated in 2017 prices with the consumer price index |
+| Trough Year | The year from 2008 on with the lowest Real Dollars originated |
+| Dollar Recovery Year | The first year after 2007 whose Real Dollars reach 95% of 2007's |
+| Volume Recovery | Applications in the latest year as a share of 2007's |
+
+The live page still shows two older measures, Floor Year and Recovery Year (both based on the Origination Rate), until it is rebuilt.
 
 ### What is checked
 
 - **Provenance:** a year is a *Verified Year* only when the records loaded equal the count the CFPB publishes. Each file's SHA-256 and the result are on the dashboard's Provenance page.
 - **Silver:** row count and per-column nulls must match Bronze.
 - **Gold:** dbt tests for keys, relationships, accepted codes, rates between 0 and 1, and state and loan-mix totals adding up to the yearly totals.
+- **Reference series:** each series is pinned by SHA-256, so changed data fails the run.
 - **Export:** each file's row count must equal the table's, required columns must exist, and NaN can't be written. `meta.json` is written last, so a half-finished export is never announced.
 
 ## Layout
@@ -96,7 +118,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 
 ## Cost and lifespan
 
-The project runs on an AWS Free plan. Static files and a few CloudFront invalidations cost next to nothing, and every resource is tagged `project=hmda-platform`. The Free plan ends after six months, at which point the live dashboard goes offline.
+The project runs on an AWS Free plan. Static files and a few CloudFront invalidations cost next to nothing, and every resource is tagged `project=hmda-platform`. The Free plan ends after six months. The plan is to move the static site to GitHub Pages or Cloudflare Pages before then; the pipeline itself stops.
 
 ## Team
 
