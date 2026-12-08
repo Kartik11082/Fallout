@@ -22,8 +22,8 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Forecasting: panel, four models, backtest and scores | Done |
 | Forecasting: tests, MLflow, SageMaker job, dashboard tab | Live from a laptop run; SageMaker job not run yet |
 | Denial classifier: tuning, selection, drift, Pool Swap, dashboard tab | Live from laptop runs; model registry and Airflow jobs to do |
-| Fairness audit | Planned |
-| Ask box (a typed question picks a chart) | Planned |
+| Ask box (a typed question picks a chart) | Next |
+| Fairness audit | Planned, after the Ask box |
 | CI on GitHub Actions; move the site off AWS | Planned |
 
 All eleven years are loaded: 187,462,446 records, each year matching the count the CFPB publishes.
