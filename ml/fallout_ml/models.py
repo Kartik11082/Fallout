@@ -1,7 +1,10 @@
-"""The forecasting models (S3 step 3): naive (the baseline), AutoARIMA and a pooled
-LightGBM.
+"""The forecasting models (S3 step 3): naive (the baseline), AutoARIMA, a pooled
+LightGBM, and a pooled regression on growth and the change in interest rates.
 
-Each model function takes `train` (unique_id, ds, y), already cut at the Forecast
+The first three see only the target's own history. The rates model also reads the
+year-end rate, the latest one known at the origin (D17).
+
+Each model function takes `train` (unique_id, ds, y, rate), already cut at the Forecast
 Origin with panel.up_to, and a horizon h. It returns one row per jurisdiction for
 year origin + h, with the columns in OUTPUT_COLUMNS. A model never receives a row
 after the origin, so it cannot use one.
@@ -14,7 +17,9 @@ import pandas as pd
 from mlforecast import MLForecast
 from mlforecast.auto import AutoLightGBM, AutoMLForecast
 from mlforecast.target_transforms import Differences, GlobalSklearnTransformer
-from sklearn.preprocessing import FunctionTransformer
+from sklearn.linear_model import Ridge
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import FunctionTransformer, StandardScaler
 from statsforecast import StatsForecast
 from statsforecast.arima import arima_string
 from statsforecast.models import AutoARIMA, Naive
@@ -31,6 +36,9 @@ OUTPUT_COLUMNS = [
     "tuned",
     "detail",
 ]
+
+# What the history-only models are given: the target alone, no rate
+HISTORY = ["unique_id", "ds", "y"]
 
 SEED = 0
 TRIALS = 20  # Optuna trials per LightGBM search
@@ -62,7 +70,9 @@ def _last_step(
 
 def naive(train: pd.DataFrame, h: int) -> pd.DataFrame:
     """Next value = last value, for every horizon."""
-    predictions = StatsForecast(models=[Naive()], freq=1).forecast(df=train, h=h)
+    predictions = StatsForecast(models=[Naive()], freq=1).forecast(
+        df=train[HISTORY], h=h
+    )
     return _last_step(predictions, "Naive", h, train, "naive")
 
 
@@ -178,7 +188,7 @@ def lightgbm_pooled(train: pd.DataFrame, h: int, trials: int = TRIALS) -> pd.Dat
             init_config=_features,
         )
         auto.fit(
-            train,
+            train[HISTORY],
             n_windows=windows,
             h=h,
             step_size=1,  # one window per validation year
@@ -199,16 +209,69 @@ def lightgbm_pooled(train: pd.DataFrame, h: int, trials: int = TRIALS) -> pd.Dat
 
     model = lightgbm.LGBMRegressor(**LIGHTGBM_DEFAULTS, **LIGHTGBM_FIXED)
     forecaster = MLForecast(models={"lightgbm": model}, freq=1, **_features())
-    forecaster.fit(train)
+    forecaster.fit(train[HISTORY])
     detail = f"defaults: {windows} validation windows, fewer than {MIN_TUNING_WINDOWS}"
     return _last_step(
         forecaster.predict(h), "lightgbm", h, train, "lightgbm", detail=detail
     )
 
 
+# ---------- 4. Rates: one pooled regression on growth and the rate change ----------
+
+# Chosen before any score was seen, and never tuned (ADR 0014)
+RATES_ALPHA = 1.0
+RATES_FEATURES = ["growth", "rate_change"]
+
+
+def _growth_rows(train: pd.DataFrame, h: int) -> pd.DataFrame:
+    """Per series and year t: the latest growth log(y_t / y_t-1), the year-end rate
+    change r_t - r_t-1, and the growth still to come, log(y_t+h / y_t). The last
+    h years of `train` have no growth to come: they are what gets forecast from."""
+    frame = train.sort_values(["unique_id", "ds"], ignore_index=True)
+    by_series = frame.groupby("unique_id")
+    log_y = np.log(frame["y"])
+    return frame.assign(
+        growth=log_y - np.log(by_series["y"].shift(1)),
+        rate_change=frame["rate"] - by_series["rate"].shift(1),
+        ahead=np.log(by_series["y"].shift(-h)) - log_y,
+    )
+
+
+def rates_ridge(train: pd.DataFrame, h: int) -> pd.DataFrame:
+    """Learn, across all 52 series, how growth over the next h years follows the
+    latest growth and the latest year-end rate change, then apply it at the origin.
+    Ridge with fixed alpha on standardised inputs; `detail` holds the rate effect."""
+    rows = _growth_rows(train, h)
+    fit_rows = rows.dropna(subset=[*RATES_FEATURES, "ahead"])
+    origin = int(train["ds"].max())
+    now = rows[rows["ds"] == origin]
+
+    model = make_pipeline(StandardScaler(), Ridge(alpha=RATES_ALPHA))
+    model.fit(fit_rows[RATES_FEATURES], fit_rows["ahead"])
+    forecast = now["y"] * np.exp(model.predict(now[RATES_FEATURES]))
+
+    # The rate coefficient back in real units: log growth per percentage point
+    scaler, ridge = model[0], model[1]
+    per_point = ridge.coef_[1] / scaler.scale_[1]
+    detail = (
+        f"{len(fit_rows)} rows from {fit_rows['ds'].nunique()} years; "
+        f"+1 pp year-end rate change -> {np.expm1(per_point):+.1%} over {h} yr"
+    )
+    out = pd.DataFrame(
+        {"unique_id": now["unique_id"], "ds": origin + h, "forecast": forecast}
+    )
+    out = out.assign(model="rates_ridge", fit_failed=False, tuned=False, detail=detail)
+    return out[OUTPUT_COLUMNS].sort_values("unique_id", ignore_index=True)
+
+
 # ---------- all of them ----------
 
-MODELS = {"naive": naive, "arima": arima, "lightgbm": lightgbm_pooled}
+MODELS = {
+    "naive": naive,
+    "arima": arima,
+    "lightgbm": lightgbm_pooled,
+    "rates_ridge": rates_ridge,
+}
 
 
 def forecast_all(train: pd.DataFrame, h: int) -> pd.DataFrame:

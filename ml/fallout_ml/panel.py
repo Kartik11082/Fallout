@@ -12,13 +12,20 @@ MIN_TRAIN_YEARS = 5
 
 
 def to_series(panel: pd.DataFrame, target: str) -> pd.DataFrame:
-    """One target as `unique_id` (jurisdiction), `ds` (year) and `y`, sorted."""
+    """One target as `unique_id` (jurisdiction), `ds` (year) and `y`, sorted, plus
+    `rate`: that year's year-end 10-year rate. The rate travels in the same rows,
+    so up_to cuts it at the origin together with the target."""
     if target not in TARGETS:
         raise ValueError(f"unknown target {target!r}; expected one of {TARGETS}")
     series = panel.rename(
-        columns={"jurisdiction": "unique_id", "year": "ds", target: "y"}
-    )[["unique_id", "ds", "y"]]
-    series = series.astype({"ds": "int64", "y": "float64"})
+        columns={
+            "jurisdiction": "unique_id",
+            "year": "ds",
+            target: "y",
+            "rate_10y_year_end": "rate",
+        }
+    )[["unique_id", "ds", "y", "rate"]]
+    series = series.astype({"ds": "int64", "y": "float64", "rate": "float64"})
     return series.sort_values(["unique_id", "ds"], ignore_index=True)
 
 

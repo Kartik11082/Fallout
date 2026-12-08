@@ -26,7 +26,7 @@ SCORES_NAME = "forecast_scores.parquet"
 
 # Raise by one whenever a model, its settings or the scoring changes, so results
 # from different code can't be mistaken for each other
-MODEL_VERSION = "forecast-1"
+MODEL_VERSION = "forecast-2"
 
 BACKTEST_COLUMNS = [
     "target", "horizon", "origin", "year", "jurisdiction", "model",

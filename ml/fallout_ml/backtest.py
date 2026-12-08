@@ -22,6 +22,7 @@ MIN_INTERVAL_ERRORS = 2
 def with_national(series: pd.DataFrame) -> pd.DataFrame:
     """Add the national series: the sum of the jurisdictions in each year. It ties
     to mart_yearly_funnel (dbt test assert_ml_state_year_totals_match_yearly_funnel)."""
+    series = series[["unique_id", "ds", "y"]]
     national = (
         series.groupby("ds", as_index=False)["y"].sum().assign(unique_id=NATIONAL)
     )

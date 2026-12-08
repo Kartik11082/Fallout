@@ -1,10 +1,10 @@
-"""Quick checks of the three models on a small made-up panel. The leakage,
+"""Quick checks of the models on a small made-up panel. The leakage,
 repeatable-results and file-format tests come in step 5."""
 
 import numpy as np
 import pandas as pd
 import pytest
-from conftest import JURISDICTIONS, YEARS
+from conftest import JURISDICTIONS, YEAR_END_RATES, YEARS
 from fallout_ml import models
 from fallout_ml.models import (
     OUTPUT_COLUMNS,
@@ -21,7 +21,7 @@ def series(panel) -> pd.DataFrame:
 
 
 def test_to_series_gives_nixtlas_long_format(series):
-    assert list(series.columns) == ["unique_id", "ds", "y"]
+    assert list(series.columns) == ["unique_id", "ds", "y", "rate"]
     assert len(series) == len(JURISDICTIONS) * len(YEARS)
     assert series["y"].dtype == "float64"
 
@@ -94,3 +94,30 @@ def test_lightgbm_is_tuned_only_with_two_or_more_windows(series):
     assert untuned["detail"].str.startswith("defaults").all()
     assert tuned["tuned"].all()
     assert tuned["detail"].str.startswith("tuned: 2 windows, 3 trials").all()
+
+
+def test_the_rates_model_learns_how_growth_follows_the_rate_change():
+    """Each series' next-year growth is exactly -20% per point of this year's
+    year-end rate change. The model should find a negative effect and, after the
+    2013 rise of 1.26 points, forecast a fall for 2014."""
+    rows = []
+    for size in (1_000.0, 50_000.0, 900.0):
+        y = size
+        for t, year in enumerate(YEARS):
+            rows.append(
+                {
+                    "unique_id": f"S{size:.0f}",
+                    "ds": year,
+                    "y": y,
+                    "rate": YEAR_END_RATES[t],
+                }
+            )
+            change = YEAR_END_RATES[t] - YEAR_END_RATES[t - 1] if t else 0.0
+            y *= np.exp(-0.2 * change)
+    train = up_to(pd.DataFrame(rows), 2013)
+
+    out = models.rates_ridge(train, 1)
+
+    last = train[train["ds"] == 2013].set_index("unique_id")["y"]
+    assert (out.set_index("unique_id")["forecast"] < last).all()
+    assert out["detail"].str.contains(r"\+1 pp year-end rate change -> -").all()

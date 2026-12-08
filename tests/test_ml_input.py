@@ -12,6 +12,7 @@ PANEL_COLUMNS = (
     ("applications", "bigint"),
     ("originated_amount_real_000s", "double"),
     ("rate_10y_avg", "double"),
+    ("rate_10y_year_end", "double"),
 )
 # 50 states and DC are made-up codes here; only the count of 52 matters
 JURISDICTIONS = [f"S{n:02d}" for n in range(51)] + ["OT"]
@@ -26,6 +27,7 @@ def _panel_rows() -> list[dict]:
             "applications": 100,
             "originated_amount_real_000s": 2500.5,
             "rate_10y_avg": 2.33,
+            "rate_10y_year_end": 2.45,
         }
         for year in YEARS
         for jurisdiction in JURISDICTIONS

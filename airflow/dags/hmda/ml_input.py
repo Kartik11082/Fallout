@@ -35,6 +35,7 @@ PANEL = MartExport(
         "applications",
         "originated_amount_real_000s",
         "rate_10y_avg",
+        "rate_10y_year_end",
     ),
 )
 

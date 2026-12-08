@@ -3,6 +3,8 @@ import pandas as pd
 import pytest
 
 JURISDICTIONS = ["AA", "BB", "CC", "OT"]
+# The real year-end 10-year rates (rates.json), so the rates model has a signal
+YEAR_END_RATES = [4.04, 2.25, 3.85, 3.3, 1.89, 1.78, 3.04, 2.17, 2.27, 2.45, 2.4]
 YEARS = range(2007, 2018)  # the real panel's years, so every backtest fold exists
 
 
@@ -23,6 +25,7 @@ def panel() -> pd.DataFrame:
                     "applications": round(value),
                     "originated_amount_real_000s": value * 150.0,
                     "rate_10y_avg": 3.0,
+                    "rate_10y_year_end": YEAR_END_RATES[t],
                 }
             )
     return pd.DataFrame(rows)
