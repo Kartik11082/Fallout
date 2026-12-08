@@ -1,7 +1,9 @@
 // Small building blocks shared by every page.
+import type { ReactNode } from "react";
 import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 import { fmtYears } from "../data/format";
 import { ALL_YEARS, missingYears } from "../data/select";
+import { cardClass } from "./styles";
 
 // US states with 2-digit FIPS codes as feature ids, so the map joins on state_key.
 const GEO_URL = "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json";
@@ -60,5 +62,51 @@ export function StateMap({ fills, titles, height }: { fills: Map<string, string>
         }
       </Geographies>
     </ComposableMap>
+  );
+}
+
+/** A tab's whole content while its results load, fail or aren't published yet. */
+export function Notice({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto w-full max-w-[1400px] px-4 py-8 md:px-8">
+      <p className={`${cardClass} text-sm text-[var(--color-muted)]`}>{children}</p>
+    </div>
+  );
+}
+
+/** A row of buttons that picks one option, like the inflation switch in the filter bar. */
+export function Choice<T extends string | number>({
+  label,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="flex items-center gap-2">
+      <span>{label}</span>
+      <div className="flex overflow-hidden rounded-md border border-[var(--color-border)]">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={value === option.value}
+            onClick={() => onChange(option.value)}
+            className={`px-3 py-1 ${
+              value === option.value
+                ? "bg-[var(--color-ink)] text-white"
+                : "bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-sand)]"
+            }`}
+          >
+            {option.label}
+          </button>
+        ))}
+      </div>
+    </div>
   );
 }

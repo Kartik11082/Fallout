@@ -1,6 +1,7 @@
 import { useEffect, useState, type KeyboardEvent } from "react";
 import { FilterBar } from "./components/FilterBar";
 import { Provenance } from "./components/Provenance";
+import { TabClassifier } from "./components/TabClassifier";
 import { TabCollapse } from "./components/TabCollapse";
 import { TabForecast } from "./components/TabForecast";
 import { TabHook } from "./components/TabHook";
@@ -14,7 +15,7 @@ import type { Dashboard } from "./data/types";
 import "./index.css";
 
 // The story, in order (spec section 8.1). Numbers are the spec's chapter numbers:
-// chapters 7 and 8 are the classifier chapters (S4, S5) and get a tab when built.
+// chapter 8, the fairness audit (S5), gets a tab when built.
 const TABS = [
   { id: "hook", number: 1, label: "The short version" },
   { id: "collapse", number: 2, label: "The collapse" },
@@ -22,6 +23,7 @@ const TABS = [
   { id: "who-stayed", number: 4, label: "Who stayed" },
   { id: "map", number: 5, label: "The map" },
   { id: "forecast", number: 6, label: "Could a model have told us?" },
+  { id: "classifier", number: 7, label: "Do the old rules still work?" },
   { id: "how-we-know", number: 9, label: "How we know" },
 ] as const;
 
@@ -102,6 +104,9 @@ export default function App() {
       case "forecast":
         // Its own controls: forecasts are in 2017 dollars and cover fixed backtest years
         return <TabForecast meta={data.meta} />;
+      case "classifier":
+        // Its own controls: the model scores whole years against 2007
+        return <TabClassifier meta={data.meta} />;
       case "how-we-know":
         return <Provenance data={data} />;
     }
@@ -145,7 +150,7 @@ export default function App() {
       </header>
 
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 pt-5 md:px-8">
-        {tab.id === "how-we-know" || tab.id === "forecast" ? null : <FilterBar filters={filters} onChange={setFilters} />}
+        {tab.id === "how-we-know" || tab.id === "forecast" || tab.id === "classifier" ? null : <FilterBar filters={filters} onChange={setFilters} />}
         <CoverageBanner loaded={data.meta.years_loaded} />
       </div>
 

@@ -42,6 +42,17 @@ FORECAST_FILES = ("forecast_backtest.parquet", "forecast_scores.parquet")
 LATEST_NAME = "latest.json"  # written last: which run latest/ holds
 FORECAST_MAX_SECONDS = 30 * 60  # a laptop run takes about 2 minutes
 
+# The classifier's results (S4): drift.py's three files and selection.py's trials.
+# Promoted like the forecast's, by scripts/promote_ml_run.py for a laptop run.
+CLASSIFIER_RUNS_PREFIX = "ml/classifier/runs/"
+CLASSIFIER_LATEST_PREFIX = "ml/classifier/latest/"
+CLASSIFIER_FILES = (
+    "classifier_drift.parquet",
+    "classifier_calibration.parquet",
+    "classifier_pool_swap.parquet",  # absent when the Pool Swap check failed
+    "model_selection.parquet",
+)
+
 # What a job's code reads from its environment (fallout_ml/tracking.py)
 CODE_VERSION_ENV = "FALLOUT_CODE_VERSION"
 TRACKING_URI_ENV = "MLFLOW_TRACKING_URI"
@@ -113,12 +124,17 @@ def sample_inputs(sample_uri: str, years) -> list[tuple[str, str]]:
     return inputs
 
 
-def latest_record(job_name: str, files: dict[str, bytes], promoted_at: str) -> bytes:
+def latest_record(
+    job_name: str,
+    files: dict[str, bytes],
+    promoted_at: str,
+    runs_prefix: str = FORECAST_RUNS_PREFIX,
+) -> bytes:
     """latest.json: which finished run latest/ holds, and each file's fingerprint,
     so the site export can check it reads exactly those files."""
     record = {
         "job": job_name,
-        "run_prefix": f"{FORECAST_RUNS_PREFIX}{job_name}/",
+        "run_prefix": f"{runs_prefix}{job_name}/",
         "promoted_at": promoted_at,
         "files": {
             name: {"bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}

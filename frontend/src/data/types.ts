@@ -211,3 +211,77 @@ export interface Forecast {
   backtest: ForecastBacktestRow[];
   scores: ForecastScoresRow[];
 }
+
+// --- The denial classifier (S4): fallout_ml/drift.py and selection.py ---
+
+export type Experiment = "A" | "B"; // A: trained on 2007 only; B: retrained on the year before
+export type ClassifierFamily = "base_rate" | "logistic" | "hist_gradient_boosting" | "random_forest";
+
+/** The stamp on every drift, calibration and Pool Swap row: which model made it. */
+export interface ClassifierStamp extends ModelStamp {
+  family: ClassifierFamily;
+}
+
+/** classifier_drift: one row per experiment and test year. */
+export interface ClassifierDriftRow extends ClassifierStamp {
+  experiment: Experiment;
+  year: number; // the year scored
+  rows: number;
+  actual_rate: number; // the Denial Rate in that year's sample
+  mean_prediction: number;
+  roc_auc: number;
+  log_loss: number;
+  baseline_log_loss: number; // always predicting the training year's Denial Rate
+}
+
+/** classifier_calibration: predictions against outcomes in fixed bins of width 0.1. */
+export interface ClassifierCalibrationRow extends ClassifierStamp {
+  experiment: Experiment;
+  year: number;
+  bin: number; // 0 to 9; empty bins have no row
+  bin_low: number;
+  bin_high: number;
+  rows: number;
+  mean_prediction: number;
+  actual_rate: number;
+}
+
+/** classifier_pool_swap: each year's change in Denial Rate since 2007, split in two. */
+export interface ClassifierPoolSwapRow extends ClassifierStamp {
+  year: number;
+  actual_rate: number;
+  expected_rate: number; // the 2007 model's average prediction for this year's applicants
+  actual_rate_2007: number;
+  change: number; // actual_rate - actual_rate_2007 = who_applied + unexplained
+  who_applied: number;
+  unexplained: number;
+  check_mean_prediction_2007: number; // the check: within 0.5 points of the actual 2007 rate
+  check_actual_rate_2007: number;
+}
+
+/** model_selection: every candidate of the 2007 search. */
+export interface ModelSelectionRow {
+  family: ClassifierFamily;
+  candidate: number;
+  fixed_params: string; // JSON
+  params: string; // JSON: the searched settings
+  mean_log_loss: number;
+  std_log_loss: number;
+  train_years: string;
+  rows: number;
+  folds: number;
+  seed: number;
+  baseline: string;
+  generated_at: string;
+  code_version: string;
+  best_in_family: boolean;
+  chosen: boolean;
+}
+
+export interface Classifier {
+  job: string;
+  drift: ClassifierDriftRow[];
+  calibration: ClassifierCalibrationRow[];
+  poolSwap: ClassifierPoolSwapRow[] | null; // null: the Pool Swap check failed, nothing published
+  selection: ModelSelectionRow[];
+}

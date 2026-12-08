@@ -1,5 +1,9 @@
 import type {
   ApplicantProfileRow,
+  Classifier,
+  ClassifierCalibrationRow,
+  ClassifierDriftRow,
+  ClassifierPoolSwapRow,
   CpiRow,
   Dashboard,
   ErasRow,
@@ -10,6 +14,7 @@ import type {
   MartFile,
   Meta,
   ModelFile,
+  ModelSelectionRow,
   ProvenanceFile,
   StateYearRow,
   YearlyRow,
@@ -88,4 +93,32 @@ export async function loadForecast(meta: Meta): Promise<Forecast | null> {
   checkSchema("forecast_backtest.json", backtest.schema_version);
   checkSchema("forecast_scores.json", scores.schema_version);
   return { job: backtest.job, backtest: backtest.rows, scores: scores.rows };
+}
+
+const CLASSIFIER_FILES = ["data/classifier_drift.json", "data/classifier_calibration.json", "data/model_selection.json"];
+const POOL_SWAP_FILE = "data/classifier_pool_swap.json"; // absent when its check failed
+
+/** The classifier results, read only when a tab that shows them opens. null until a
+ *  classifier run has been published (see loadForecast). */
+export async function loadClassifier(meta: Meta): Promise<Classifier | null> {
+  if (!CLASSIFIER_FILES.every((path) => path in meta.files)) return null;
+  const version = `?v=${encodeURIComponent(meta.generated_at)}`;
+  const [drift, calibration, selection, poolSwap] = await Promise.all([
+    getJson<ModelFile<ClassifierDriftRow>>(`classifier_drift.json${version}`),
+    getJson<ModelFile<ClassifierCalibrationRow>>(`classifier_calibration.json${version}`),
+    getJson<ModelFile<ModelSelectionRow>>(`model_selection.json${version}`),
+    POOL_SWAP_FILE in meta.files
+      ? getJson<ModelFile<ClassifierPoolSwapRow>>(`classifier_pool_swap.json${version}`)
+      : Promise.resolve(null),
+  ]);
+  for (const [name, file] of Object.entries({ drift, calibration, selection, poolSwap })) {
+    if (file) checkSchema(name, file.schema_version);
+  }
+  return {
+    job: drift.job,
+    drift: drift.rows,
+    calibration: calibration.rows,
+    poolSwap: poolSwap ? poolSwap.rows : null,
+    selection: selection.rows,
+  };
 }

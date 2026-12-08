@@ -1,6 +1,6 @@
 // Chapter 6, could a model have told us? The rolling-origin backtest (ADR 0006): four
 // models forecast each year from the years before it, scored against "same as last year".
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import {
   Area,
   Bar,
@@ -33,7 +33,8 @@ import { MISSING, fmtDollars000s, fmtList, fmtMillions, fmtRate } from "../data/
 import { loadForecast } from "../data/load";
 import type { Forecast, ForecastScoresRow, ForecastTarget, Meta } from "../data/types";
 import { ChartCard, TabHeader } from "./chart";
-import { axisLine, axisTick, cardClass, gridStroke, tooltipItemStyle, tooltipStyle } from "./styles";
+import { axisLine, axisTick, gridStroke, tooltipItemStyle, tooltipStyle } from "./styles";
+import { Choice, Notice } from "./ui";
 
 type LoadState = { status: "loading" } | { status: "error"; message: string } | { status: "ready"; forecast: Forecast | null };
 
@@ -153,55 +154,10 @@ export function TabForecast({ meta }: { meta: Meta }) {
       <RateEffectChart points={effects} targetLabel={targetLabel} horizon={horizon} />
 
       <p className="text-xs leading-5 text-[var(--color-muted)]">
-        From SageMaker job {forecast.job}, model version {stamp?.model_version}, code version {stamp?.code_version}. Each
+        From run {forecast.job}, model version {stamp?.model_version}, code version {stamp?.code_version}. Each
         forecast was trained on 2007 up to its origin year; the scores compare each model with the {stamp?.baseline} forecast
         on the same folds.
       </p>
-    </div>
-  );
-}
-
-function Notice({ children }: { children: ReactNode }) {
-  return (
-    <div className="mx-auto w-full max-w-[1400px] px-4 py-8 md:px-8">
-      <p className={`${cardClass} text-sm text-[var(--color-muted)]`}>{children}</p>
-    </div>
-  );
-}
-
-/** A row of buttons that picks one option, like the inflation switch in the filter bar. */
-function Choice<T extends string | number>({
-  label,
-  options,
-  value,
-  onChange,
-}: {
-  label: string;
-  options: { value: T; label: string }[];
-  value: T;
-  onChange: (value: T) => void;
-}) {
-  return (
-    <div role="radiogroup" aria-label={label} className="flex items-center gap-2">
-      <span>{label}</span>
-      <div className="flex overflow-hidden rounded-md border border-[var(--color-border)]">
-        {options.map((option) => (
-          <button
-            key={option.value}
-            type="button"
-            role="radio"
-            aria-checked={value === option.value}
-            onClick={() => onChange(option.value)}
-            className={`px-3 py-1 ${
-              value === option.value
-                ? "bg-[var(--color-ink)] text-white"
-                : "bg-[var(--color-surface)] text-[var(--color-ink)] hover:bg-[var(--color-sand)]"
-            }`}
-          >
-            {option.label}
-          </button>
-        ))}
-      </div>
     </div>
   );
 }
