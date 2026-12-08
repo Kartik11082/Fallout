@@ -4,6 +4,7 @@ repeatable-results and file-format tests come in step 5."""
 import numpy as np
 import pandas as pd
 import pytest
+from conftest import JURISDICTIONS, YEARS
 from fallout_ml import models
 from fallout_ml.models import (
     OUTPUT_COLUMNS,
@@ -13,33 +14,10 @@ from fallout_ml.models import (
 )
 from fallout_ml.panel import to_series, up_to
 
-JURISDICTIONS = ["AA", "BB", "CC", "OT"]
-YEARS = range(2007, 2015)
-
-
-def _panel() -> pd.DataFrame:
-    """Four jurisdictions of different sizes, each growing at its own rate, with noise."""
-    rng = np.random.default_rng(0)
-    rows = []
-    for i, jurisdiction in enumerate(JURISDICTIONS):
-        size, growth = 1_000 * 10**i, 1 + 0.03 * (i - 1)
-        for t, year in enumerate(YEARS):
-            value = size * growth**t * rng.uniform(0.9, 1.1)
-            rows.append(
-                {
-                    "year": year,
-                    "jurisdiction": jurisdiction,
-                    "applications": round(value),
-                    "originated_amount_real_000s": value * 150.0,
-                    "rate_10y_avg": 3.0,
-                }
-            )
-    return pd.DataFrame(rows)
-
 
 @pytest.fixture
-def series() -> pd.DataFrame:
-    return to_series(_panel(), "applications")
+def series(panel) -> pd.DataFrame:
+    return to_series(panel, "applications")
 
 
 def test_to_series_gives_nixtlas_long_format(series):
@@ -48,9 +26,9 @@ def test_to_series_gives_nixtlas_long_format(series):
     assert series["y"].dtype == "float64"
 
 
-def test_to_series_refuses_an_unknown_target():
+def test_to_series_refuses_an_unknown_target(panel):
     with pytest.raises(ValueError, match="unknown target"):
-        to_series(_panel(), "denials")
+        to_series(panel, "denials")
 
 
 def test_up_to_drops_every_year_after_the_origin(series):

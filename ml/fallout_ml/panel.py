@@ -25,3 +25,17 @@ def to_series(panel: pd.DataFrame, target: str) -> pd.DataFrame:
 def up_to(series: pd.DataFrame, origin: int) -> pd.DataFrame:
     """The rows a forecast from `origin` (its Forecast Origin) may use."""
     return series[series["ds"] <= origin].reset_index(drop=True)
+
+
+def check_cut(train: pd.DataFrame, origin: int) -> None:
+    """Fail unless every series in `train` ends exactly at `origin`.
+
+    The models read their origin from the last year they are given, so data that
+    runs past the origin would quietly become a forecast from a later year."""
+    last_year = train.groupby("unique_id")["ds"].max()
+    wrong = last_year[last_year != origin]
+    if not wrong.empty:
+        raise ValueError(
+            f"training data must end at origin {origin}; "
+            f"these series end elsewhere: {wrong.to_dict()}"
+        )
