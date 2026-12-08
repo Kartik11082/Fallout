@@ -15,10 +15,10 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Download CFPB files to Bronze, fingerprint them, check the record count | Done |
 | Spark: Bronze to typed Silver Parquet | Done |
 | dbt: Silver to Gold Iceberg facts, dimensions and marts, with tests | Done |
-| Dashboard on S3 + CloudFront, including a Provenance page | Done, to be rebuilt |
+| Dashboard on S3 + CloudFront, including a Provenance page | Done |
 | All years, 2007-2017, loaded and verified | Done |
 | Treasury 10-year yield, consumer price index, dollars in 2017 prices | Done |
-| Rebuild the dashboard as a story | In progress |
+| Rebuild the dashboard as a story | Done |
 | Forecasting, denial classifier, fairness audit | Planned |
 | Ask box (a typed question picks a chart) | Planned |
 | CI on GitHub Actions; move the site off AWS | Planned |
