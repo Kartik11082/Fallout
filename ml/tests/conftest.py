@@ -71,11 +71,15 @@ SAMPLE_ROWS_PER_YEAR = 2_000
 
 @pytest.fixture
 def sample() -> pd.DataFrame:
+    return make_sample()
+
+
+def make_sample(years=SAMPLE_YEARS) -> pd.DataFrame:
     """2,000 rows a year. Denials rise with loan-to-income and are more likely for
     loan type 2, so a model has something to learn. About 5% have no income."""
     rng = np.random.default_rng(1)
     frames = []
-    for year in SAMPLE_YEARS:
+    for year in years:
         n = SAMPLE_ROWS_PER_YEAR
         income = rng.lognormal(4.3, 0.6, n)
         loan = income * rng.lognormal(0.7, 0.5, n)
