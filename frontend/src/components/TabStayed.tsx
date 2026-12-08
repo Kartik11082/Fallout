@@ -7,6 +7,7 @@ import { compareIncomeBands, type IncomeComparePoint } from "../data/stayed";
 import type { Dashboard } from "../data/types";
 import { ChartCard, TabHeader } from "./chart";
 import { axisLine, axisTick, chartMargin, gridStroke, tooltipItemStyle, tooltipStyle } from "./styles";
+import { PoolSwapPanel } from "./PoolSwapPanel";
 import { NeedsYears } from "./ui";
 
 const pct = (value: number | null) => fmtRate(value, 0);
@@ -50,8 +51,8 @@ export function TabStayed({ data, filters }: { data: Dashboard; filters: Filters
         </p>
         <p className="mt-2 text-[var(--color-muted)]">
           The mortgage records hold no credit scores or debts, so these numbers cannot tell whether applicants had better
-          credit or lenders became less strict. A model test planned for a later chapter will measure how much the applicants
-          themselves explain.
+          credit or lenders became less strict. The model test below measures how much of the change the applicants' loans
+          and incomes explain.
         </p>
       </TabHeader>
 
@@ -78,6 +79,8 @@ export function TabStayed({ data, filters }: { data: Dashboard; filters: Filters
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>
+
+      <PoolSwapPanel meta={data.meta} year={to} />
     </div>
   );
 }

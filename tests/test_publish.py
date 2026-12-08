@@ -1,4 +1,5 @@
 import hashlib
+import io
 import json
 
 import pytest
@@ -153,18 +154,42 @@ def test_meta_is_repeatable_for_the_same_run_time():
     assert build_meta(FILES, "t") == build_meta(FILES, "t")
 
 
-def test_collect_files_merges_marts_and_provenance(monkeypatch):
+class FakeLake:
+    """The two S3Hook calls collect_files makes to read the lake."""
+
+    def __init__(self, objects: dict[str, bytes]):
+        self.objects = objects
+
+    def check_for_key(self, key, bucket_name):
+        return key in self.objects
+
+    def get_key(self, key, bucket_name):
+        body = self.objects[key]
+        return type("Object", (), {"get": lambda self: {"Body": io.BytesIO(body)}})()
+
+
+YEARLY = json.dumps({"years_loaded": [2016, 2017], "rows": []}).encode()
+
+
+def test_collect_files_merges_marts_provenance_and_models(monkeypatch):
     monkeypatch.setattr(
-        publish_module, "export_marts", lambda fetch: {"data/yearly.json": b"y"}
+        publish_module, "export_marts", lambda fetch: {"data/yearly.json": YEARLY}
     )
     monkeypatch.setattr(
         publish_module,
         "export_provenance",
         lambda s3, bucket: {"provenance.json": f"p:{bucket}"},
     )
-    assert collect_files(None, object(), "lake") == {
-        "data/yearly.json": b"y",
+
+    def fake_models(read, years_loaded):
+        return {"data/forecast_scores.json": read("k") + str(years_loaded).encode()}
+
+    monkeypatch.setattr(publish_module, "export_models", fake_models)
+
+    assert collect_files(None, FakeLake({"k": b"m"}), "lake") == {
+        "data/yearly.json": YEARLY,
         "data/provenance.json": b"p:lake",
+        "data/forecast_scores.json": b"m[2016, 2017]",
     }
 
 

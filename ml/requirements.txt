@@ -1,6 +1,10 @@
 # Added on top of the SageMaker scikit-learn 1.9-0 image, which already has
 # scikit-learn, numpy and pandas. fairlearn 0.15 needs Python 3.11 or newer.
 fairlearn==0.15.0
+pyarrow==26.0.1
 statsforecast==2.1.1
 mlforecast==1.1.0
 lightgbm==4.7.0
+# Tracking (D56): the MLflow client and the plugin that signs requests to the app
+mlflow-skinny==3.18.0
+sagemaker-mlflow==0.7.0

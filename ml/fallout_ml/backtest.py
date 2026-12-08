@@ -48,6 +48,10 @@ def add_national(forecasts: pd.DataFrame) -> pd.DataFrame:
             forecast=("forecast", "sum"),
             fit_failed=("fit_failed", "any"),
             tuned=("tuned", "any"),
+            rate_effect=(
+                "rate_effect",
+                "first",
+            ),  # one pooled model: the same in all 52
         )
         .assign(unique_id=NATIONAL, detail="sum of the jurisdictions")
     )

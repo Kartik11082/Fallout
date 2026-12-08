@@ -83,6 +83,8 @@ x-airflow-common: &airflow-common
     - ${AIRFLOW_PROJ_DIR:-.}/../tests:/opt/airflow/tests:ro
     # HMDA: the dbt project at the repo root (also holds profiles.yml, see DBT_PROFILES_DIR)
     - ${AIRFLOW_PROJ_DIR:-.}/../dbt:/opt/airflow/dbt
+    # HMDA: the ML code, read-only; hmda_ml uploads it for the SageMaker jobs
+    - ${AIRFLOW_PROJ_DIR:-.}/../ml:/opt/airflow/ml:ro
     - ${AIRFLOW_PROJ_DIR:-.}/dags:/opt/airflow/dags
     # HMDA: logs in a named Docker volume, not a folder OneDrive syncs
     - airflow-logs:/opt/airflow/logs

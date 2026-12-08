@@ -37,6 +37,18 @@ def _run_to_completion(
     return query_id
 
 
+def run_statement(
+    sql: str, database: str, workgroup: str, timeout_s: int = 300, athena=None
+) -> str:
+    """Run one Athena statement that returns no rows (such as UNLOAD) and return
+    its query id."""
+    if athena is None:
+        import boto3
+
+        athena = boto3.client("athena")
+    return _run_to_completion(athena, sql, database, workgroup, timeout_s)
+
+
 def run_query(
     sql: str, database: str, workgroup: str, timeout_s: int = 300, athena=None
 ) -> dict:
