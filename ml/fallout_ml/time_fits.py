@@ -21,30 +21,27 @@ from pathlib import Path
 import sklearn
 from sklearn.metrics import log_loss
 
-from fallout_ml.classifier import TARGET, cv_folds, fit, load_sample, predict_denial
+from fallout_ml.classifier import (
+    SEARCH,
+    TARGET,
+    cv_folds,
+    fit,
+    load_sample,
+    predict_denial,
+)
 
 TIMING_NAME = "timing.json"
 YEAR = 2007
 
-# The two ends of each family's planned search range (step 4 searches between them).
-# Gradient boosting stops early on a 10% validation split, so max_iter is a ceiling.
-# The forest grows its trees on all CPUs; gradient boosting uses all CPUs by itself.
+# The two ends of each family's search range (classifier.SEARCH), with its fixed
+# settings: the search runs between them, so it can be sized from the slowest.
 SETTINGS = {
-    "base_rate": {"only": {}},
-    "logistic": {"light": {"C": 0.001}, "heavy": {"C": 100.0}},
-    "hist_gradient_boosting": {
-        "light": {"learning_rate": 0.3, "max_leaf_nodes": 15, "max_iter": 500,
-                  "early_stopping": True},
-        "heavy": {"learning_rate": 0.02, "max_leaf_nodes": 255, "max_iter": 500,
-                  "early_stopping": True, "min_samples_leaf": 20},
-    },
-    "random_forest": {
-        "light": {"n_estimators": 100, "max_depth": 10, "min_samples_leaf": 200,
-                  "n_jobs": -1},
-        "heavy": {"n_estimators": 400, "max_depth": None, "min_samples_leaf": 5,
-                  "n_jobs": -1},
-    },
-}  # fmt: skip
+    family: {
+        corner: {**search["fixed"], **params}
+        for corner, params in search["corners"].items()
+    }
+    for family, search in SEARCH.items()
+}
 
 
 def peak_memory_mb() -> float | None:

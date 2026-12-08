@@ -1,6 +1,7 @@
 """Checks of the denial classifier's code (S4 step 2) on a small made-up sample."""
 
 import json
+import shutil
 
 import numpy as np
 import pandas as pd
@@ -164,6 +165,17 @@ def test_how_the_rows_are_split_into_files_does_not_matter(sample, tmp_path):
     second = load_sample(write_sample(tmp_path / "b", sample, files_per_year=5), [2007])
 
     pd.testing.assert_frame_equal(first, second)
+
+
+def test_one_year_reads_when_only_its_folder_was_given_to_the_job(sample, tmp_path):
+    # A tuning job gets the whole manifest but only year=2007/ (run_ml_job --years)
+    folder = write_sample(tmp_path, sample)
+    shutil.rmtree(folder / "year=2008")
+
+    loaded = load_sample(folder, [2007])
+
+    assert set(loaded["year"]) == {2007}
+    assert len(loaded) == (sample["year"] == 2007).sum()
 
 
 def test_a_year_the_manifest_lacks_is_refused(sample, tmp_path):

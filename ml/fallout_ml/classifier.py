@@ -18,6 +18,7 @@ import numpy as np
 import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
+from scipy.stats import loguniform, randint
 from sklearn.compose import ColumnTransformer
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import HistGradientBoostingClassifier, RandomForestClassifier
@@ -62,6 +63,50 @@ FOLDS = 5
 # The base rate always predicts the training Denial Rate: its log loss is the floor
 # every other family must beat (spec 7.2)
 FAMILIES = ("base_rate", "logistic", "hist_gradient_boosting", "random_forest")
+
+# Spec 7.5: what each family's search tries (`space`), what it never changes
+# (`fixed`), and the fastest and slowest settings inside the space (`corners`).
+# tune.py searches `space`; time_fits.py fits both corners, so a timing always
+# describes the search that runs. A space value is a list (each value equally
+# likely) or a scipy distribution; `max_depth` uses a list because "no limit"
+# (None) can't be drawn from a distribution.
+SEARCH = {
+    "base_rate": {"fixed": {}, "space": {}, "corners": {"only": {}}},
+    "logistic": {
+        "fixed": {},  # max_iter=1000 is build_pipeline's default
+        "space": {"C": loguniform(1e-3, 1e2)},  # regularization strength
+        "corners": {"light": {"C": 1e-3}, "heavy": {"C": 1e2}},
+    },
+    "hist_gradient_boosting": {
+        # Stops early on a 10% validation split, so max_iter is only a ceiling
+        "fixed": {"max_iter": 500, "early_stopping": True},
+        "space": {
+            "learning_rate": loguniform(0.02, 0.3),
+            "max_leaf_nodes": randint(15, 256),  # 15 to 255
+            "max_depth": [None, 4, 6, 8, 12],
+            "min_samples_leaf": [20, 50, 100, 200, 500],
+            "l2_regularization": loguniform(1e-4, 10.0),
+        },
+        "corners": {
+            "light": {"learning_rate": 0.3, "max_leaf_nodes": 15, "max_depth": 4,
+                      "min_samples_leaf": 500, "l2_regularization": 10.0},
+            "heavy": {"learning_rate": 0.02, "max_leaf_nodes": 255, "max_depth": None,
+                      "min_samples_leaf": 20, "l2_regularization": 1e-4},
+        },
+    },
+    "random_forest": {
+        "fixed": {"n_jobs": -1},  # the trees grow on all CPUs
+        "space": {
+            "n_estimators": randint(100, 401),  # 100 to 400
+            "max_depth": [10, 15, 20, 30, None],  # None: no limit
+            "min_samples_leaf": [5, 10, 20, 50, 100, 200],
+        },
+        "corners": {
+            "light": {"n_estimators": 100, "max_depth": 10, "min_samples_leaf": 200},
+            "heavy": {"n_estimators": 400, "max_depth": None, "min_samples_leaf": 5},
+        },
+    },
+}  # fmt: skip
 
 
 def load_sample(folder: Path, years) -> pd.DataFrame:
