@@ -15,6 +15,7 @@ import json
 import posixpath
 
 from hmda.export import DATA_PREFIX, SCHEMA_VERSION, export_marts, to_json
+from hmda.model_export import export_models
 from hmda.provenance import export_provenance
 
 META_KEY = DATA_PREFIX + "meta.json"
@@ -35,10 +36,19 @@ INVALIDATION_PATHS = ("/data/*", "/exports/*")
 
 
 def collect_files(fetch, s3, lake_bucket: str) -> dict[str, bytes]:
-    """Every published file as {site_path: bytes}. Raises if any check fails."""
+    """Every published file as {site_path: bytes}: the marts, provenance and the
+    latest model results. Raises if any check fails."""
     files = export_marts(fetch)
     for name, text in export_provenance(s3, lake_bucket).items():
         files[DATA_PREFIX + name] = text.encode("utf-8")
+
+    def read_lake(key: str) -> bytes | None:
+        if not s3.check_for_key(key, bucket_name=lake_bucket):
+            return None
+        return s3.get_key(key, bucket_name=lake_bucket).get()["Body"].read()
+
+    years_loaded = json.loads(files[DATA_PREFIX + "yearly.json"])["years_loaded"]
+    files.update(export_models(read_lake, years_loaded))
     return files
 
 

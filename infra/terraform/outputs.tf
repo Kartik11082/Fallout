@@ -42,3 +42,8 @@ output "sagemaker_role_arn" {
   description = "Role that SageMaker jobs run as"
   value       = aws_iam_role.sagemaker.arn
 }
+
+output "mlflow_app_arn" {
+  description = "The MLflow app jobs log to (their MLFLOW_TRACKING_URI)"
+  value       = aws_sagemaker_mlflow_app.main.arn
+}

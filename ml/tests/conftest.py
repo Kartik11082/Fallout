@@ -1,3 +1,4 @@
+import functools
 import json
 from pathlib import Path
 
@@ -6,6 +7,7 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
+from fallout_ml import models
 
 JURISDICTIONS = ["AA", "BB", "CC", "OT"]
 # The real year-end 10-year rates (rates.json), so the rates model has a signal
@@ -15,6 +17,10 @@ YEARS = range(2007, 2018)  # the real panel's years, so every backtest fold exis
 
 @pytest.fixture
 def panel() -> pd.DataFrame:
+    return make_panel()
+
+
+def make_panel() -> pd.DataFrame:
     """A made-up mart_ml_state_year: four jurisdictions of different sizes, each
     growing at its own rate, with noise."""
     rng = np.random.default_rng(0)
@@ -34,6 +40,21 @@ def panel() -> pd.DataFrame:
                 }
             )
     return pd.DataFrame(rows)
+
+
+@pytest.fixture(autouse=True)
+def no_job_environment(monkeypatch):
+    """Tests run as a laptop does: no code version, no MLflow app, so every run
+    logs to a local store inside its own output folder."""
+    monkeypatch.delenv("FALLOUT_CODE_VERSION", raising=False)
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+
+
+@pytest.fixture
+def fast_lightgbm(monkeypatch):
+    """Three Optuna trials instead of twenty, so a whole backtest takes seconds."""
+    fast = functools.partial(models.lightgbm_pooled, trials=3)
+    monkeypatch.setitem(models.MODELS, "lightgbm", fast)
 
 
 # --- A made-up classifier sample, in the layout the hmda_ml DAG unloads ---

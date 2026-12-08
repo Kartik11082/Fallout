@@ -17,6 +17,10 @@ dependencies = [
     "statsforecast==2.1.1",
     "mlforecast==1.1.0",
     "lightgbm==4.7.0",
+    # Tracking (D56): the client without the server, and the plugin that signs its
+    # requests to the SageMaker MLflow app
+    "mlflow-skinny==3.18.0",
+    "sagemaker-mlflow==0.7.0",
 ]
 
 # Local only: the container never installs this group

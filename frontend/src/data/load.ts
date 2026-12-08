@@ -3,9 +3,13 @@ import type {
   CpiRow,
   Dashboard,
   ErasRow,
+  Forecast,
+  ForecastBacktestRow,
+  ForecastScoresRow,
   LoanMixRow,
   MartFile,
   Meta,
+  ModelFile,
   ProvenanceFile,
   StateYearRow,
   YearlyRow,
@@ -67,4 +71,21 @@ export async function loadDashboard(): Promise<Dashboard> {
     applicantProfile: applicantProfile.rows,
     cpi: [...cpi.rows].sort((a, b) => a.year - b.year),
   };
+}
+
+const FORECAST_FILES = ["data/forecast_backtest.json", "data/forecast_scores.json"];
+
+/** The forecast results, read only when the forecast tab opens. null until a forecast
+ *  run has been published: meta.json lists every published file, so the page can
+ *  tell without asking for a file that isn't there. */
+export async function loadForecast(meta: Meta): Promise<Forecast | null> {
+  if (!FORECAST_FILES.every((path) => path in meta.files)) return null;
+  const version = `?v=${encodeURIComponent(meta.generated_at)}`;
+  const [backtest, scores] = await Promise.all([
+    getJson<ModelFile<ForecastBacktestRow>>(`forecast_backtest.json${version}`),
+    getJson<ModelFile<ForecastScoresRow>>(`forecast_scores.json${version}`),
+  ]);
+  checkSchema("forecast_backtest.json", backtest.schema_version);
+  checkSchema("forecast_scores.json", scores.schema_version);
+  return { job: backtest.job, backtest: backtest.rows, scores: scores.rows };
 }

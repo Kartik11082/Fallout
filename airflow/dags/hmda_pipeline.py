@@ -438,33 +438,9 @@ def hmda_pipeline():
     # the last published data in place. Uses the same `hmda` AWS profile as every task.
     @task
     def export_marts_json() -> dict:
-        import boto3
-        from airflow.providers.amazon.aws.hooks.s3 import S3Hook
-        from airflow.sdk import Variable
-        from hmda.athena import QueryResult, run_query_typed
-        from hmda.publish import build_meta, collect_files, publish
+        from hmda.site_export import export_site
 
-        workgroup = Variable.get("hmda_athena_workgroup")
-        s3 = S3Hook(aws_conn_id=None)
-
-        def fetch(sql: str) -> QueryResult:  # rows plus column types (for Parquet)
-            return run_query_typed(sql, "hmda_gold", workgroup)
-
-        files = collect_files(fetch, s3, Variable.get("hmda_lake_bucket"))
-        generated_at = pendulum.now("UTC").isoformat()
-        meta = build_meta(files, generated_at)
-        keys = publish(
-            files,
-            meta,
-            s3.get_conn(),  # the plain boto3 S3 client: put_object lets us set headers
-            Variable.get("hmda_site_bucket"),
-            boto3.client("cloudfront"),
-            Variable.get("hmda_distribution_id"),
-            caller_reference=generated_at,
-        )
-        sizes = {path: len(body) for path, body in files.items()}
-        log.info("published keys=%s bytes=%s", keys, sizes)
-        return {"generated_at": generated_at, "keys": keys, "bytes": sizes}
+        return export_site()
 
     # ---------- LAR branch ----------
     checked = check_source.expand(source=get_sources())

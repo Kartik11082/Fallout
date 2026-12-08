@@ -1,7 +1,5 @@
 """The backtest loop, national totals, intervals, scores and the result files.
-The full leakage, repeatable-results and file-format tests come in step 5."""
-
-import functools
+The leakage, repeatable-results and file-format tests are in test_forecast_gates.py."""
 
 import numpy as np
 import pandas as pd
@@ -11,13 +9,6 @@ from fallout_ml import forecast, models
 from fallout_ml.backtest import NATIONAL, add_intervals, run_fold, with_national
 from fallout_ml.panel import check_cut, to_series
 from fallout_ml.scoring import score
-
-
-@pytest.fixture
-def fast_lightgbm(monkeypatch):
-    """Three Optuna trials instead of twenty, so a whole backtest takes seconds."""
-    fast = functools.partial(models.lightgbm_pooled, trials=3)
-    monkeypatch.setitem(models.MODELS, "lightgbm", fast)
 
 
 def test_check_cut_refuses_training_data_past_the_origin(panel):

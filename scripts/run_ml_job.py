@@ -8,6 +8,11 @@ Run from the repo root (boto3 is added for this run only):
     uv run --with boto3 python scripts/run_ml_job.py fallout_ml.time_fits \\
         --input ml/classifier/sample/ --output ml/classifier/timing/ --max-minutes 60
 
+--years 2007 gives the job only those years of a classifier sample (its manifest
+and year=2007/), not the whole folder. Any option this script doesn't know, such as
+--families logistic, is passed on to the module. The job logs to the MLflow app
+when Terraform has one (output mlflow_app_arn).
+
 --dry-run prints the job request and changes nothing in AWS.
 """
 
@@ -26,26 +31,19 @@ from hmda import ml_jobs
 REGION = "us-east-2"
 
 
-def terraform_output(name: str) -> str:
-    return subprocess.run(
+def terraform_output(name: str, required: bool = True) -> str | None:
+    """One Terraform output. None if it doesn't exist and isn't `required`."""
+    result = subprocess.run(
         ["terraform", f"-chdir={ROOT / 'infra' / 'terraform'}", "output", "-raw", name],
-        check=True,
+        check=False,  # a missing output is handled below
         capture_output=True,
         text=True,
-    ).stdout.strip()
-
-
-def code_files() -> dict[str, bytes]:
-    """{path inside the code folder: bytes}: the package and its extra requirements.
-
-    Line endings become LF, as git stores them, so a Windows checkout (CRLF) and any
-    other give the same code version."""
-    ml = ROOT / "ml"
-    paths = sorted((ml / "fallout_ml").glob("*.py")) + [ml / "requirements.txt"]
-    return {
-        path.relative_to(ml).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
-        for path in paths
-    }
+    )
+    if result.returncode != 0:
+        if required:
+            raise SystemExit(f"terraform output {name} failed: {result.stderr.strip()}")
+        return None
+    return result.stdout.strip()
 
 
 def main() -> None:
@@ -62,9 +60,16 @@ def main() -> None:
     parser.add_argument(
         "--max-minutes", type=int, required=True, help="the job's time limit"
     )
+    parser.add_argument(
+        "--years",
+        type=int,
+        nargs="+",
+        help="give the job only these years of the sample in --input",
+    )
     parser.add_argument("--profile", default="hmda")
     parser.add_argument("--dry-run", action="store_true")
-    args = parser.parse_args()
+    # Options this script doesn't know go to the module, e.g. --families logistic
+    args, job_args = parser.parse_known_args()
 
     import boto3
     from botocore.exceptions import WaiterError
@@ -72,27 +77,38 @@ def main() -> None:
     session = boto3.Session(profile_name=args.profile, region_name=REGION)
     bucket = terraform_output("lake_bucket")
     role = terraform_output("sagemaker_role_arn")
+    tracking_uri = terraform_output("mlflow_app_arn", required=False)
+    if tracking_uri is None:
+        print("no MLflow app in Terraform: the job logs only to its output folder")
     account = session.client("sts").get_caller_identity()["Account"]
     if not bucket.endswith(f"-{account}"):
         raise SystemExit(
             f"profile {args.profile} is account {account}; {bucket} is not its bucket"
         )
 
-    files = code_files()
+    files = ml_jobs.code_files(ROOT / "ml")
     version = ml_jobs.code_version(files)
     code_prefix = f"{ml_jobs.CODE_PREFIX}{version}/"
     short_module = args.module.split(".")[-1].replace("_", "-")
     name = f"hmda-{short_module}-{dt.datetime.now():%Y%m%d-%H%M%S}"
     output_prefix = f"{args.output}{name}/"
 
+    input_uri = f"s3://{bucket}/{args.input}"
+    if args.years:
+        inputs = ml_jobs.sample_inputs(input_uri, args.years)
+    else:
+        inputs = ml_jobs.folder_input(input_uri)
     job = ml_jobs.processing_job(
         name=name,
         role_arn=role,
         module=args.module,
         code_uri=f"s3://{bucket}/{code_prefix}",
-        input_uri=f"s3://{bucket}/{args.input}",
+        code_version=version,
+        inputs=inputs,
         output_uri=f"s3://{bucket}/{output_prefix}",
         max_runtime_seconds=args.max_minutes * 60,
+        args=tuple(job_args),
+        tracking_uri=tracking_uri,
     )
     if args.dry_run:
         print(f"DRY RUN: would upload {sorted(files)} to s3://{bucket}/{code_prefix}")

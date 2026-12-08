@@ -1,5 +1,5 @@
 """Quick checks of the models on a small made-up panel. The leakage,
-repeatable-results and file-format tests come in step 5."""
+repeatable-results and file-format tests are in test_forecast_gates.py."""
 
 import numpy as np
 import pandas as pd

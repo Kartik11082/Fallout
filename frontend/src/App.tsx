@@ -2,6 +2,7 @@ import { useEffect, useState, type KeyboardEvent } from "react";
 import { FilterBar } from "./components/FilterBar";
 import { Provenance } from "./components/Provenance";
 import { TabCollapse } from "./components/TabCollapse";
+import { TabForecast } from "./components/TabForecast";
 import { TabHook } from "./components/TabHook";
 import { TabMap } from "./components/TabMap";
 import { TabRecovery } from "./components/TabRecovery";
@@ -13,13 +14,14 @@ import type { Dashboard } from "./data/types";
 import "./index.css";
 
 // The story, in order (spec section 8.1). Numbers are the spec's chapter numbers:
-// chapters 6-8 are the model chapters (S3-S5) and get a tab when they are built.
+// chapters 7 and 8 are the classifier chapters (S4, S5) and get a tab when built.
 const TABS = [
   { id: "hook", number: 1, label: "The short version" },
   { id: "collapse", number: 2, label: "The collapse" },
   { id: "recovery", number: 3, label: "A partial recovery" },
   { id: "who-stayed", number: 4, label: "Who stayed" },
   { id: "map", number: 5, label: "The map" },
+  { id: "forecast", number: 6, label: "Could a model have told us?" },
   { id: "how-we-know", number: 9, label: "How we know" },
 ] as const;
 
@@ -97,6 +99,9 @@ export default function App() {
         return <TabStayed data={data} filters={filters} />;
       case "map":
         return <TabMap data={data} filters={filters} />;
+      case "forecast":
+        // Its own controls: forecasts are in 2017 dollars and cover fixed backtest years
+        return <TabForecast meta={data.meta} />;
       case "how-we-know":
         return <Provenance data={data} />;
     }
@@ -140,7 +145,7 @@ export default function App() {
       </header>
 
       <div className="mx-auto flex max-w-[1400px] flex-col gap-4 px-4 pt-5 md:px-8">
-        {tab.id === "how-we-know" ? null : <FilterBar filters={filters} onChange={setFilters} />}
+        {tab.id === "how-we-know" || tab.id === "forecast" ? null : <FilterBar filters={filters} onChange={setFilters} />}
         <CoverageBanner loaded={data.meta.years_loaded} />
       </div>
 

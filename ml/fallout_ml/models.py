@@ -35,6 +35,7 @@ OUTPUT_COLUMNS = [
     "fit_failed",
     "tuned",
     "detail",
+    "rate_effect",  # rates_ridge only: the change over h years per +1 point of rate
 ]
 
 # What the history-only models are given: the target alone, no rate
@@ -61,7 +62,9 @@ def _last_step(
     target_year = int(train["ds"].max()) + h
     out = predictions[predictions["ds"] == target_year]
     out = out.rename(columns={column: "forecast"})[["unique_id", "ds", "forecast"]]
-    out = out.assign(model=model, fit_failed=False, tuned=tuned, detail=detail)
+    out = out.assign(
+        model=model, fit_failed=False, tuned=tuned, detail=detail, rate_effect=np.nan
+    )
     return out[OUTPUT_COLUMNS].sort_values("unique_id", ignore_index=True)
 
 
@@ -114,6 +117,7 @@ def arima(train: pd.DataFrame, h: int) -> pd.DataFrame:
                 "fit_failed": failed,
                 "tuned": False,
                 "detail": detail,
+                "rate_effect": np.nan,
             }
         )
     return pd.DataFrame(rows, columns=OUTPUT_COLUMNS)
@@ -250,17 +254,24 @@ def rates_ridge(train: pd.DataFrame, h: int) -> pd.DataFrame:
     model.fit(fit_rows[RATES_FEATURES], fit_rows["ahead"])
     forecast = now["y"] * np.exp(model.predict(now[RATES_FEATURES]))
 
-    # The rate coefficient back in real units: log growth per percentage point
+    # The rate coefficient back in real units: log growth per percentage point,
+    # then as a share (-0.12 = 12% less over the h years)
     scaler, ridge = model[0], model[1]
-    per_point = ridge.coef_[1] / scaler.scale_[1]
+    rate_effect = float(np.expm1(ridge.coef_[1] / scaler.scale_[1]))
     detail = (
         f"{len(fit_rows)} rows from {fit_rows['ds'].nunique()} years; "
-        f"+1 pp year-end rate change -> {np.expm1(per_point):+.1%} over {h} yr"
+        f"+1 pp year-end rate change -> {rate_effect:+.1%} over {h} yr"
     )
     out = pd.DataFrame(
         {"unique_id": now["unique_id"], "ds": origin + h, "forecast": forecast}
     )
-    out = out.assign(model="rates_ridge", fit_failed=False, tuned=False, detail=detail)
+    out = out.assign(
+        model="rates_ridge",
+        fit_failed=False,
+        tuned=False,
+        detail=detail,
+        rate_effect=rate_effect,
+    )
     return out[OUTPUT_COLUMNS].sort_values("unique_id", ignore_index=True)
 
 

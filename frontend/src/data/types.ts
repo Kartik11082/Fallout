@@ -153,3 +153,61 @@ export interface Dashboard {
   applicantProfile: ApplicantProfileRow[];
   cpi: CpiRow[];
 }
+
+// ---------- Model results (spec section 10), written by the forecast job ----------
+
+/** Every model row carries what made it (spec 7.4). */
+export interface ModelStamp {
+  model_version: string;
+  generated_at: string;
+  baseline: string; // the model every score is compared with: "naive"
+  code_version: string;
+  train_years: string;
+}
+
+export type ForecastTarget = "applications" | "originated_amount_real_000s";
+export type ForecastModel = "naive" | "arima" | "lightgbm" | "rates_ridge";
+
+/** forecast_backtest: one forecast per fold, jurisdiction and model. "US" is the national sum. */
+export interface ForecastBacktestRow extends ModelStamp {
+  target: ForecastTarget;
+  horizon: 1 | 3;
+  origin: number; // the last year the model saw
+  year: number; // the year forecast: origin + horizon
+  jurisdiction: string;
+  model: ForecastModel;
+  forecast: number;
+  actual: number;
+  interval_low: number | null; // null: fewer than two earlier misses to draw a range from
+  interval_high: number | null;
+  interval_errors: number;
+  fit_failed: boolean;
+  tuned: boolean;
+  detail: string;
+  rate_effect: number | null; // rates_ridge only: change over the horizon per +1 point of rate
+}
+
+/** forecast_scores: one row per model and scope ("ALL" = the 52 together, "US" = national). */
+export interface ForecastScoresRow extends ModelStamp {
+  target: ForecastTarget;
+  horizon: 1 | 3;
+  model: ForecastModel;
+  jurisdiction: string;
+  folds: number;
+  mase: number;
+  mase_vs_naive: number; // below 1 beats the naive forecast
+  wape: number;
+  interval_folds: number;
+  coverage: number | null;
+}
+
+/** A model file: the mart envelope plus the SageMaker job the rows came from. */
+export interface ModelFile<Row> extends MartFile<Row> {
+  job: string;
+}
+
+export interface Forecast {
+  job: string;
+  backtest: ForecastBacktestRow[];
+  scores: ForecastScoresRow[];
+}
