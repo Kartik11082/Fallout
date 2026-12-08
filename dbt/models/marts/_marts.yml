@@ -24,6 +24,22 @@ models:
           - relationships:
               arguments: {to: ref('dim_state'), field: state_key}
 
+  - name: mart_ml_state_year
+    description: "The forecast panel (spec 7.1, D26): one row per jurisdiction per Activity Year, the 50 states and DC plus 'OT' for the territories and Unknown. Applications, Real Dollars originated and the same year's 10-year rate, average and year-end (the models lag them, D17). Checked by assert_ml_state_year_is_complete and assert_ml_state_year_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: jurisdiction
+        data_tests: [not_null]
+      - name: applications
+        data_tests: [not_null]
+      - name: originated_amount_real_000s
+        data_tests: [not_null]
+      - name: rate_10y_avg
+        data_tests: [not_null]
+      - name: rate_10y_year_end
+        data_tests: [not_null]
+
   - name: mart_loan_mix
     description: "One row per Activity Year x loan type x loan purpose: funnel counts, rates and originated dollars (thousands). Totals checked by assert_loan_mix_totals_match_yearly_funnel."
     columns:

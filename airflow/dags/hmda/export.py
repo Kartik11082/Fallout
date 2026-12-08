@@ -225,10 +225,15 @@ def _sum_by_year(rows: list[dict], columns: tuple[str, ...]) -> dict[int, dict]:
     return totals
 
 
-def check_totals(yearly: list[dict], breakdown: list[dict], name: str) -> None:
+def check_totals(
+    yearly: list[dict],
+    breakdown: list[dict],
+    name: str,
+    columns: tuple[str, ...] = ADDITIVE_COLUMNS + FLOAT_ADDITIVE_COLUMNS,
+) -> None:
     """Fail unless a breakdown (states, loan mix) adds up to the yearly rows:
-    counts exactly, Real Dollars within FLOAT_TOLERANCE."""
-    columns = ADDITIVE_COLUMNS + FLOAT_ADDITIVE_COLUMNS
+    counts exactly, Real Dollars within FLOAT_TOLERANCE. `columns` picks which
+    columns are compared, for a breakdown that carries only some of them."""
     expected = _sum_by_year(yearly, columns)
     actual = _sum_by_year(breakdown, columns)
     if expected.keys() != actual.keys():
