@@ -1,0 +1,27 @@
+"""The forecast panel (mart_ml_state_year, written by the hmda_ml DAG) reshaped for
+Nixtla's libraries: one series per jurisdiction, in their long format."""
+
+import pandas as pd
+
+# Each one is forecast on its own (spec 7.1)
+TARGETS = ("applications", "originated_amount_real_000s")
+
+# Every forecast, in the backtest or in tuning, trains on at least this many years:
+# the first Forecast Origin, 2011, has 2007-2011 (ADR 0006)
+MIN_TRAIN_YEARS = 5
+
+
+def to_series(panel: pd.DataFrame, target: str) -> pd.DataFrame:
+    """One target as `unique_id` (jurisdiction), `ds` (year) and `y`, sorted."""
+    if target not in TARGETS:
+        raise ValueError(f"unknown target {target!r}; expected one of {TARGETS}")
+    series = panel.rename(
+        columns={"jurisdiction": "unique_id", "year": "ds", target: "y"}
+    )[["unique_id", "ds", "y"]]
+    series = series.astype({"ds": "int64", "y": "float64"})
+    return series.sort_values(["unique_id", "ds"], ignore_index=True)
+
+
+def up_to(series: pd.DataFrame, origin: int) -> pd.DataFrame:
+    """The rows a forecast from `origin` (its Forecast Origin) may use."""
+    return series[series["ds"] <= origin].reset_index(drop=True)

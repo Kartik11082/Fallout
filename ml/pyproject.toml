@@ -1,0 +1,30 @@
+# The ML code (spec section 7). A separate uv project from the repo root because it
+# runs on Python 3.12, like the SageMaker container, while the rest of the repo uses 3.13.
+# Run from the repo root with: uv run --project ml ...
+
+[project]
+name = "fallout-ml"
+version = "0.1.0"
+requires-python = "==3.12.*"
+dependencies = [
+    # Already in SageMaker's scikit-learn 1.9-0 image; versions from the test job on 2026-12-07
+    "numpy==2.5.1",
+    "pandas==2.2.3",
+    "scikit-learn==1.9.0",
+    # Installed on top of the image by the job's command: keep equal to requirements.txt
+    "fairlearn==0.15.0",
+    "statsforecast==2.1.1",
+    "mlforecast==1.1.0",
+    "lightgbm==4.7.0",
+]
+
+# Local only: the container never installs this group
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+]
+
+# Run from the repo root with: uv run --directory ml pytest
+[tool.pytest.ini_options]
+pythonpath = ["."]   # lets tests do `from fallout_ml.models import ...`, as the job does
+testpaths = ["tests"]

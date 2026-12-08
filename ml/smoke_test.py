@@ -12,6 +12,7 @@ from pathlib import Path
 
 # A library that installed badly fails here, so importing each one is the test
 import fairlearn.metrics  # noqa: F401
+import lightgbm  # noqa: F401
 import mlforecast  # noqa: F401
 import pandas as pd
 import sklearn  # noqa: F401
@@ -24,6 +25,7 @@ PACKAGES = [
     "fairlearn",
     "statsforecast",
     "mlforecast",
+    "lightgbm",
 ]
 
 

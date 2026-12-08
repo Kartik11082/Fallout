@@ -3,3 +3,4 @@
 fairlearn==0.15.0
 statsforecast==2.1.1
 mlforecast==1.1.0
+lightgbm==4.7.0
