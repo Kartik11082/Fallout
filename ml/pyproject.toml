@@ -13,6 +13,7 @@ dependencies = [
     "scikit-learn==1.9.0",
     # Installed on top of the image by the job's command: keep equal to requirements.txt
     "fairlearn==0.15.0",
+    "pyarrow==26.0.1",  # reads the classifier sample (Parquet); the smoke job read only CSV
     "statsforecast==2.1.1",
     "mlforecast==1.1.0",
     "lightgbm==4.7.0",

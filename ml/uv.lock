@@ -101,6 +101,7 @@ dependencies = [
     { name = "mlforecast" },
     { name = "numpy" },
     { name = "pandas" },
+    { name = "pyarrow" },
     { name = "scikit-learn" },
     { name = "statsforecast" },
 ]
@@ -117,6 +118,7 @@ requires-dist = [
     { name = "mlforecast", specifier = "==1.1.0" },
     { name = "numpy", specifier = "==2.5.1" },
     { name = "pandas", specifier = "==2.2.3" },
+    { name = "pyarrow", specifier = "==26.0.1" },
     { name = "scikit-learn", specifier = "==1.9.0" },
     { name = "statsforecast", specifier = "==2.1.1" },
 ]
