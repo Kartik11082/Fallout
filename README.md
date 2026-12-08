@@ -20,8 +20,9 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Treasury 10-year yield, consumer price index, dollars in 2017 prices | Done |
 | Rebuild the dashboard as a story | Done |
 | Forecasting: panel, four models, backtest and scores | Done |
-| Forecasting: tests, MLflow, SageMaker job, dashboard tab | Built; first SageMaker run to do |
-| Denial classifier, fairness audit | Planned |
+| Forecasting: tests, MLflow, SageMaker job, dashboard tab | Live from a laptop run; SageMaker job not run yet |
+| Denial classifier: tuning, selection, drift, Pool Swap, dashboard tab | Live from laptop runs; model registry and Airflow jobs to do |
+| Fairness audit | Planned |
 | Ask box (a typed question picks a chart) | Planned |
 | CI on GitHub Actions; move the site off AWS | Planned |
 
@@ -29,12 +30,12 @@ All eleven years are loaded: 187,462,446 records, each year matching the count t
 
 ## Forecasting
 
-Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; chapter 6 of the dashboard shows the results once the first SageMaker run is published.
+Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; chapter 6 of the dashboard shows the results.
 
 - **Data:** `mart_ml_state_year`, 52 rows a year for 2007-2017, with the 10-year Treasury rate. The `hmda_ml` Airflow DAG writes it to the lake's `ml/` folder as Parquet, after the same checks the site export runs.
 - **Models:** "same as last year" (the baseline); AutoARIMA for each state; one LightGBM for all states on growth rates, tuned with Optuna on earlier years only; and a rates model, one ridge regression of growth on the latest growth and the change in the year-end 10-year rate.
 - **Backtest:** every forecast sees only the years up to its origin. One year ahead covers 2012-2017, three years ahead 2014-2017. Each model is scored with MASE and WAPE against the baseline on the same folds, and gets a range from its own earlier misses.
-- **Runs:** the `hmda_ml` DAG runs the forecast as a SageMaker processing job, copies its two result files to the lake's `ml/forecast/latest/` and republishes the site. Every run is logged to a SageMaker serverless MLflow app (or, without one, to a local MLflow store in the run's output folder).
+- **Runs:** the `hmda_ml` DAG runs the forecast as a SageMaker processing job, copies its two result files to the lake's `ml/forecast/latest/` and republishes the site. Every run is logged to a SageMaker serverless MLflow app (or, without one, to a local MLflow store in the run's output folder). The account's quota for MLflow apps is 0, so the published results come from a laptop run, promoted with `scripts/promote_ml_run.py`.
 - **Checks:** tests show no model ever receives a year after its origin (and that the check fails on a deliberately leaky cut), two runs give byte-identical files, and the files keep their columns with no empty values outside the interval and rate-effect columns.
 
 What it found:
@@ -43,14 +44,27 @@ What it found:
 - No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 11-14% fewer applications the next year.
 - Three years ahead, rates add nothing, and "same as last year" is hard to beat.
 
-## Planned: models and experiments
+## Denial classifier
 
-Designed, not built yet.
+Predicts whether a decided application was denied, then asks two questions: do the rules learned in 2007 still work in later years, and how much of the fall in the Denial Rate after 2008 comes from who applied? Chapter 7 of the dashboard shows the first answer; chapter 4 shows the second.
 
-- **Denial classifier:** predicts denied or approved from loan, income and property fields. Race, ethnicity and sex are never inputs. Logistic regression, random forest and gradient boosting are tuned and compared on 2007 only.
-- **Experiments:** how the 2007 model ages compared with one retrained every year, and how much of the fall in the Denial Rate the applications themselves explain.
-- **Fairness audit:** outcomes and errors by race, ethnicity and sex (Fairlearn).
-- **Infrastructure:** SageMaker jobs started by Airflow, trials tracked in MLflow, the winner kept in the SageMaker Model Registry. The forecasting data is small enough for a laptop; the classifier is what needs SageMaker.
+- **Data:** the `hmda_ml` DAG unloads a sample of 500,000 decided applications a year, 2007-2017, drawn in proportion within each state and outcome. Each year's sample Denial Rate is within 0.1 points of the full year's.
+- **Inputs:** loan amount and income in 2017 dollars, loan-to-income, the state, and six loan and property codes. Race, ethnicity and sex are never inputs.
+- **Choosing a model:** logistic regression, random forest and gradient boosting (scikit-learn's `HistGradientBoostingClassifier`) are each tuned with 25 random candidates and scored by log loss over the same 5 folds of 2007 rows only. "Predict the 2007 Denial Rate for everyone" is the baseline. Gradient boosting won (log loss 0.575; random forest 0.578, logistic 0.593, baseline 0.630), and its settings are frozen for every later year.
+- **Drift:** experiment A trains once on 2007 and scores every later year; experiment B retrains on the year before each one. The gap between them is how much the old rules have aged.
+- **Pool Swap:** A's average prediction for a year is the Denial Rate 2007's rules would give that year's applicants. The change from 2007 splits into the part explained by who applied and the unexplained rest.
+- **Runs:** all on a laptop, because the account's quota for SageMaker MLflow apps is 0. Each tuning run logs its candidates to a local MLflow store in its output folder, and `scripts/promote_ml_run.py` copies the result files to the lake's `ml/classifier/latest/` for the site export.
+- **Checks:** a test fails if any fit sees a year it should not (the tuning, both experiments and the Pool Swap's own check). Two runs give identical files. The Pool Swap is published only when the 2007 model's out-of-fold average prediction is within 0.5 points of the 2007 Denial Rate.
+
+What it found:
+
+- The 2007 model ages. Its AUC falls from 0.70 in 2008 to 0.64-0.65 in 2009-2013, and comes back to 0.70 by 2017. Retraining each year keeps AUC at 0.68-0.75, higher than A in every year after 2008.
+- The Denial Rate was 9-12 points below 2007 in every year from 2009. The change in who applied explains 1.6 to 4.5 points of that, growing after 2013; the rest is not explained by anything the model sees.
+- The Pool Swap check passed: the 2007 model's average prediction was 32.45% against an actual 32.46%.
+
+## Planned: fairness audit
+
+Outcomes and errors by race, ethnicity and sex (Fairlearn), on a larger test sample, with bootstrap intervals on every gap.
 
 ## Where it came from
 
@@ -76,7 +90,7 @@ S3 gold/     Iceberg tables: facts, dimensions, marts
 S3 site bucket (private) -> CloudFront -> React dashboard
 ```
 
-One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the years to load (default: 2017). For each year it downloads the loan file and the lender (Panel) file, checks them and writes Silver; then `dbt_build` runs once, and `export_marts_json` publishes the marts. A second DAG, `hmda_ml`, writes the forecast panel to the lake's `ml/` folder for the forecasting code.
+One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the years to load (default: 2017). For each year it downloads the loan file and the lender (Panel) file, checks them and writes Silver; then `dbt_build` runs once, and `export_marts_json` publishes the marts. A second DAG, `hmda_ml`, writes the forecast panel and the classifier sample to the lake's `ml/` folder for the model code.
 
 Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
 
@@ -110,8 +124,8 @@ airflow/              docker-compose, Airflow image with Spark and dbt, DAG and 
 dbt/                  dbt-athena project: seeds, staging, facts, dimensions, marts, tests
 infra/terraform/      S3, Glue, Athena, IAM, site bucket and CloudFront
 frontend/             React + Vite dashboard (src/data reads and shapes the JSON)
-ml/                   forecasting: its own Python 3.12 uv project (models, backtest, tests)
-scripts/              deploy_site.ps1: build and publish the dashboard
+ml/                   forecasting and the denial classifier: its own Python 3.12 uv project
+scripts/              deploy_site.ps1 builds and publishes the dashboard; promote_ml_run.py publishes a laptop run's results
 tests/                pytest for the pipeline code (Spark tests run in the container)
 ```
 
@@ -120,17 +134,22 @@ tests/                pytest for the pipeline code (Spark tests run in the conta
 You need an AWS account, an AWS CLI profile named `hmda`, Docker, Terraform 1.7 or later, Node 20.19 or later, and `uv`.
 
 1. **Infrastructure.** From `infra/terraform`: `terraform init`, then `terraform apply`. `terraform output` prints the bucket names, Athena workgroup and CloudFront distribution.
-2. **Airflow settings.** Create `airflow/.env` with `AIRFLOW_UID`, a `FERNET_KEY`, and these variables, taken from `terraform output`: `AIRFLOW_VAR_HMDA_LAKE_BUCKET`, `AIRFLOW_VAR_HMDA_ATHENA_WORKGROUP`, `AIRFLOW_VAR_HMDA_BRONZE_DATABASE`, `AIRFLOW_VAR_HMDA_SITE_BUCKET`, `AIRFLOW_VAR_HMDA_DISTRIBUTION_ID`, `AIRFLOW_VAR_HMDA_SAGEMAKER_ROLE_ARN` (`sagemaker_role_arn`) and `AIRFLOW_VAR_HMDA_MLFLOW_APP_ARN` (`mlflow_app_arn`). The containers read your `~/.aws` folder with `AWS_PROFILE=hmda`.
+2. **Airflow settings.** Create `airflow/.env` with `AIRFLOW_UID`, a `FERNET_KEY`, and these variables, taken from `terraform output`: `AIRFLOW_VAR_HMDA_LAKE_BUCKET`, `AIRFLOW_VAR_HMDA_ATHENA_WORKGROUP`, `AIRFLOW_VAR_HMDA_BRONZE_DATABASE`, `AIRFLOW_VAR_HMDA_SITE_BUCKET`, `AIRFLOW_VAR_HMDA_DISTRIBUTION_ID`, `AIRFLOW_VAR_HMDA_SAGEMAKER_ROLE_ARN` (`sagemaker_role_arn`) and, if the account can create an MLflow app, `AIRFLOW_VAR_HMDA_MLFLOW_APP_ARN` (`mlflow_app_arn`). The containers read your `~/.aws` folder with `AWS_PROFILE=hmda`.
 3. **Pipeline.** From `airflow/`: `docker compose build`, then `docker compose up -d`. Wait until `airflow-apiserver` is healthy (`docker compose ps`), then trigger `hmda_pipeline` from the UI at http://localhost:8080 or with `docker compose exec airflow-scheduler airflow dags trigger hmda_pipeline`. Spark needs about 4 GB, so give Docker at least 8 GB.
 4. **Dashboard.** From the repo root: `.\scripts\deploy_site.ps1 -DryRun` to see what would change, then `.\scripts\deploy_site.ps1`. It builds the site, uploads it without touching `data/`, and clears CloudFront's cache for the page.
 5. **Forecasts.** Trigger `hmda_ml` after `hmda_pipeline`. It exports the panel, runs the forecast as a SageMaker job (a few minutes on `ml.t3.xlarge`, billed), promotes the results and republishes the site. To run the same code on a laptop, download `ml/forecast/input/state_year.parquet` from the lake bucket into a folder, then run `uv run --directory ml python -m fallout_ml.forecast --input <that folder> --output <folder>`. It writes `forecast_backtest.parquet` and `forecast_scores.parquet` in about 2 minutes.
+6. **Classifier, on a laptop.** `hmda_ml` also unloads the classifier sample to the lake's `ml/classifier/sample/`. Copy it with `aws s3 sync s3://<lake bucket>/ml/classifier/sample/ data/ml/classifier/sample --profile hmda`, then, from the repo root:
+   - Tune each family: `uv run --directory ml python -m fallout_ml.tune --input ../data/ml/classifier/sample --output ../data/ml/classifier/tuning/<name> --families <family>`
+   - Choose: `uv run --directory ml python -m fallout_ml.selection --input ../data/ml/classifier/tuning --output ../data/ml/classifier/selection`
+   - Drift and the Pool Swap: `uv run --directory ml python -m fallout_ml.drift --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>`
+   - Publish: `uv run python scripts/promote_ml_run.py classifier --run-name <name> data/ml/classifier/drift/<name> data/ml/classifier/selection` (add `--dry-run` first to see what it would upload; the same script takes `forecast` and a forecast output folder). Then republish the site data from `airflow/` with `docker compose exec airflow-scheduler python -c "from hmda.site_export import export_site; print(export_site())"`.
 
 To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. The dev server forwards `/data` to the live CloudFront site; set `DATA_ORIGIN` to use another one.
 
 ### Tests
 
-- Pipeline code: `uv run pytest` (Spark tests are skipped on Windows).
-- Forecasting code: `uv run --directory ml pytest` (Python 3.12, its own environment).
+- Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
+- Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
 - Dashboard: `npm run lint` and `npm run build` in `frontend/`.
 
