@@ -53,13 +53,13 @@ Predicts whether a decided application was denied, then asks two questions: do t
 - **Choosing a model:** logistic regression, random forest and gradient boosting (scikit-learn's `HistGradientBoostingClassifier`) are each tuned with 25 random candidates and scored by log loss over the same 5 folds of 2007 rows only. "Predict the 2007 Denial Rate for everyone" is the baseline. Gradient boosting won (log loss 0.575; random forest 0.578, logistic 0.593, baseline 0.630), and its settings are frozen for every later year.
 - **Drift:** experiment A trains once on 2007 and scores every later year; experiment B retrains on the year before each one. The gap between them is how much the old rules have aged.
 - **Pool Swap:** A's average prediction for a year is the Denial Rate 2007's rules would give that year's applicants. The change from 2007 splits into the part explained by who applied and the unexplained rest.
-- **Runs:** all on a laptop, because the account's quota for SageMaker MLflow apps is 0. Each tuning run logs its candidates to a local MLflow store in its output folder, and `scripts/promote_ml_run.py` copies the result files to the lake's `ml/classifier/latest/` for the site export.
+- **Runs:** the published runs were on a laptop, because the account's quota for SageMaker MLflow apps is 0. Each tuning run logs its candidates to a local MLflow store in its output folder, and `scripts/promote_ml_run.py` copies the result files to the lake's `ml/classifier/latest/` for the site export.
 - **Checks:** a test fails if any fit sees a year it should not (the tuning, both experiments and the Pool Swap's own check). Two runs give identical files. The Pool Swap is published only when the 2007 model's out-of-fold average prediction is within 0.5 points of the 2007 Denial Rate.
 
 What it found:
 
 - The 2007 model ages. Its AUC falls from 0.70 in 2008 to 0.64-0.65 in 2009-2013, and comes back to 0.70 by 2017. Retraining each year keeps AUC at 0.68-0.75, higher than A in every year after 2008.
-- The Denial Rate was 9-12 points below 2007 in every year from 2009. The change in who applied explains 1.6 to 4.5 points of that, growing after 2013; the rest is not explained by anything the model sees.
+- The Denial Rate was 8 to 12 points below 2007 in every year from 2009. The change in who applied explains 1.6 to 4.5 points of that, growing after 2013; the rest is not explained by anything the model sees.
 - The Pool Swap check passed: the 2007 model's average prediction was 32.45% against an actual 32.46%.
 
 ## Planned: fairness audit
@@ -94,7 +94,7 @@ One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the yea
 
 Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
 
-The dashboard has no server and runs no queries. It is a static React build that reads ten JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras, provenance, applicant profile, lender concentration, denial breakdown and price index. The export also writes `rates.json`, which no chart uses yet, plus Parquet and CSV copies of the marts.
+The dashboard has no server and runs no queries. It is a static React build that reads ten JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras, provenance, applicant profile, lender concentration, denial breakdown and price index. It also reads the model results that `meta.json` lists: two forecast files and four classifier files. The export also writes `rates.json`, which no chart uses yet, plus Parquet and CSV copies of the marts.
 
 ### Definitions
 
@@ -133,12 +133,12 @@ tests/                pytest for the pipeline code (Spark tests run in the conta
 
 You need an AWS account, an AWS CLI profile named `hmda`, Docker, Terraform 1.7 or later, Node 20.19 or later, and `uv`.
 
-1. **Infrastructure.** From `infra/terraform`: `terraform init`, then `terraform apply`. `terraform output` prints the bucket names, Athena workgroup and CloudFront distribution.
+1. **Infrastructure.** From `infra/terraform`: `terraform init`, then `terraform apply`. `terraform output` prints the bucket names, Athena workgroup and CloudFront distribution. `sagemaker.tf` also creates a SageMaker MLflow app; on an account whose quota for those is 0, that one resource fails and the rest still apply.
 2. **Airflow settings.** Create `airflow/.env` with `AIRFLOW_UID`, a `FERNET_KEY`, and these variables, taken from `terraform output`: `AIRFLOW_VAR_HMDA_LAKE_BUCKET`, `AIRFLOW_VAR_HMDA_ATHENA_WORKGROUP`, `AIRFLOW_VAR_HMDA_BRONZE_DATABASE`, `AIRFLOW_VAR_HMDA_SITE_BUCKET`, `AIRFLOW_VAR_HMDA_DISTRIBUTION_ID`, `AIRFLOW_VAR_HMDA_SAGEMAKER_ROLE_ARN` (`sagemaker_role_arn`) and, if the account can create an MLflow app, `AIRFLOW_VAR_HMDA_MLFLOW_APP_ARN` (`mlflow_app_arn`). The containers read your `~/.aws` folder with `AWS_PROFILE=hmda`.
 3. **Pipeline.** From `airflow/`: `docker compose build`, then `docker compose up -d`. Wait until `airflow-apiserver` is healthy (`docker compose ps`), then trigger `hmda_pipeline` from the UI at http://localhost:8080 or with `docker compose exec airflow-scheduler airflow dags trigger hmda_pipeline`. Spark needs about 4 GB, so give Docker at least 8 GB.
 4. **Dashboard.** From the repo root: `.\scripts\deploy_site.ps1 -DryRun` to see what would change, then `.\scripts\deploy_site.ps1`. It builds the site, uploads it without touching `data/`, and clears CloudFront's cache for the page.
 5. **Forecasts.** Trigger `hmda_ml` after `hmda_pipeline`. It exports the panel, runs the forecast as a SageMaker job (a few minutes on `ml.t3.xlarge`, billed), promotes the results and republishes the site. To run the same code on a laptop, download `ml/forecast/input/state_year.parquet` from the lake bucket into a folder, then run `uv run --directory ml python -m fallout_ml.forecast --input <that folder> --output <folder>`. It writes `forecast_backtest.parquet` and `forecast_scores.parquet` in about 2 minutes.
-6. **Classifier, on a laptop.** `hmda_ml` also unloads the classifier sample to the lake's `ml/classifier/sample/`. Copy it with `aws s3 sync s3://<lake bucket>/ml/classifier/sample/ data/ml/classifier/sample --profile hmda`, then, from the repo root:
+6. **Classifier, on a laptop.** `hmda_ml` also unloads the classifier sample to the lake's `ml/classifier/sample/`. Copy it with `aws s3 sync s3://<lake bucket>/ml/classifier/sample/ data/ml/classifier/sample --profile hmda`, then, from the repo root (set `$env:FALLOUT_CODE_VERSION` first to stamp every result row with a code fingerprint; without it the rows say `local`):
    - Tune each family: `uv run --directory ml python -m fallout_ml.tune --input ../data/ml/classifier/sample --output ../data/ml/classifier/tuning/<name> --families <family>`
    - Choose: `uv run --directory ml python -m fallout_ml.selection --input ../data/ml/classifier/tuning --output ../data/ml/classifier/selection`
    - Drift and the Pool Swap: `uv run --directory ml python -m fallout_ml.drift --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>`
