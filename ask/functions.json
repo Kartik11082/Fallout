@@ -784,31 +784,31 @@
   "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
   "examples": [
     {
-      "question": "What happened in Florida?",
+      "question": "Compare denials in Florida and California",
       "state": {
-        "function": "show_trend",
+        "function": "compare",
         "params": {
-          "metric": "applications",
-          "state": "FL"
+          "metric": "denial_rate",
+          "item_a": "state:FL",
+          "item_b": "state:CA"
         }
       }
     },
     {
-      "question": "When did refinancing boom?",
+      "question": "How much was lent each year?",
       "state": {
         "function": "show_trend",
         "params": {
-          "metric": "applications",
-          "loan_purpose": "refinancing"
+          "metric": "dollars_real"
         }
       }
     },
     {
-      "question": "Which states turn down the most people?",
+      "question": "Which states get the most applications?",
       "state": {
         "function": "rank_states",
         "params": {
-          "metric": "denial_rate"
+          "metric": "applications"
         }
       }
     }

@@ -96,13 +96,11 @@ export function Search({ destinationOf, goTo }: Props) {
 
   return (
     <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-6 pt-8 md:pt-12">
-      <div className="mx-auto max-w-[1360px]">
+      <div className="mx-auto max-w-[1360px] text-center">
         <h1 className="text-3xl font-semibold leading-none">Fallout</h1>
         <p className="mt-2 text-[var(--color-muted)]">U.S. mortgage lending, 2007 to 2017</p>
-      </div>
 
-      <div className="mx-auto max-w-[1360px]">
-        <form role="search" onSubmit={onSubmit} className="mt-6 flex max-w-[720px]">
+        <form role="search" onSubmit={onSubmit} className="mx-auto mt-6 flex max-w-[720px]">
           <div className="relative min-w-0 flex-1">
             <SearchIcon aria-hidden="true" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" />
             <input
@@ -113,16 +111,16 @@ export function Search({ destinationOf, goTo }: Props) {
               maxLength={MAX_QUESTION_LENGTH}
               value={text}
               onChange={(event) => setText(event.target.value)}
-              className="h-12 w-full rounded-l-sm border border-r-0 border-[var(--color-muted)] bg-[var(--color-surface)] pl-10 pr-3 text-ellipsis -outline-offset-2"
+              className="h-12 w-full rounded-l-lg border border-r-0 border-[var(--color-muted)] bg-[var(--color-surface)] pl-10 pr-3 text-ellipsis -outline-offset-2"
             />
           </div>
-          <button type="submit" className="h-12 rounded-r-sm bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white">
+          <button type="submit" className="h-12 rounded-r-lg bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white">
             Search
           </button>
         </form>
         <p className="mt-1.5 text-xs text-[var(--color-muted)]">Powered by Jev</p>
 
-        <div className="mt-1 flex flex-wrap items-center gap-x-5 text-sm">
+        <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 text-sm">
           {registry.examples.map(({ question, state }) => (
             <button
               key={question}
@@ -131,7 +129,7 @@ export function Search({ destinationOf, goTo }: Props) {
                 setText(question);
                 void show(state);
               }}
-              className="min-h-10 text-left text-[var(--color-accent)] underline decoration-[var(--color-axis)] underline-offset-4 hover:decoration-current"
+              className="min-h-10 text-[var(--color-accent)] underline decoration-[var(--color-axis)] underline-offset-4 hover:decoration-current"
             >
               {question}
             </button>
@@ -140,19 +138,19 @@ export function Search({ destinationOf, goTo }: Props) {
       </div>
 
       <div aria-live="polite" className={`mx-auto max-w-[1360px] ${answer.status === "idle" ? "" : "mt-6"}`}>
-        {answer.status === "working" ? <p className="text-[var(--color-muted)]">Looking that up…</p> : null}
-        {answer.status === "message" ? <p>{answer.text}</p> : null}
+        {answer.status === "working" ? <p className="text-center text-[var(--color-muted)]">Looking that up…</p> : null}
+        {answer.status === "message" ? <p className="text-center">{answer.text}</p> : null}
         {answer.status === "unsure" ? (
-          <p>
+          <p className="text-center">
             Did you mean{" "}
-            <button type="button" onClick={() => void show(answer.state)} className="text-left text-[var(--color-accent)] underline underline-offset-4">
+            <button type="button" onClick={() => void show(answer.state)} className="text-[var(--color-accent)] underline underline-offset-4">
               {describeState(answer.state)}
             </button>
             ?
           </p>
         ) : null}
         {answer.status === "term" ? (
-          <div className="max-w-[720px]">
+          <div className="mx-auto max-w-[720px]">
             <h2 className="text-lg font-semibold leading-tight">{answer.term}</h2>
             <p className="mt-2">{answer.definition}</p>
           </div>
