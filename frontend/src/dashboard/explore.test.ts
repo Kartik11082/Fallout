@@ -16,11 +16,11 @@ describe("exploring an answer in the dashboard", () => {
   it("takes each sample question to its part of the dashboard", () => {
     expect(sample("What happened in Florida?")).toEqual({
       section: "top",
-      filters: { years: everyYear, state: "12", measure: "dollars" },
+      filters: { years: everyYear, state: "12", measure: "applications" },
     });
     expect(sample("When did refinancing boom?")).toEqual({
       section: "money",
-      filters: { years: everyYear, state: null, measure: "dollars" },
+      filters: { years: everyYear, state: null, measure: "applications" },
     });
     expect(sample("Which states turn down the most people?")).toEqual({
       section: "map",
@@ -28,9 +28,9 @@ describe("exploring an answer in the dashboard", () => {
     });
   });
 
-  it("sets the state and the years a question asks about", () => {
+  it("sets the state, the years and the map measure a question asks about", () => {
     const answer = from("show_trend", { metric: "denial_rate", state: "TX", start_year: "2010", end_year: "2014" });
-    expect(answer).toEqual({ section: "top", filters: { years: [2010, 2014], state: "48", measure: "dollars" } });
+    expect(answer).toEqual({ section: "top", filters: { years: [2010, 2014], state: "48", measure: "denialRate" } });
   });
 
   it("compares a single year with the first one", () => {

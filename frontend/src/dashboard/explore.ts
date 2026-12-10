@@ -68,7 +68,7 @@ export const explore = (answer: ChartState, yearsLoaded: number[]): Destination 
     filters: {
       years: yearsOf(params, start.years[0]),
       state: (params.state && findOption("state", params.state)?.key) ?? null,
-      measure: (section === "map" && METRICS[params.metric].measure) || start.measure,
+      measure: METRICS[params.metric].measure ?? start.measure,
     },
   };
 };
