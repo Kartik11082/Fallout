@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { drift, forecasts, poolSwap, selection } from "./fixture";
-import { bestClassifier, bestForecast, denialSplit } from "./models";
+import type { Forecast, ForecastBacktestRow, ForecastModel, ForecastScoresRow } from "../data/types";
+import { bestClassifier, bestForecast, classifiersCompared, denialSplit, forecastsCompared, oldRules } from "./models";
 
 describe("the best forecast", () => {
   const oneMiss = forecasts([[2012, 14.9, 15.3], [2013, 15.0, 14.0], [2014, 14.8, 10.06]]);
@@ -53,6 +54,126 @@ describe("the best classifier", () => {
 
   it("is left out until its results are there", () => {
     expect(bestClassifier([], [])).toBeNull();
+  });
+});
+
+describe("the forecast experiments", () => {
+  // Errors against repeating the last known number, and what the interest rate model learned each year
+  const published = (errors: Partial<Record<ForecastModel, number>>, effects: number[] = []): Forecast => ({
+    scores: [
+      { target: "applications", horizon: 1, jurisdiction: "ALL", model: "arima", mase_vs_naive: 0.9 } as ForecastScoresRow, // the best one year ahead
+      ...Object.entries({ naive: 1, ...errors }).map(
+        ([model, mase_vs_naive]) =>
+          ({ target: "applications", horizon: 3, jurisdiction: "ALL", model, mase_vs_naive }) as ForecastScoresRow,
+      ),
+    ],
+    backtest: effects.map(
+      (rate_effect, i) =>
+        ({ target: "applications", horizon: 3, jurisdiction: "US", model: "rates_ridge", year: 2014 + i, rate_effect, forecast: 10, actual: 8 }) as ForecastBacktestRow,
+    ),
+  });
+  const compare = (forecast: Forecast) => forecastsCompared(forecast, "applications", 3);
+
+  it("say no when ARIMA stays the best", () => {
+    expect(compare(published({ arima: 0.891, rates_ridge: 0.94, lightgbm: 0.996 })).conclusion).toEqual({
+      answer: "No.",
+      detail:
+        "Forecasting applications three years ahead, ARIMA’s misses were 11% smaller than if it had repeated the last known number, " +
+        "the interest rate model’s 6% smaller and LightGBM’s about the same size.",
+    });
+  });
+
+  it("name the model that did better, and what it learned from interest rates", () => {
+    const better = { arima: 1.428, rates_ridge: 0.754, lightgbm: 1.09 };
+    expect(compare(published(better, [0, 0.06])).conclusion).toEqual({
+      answer: "Yes, the interest rate model did.",
+      detail:
+        "Forecasting applications three years ahead, the interest rate model’s misses were 25% smaller than if it had repeated the last known number, " +
+        "LightGBM’s 9% bigger and ARIMA’s 43% bigger. " +
+        "That isn’t thanks to interest rates: it never learned to expect a fall after they rose.",
+    });
+    expect(compare(published(better, [-0.1, 0.06])).conclusion.detail).toMatch(/43% bigger\.$/);
+  });
+
+  it("say when nothing beat repeating the last known number", () => {
+    expect(compare(published({ arima: 1.2, lightgbm: 1.1 })).conclusion.answer).toBe("No model beat repeating the last known number.");
+  });
+
+  it("score every model against repeating the last known number, best first", () => {
+    expect(compare(published({ arima: 0.8, lightgbm: 1.25 })).scores).toEqual([
+      { name: "ARIMA", text: "20% smaller", size: 0.64 },
+      { name: "Repeating the last number", text: "The yardstick", size: 0.8 },
+      { name: "LightGBM", text: "25% bigger", size: 1 },
+    ]);
+  });
+
+  it("give each model's chart, and the interest rate effect by year", () => {
+    const { charts, rates } = compare(published({}, [-0.14, -0.08]));
+    expect(charts.map(({ name }) => name)).toEqual(["Interest rate model"]); // the only one with forecasts here
+    expect(charts[0].points[0]).toEqual({ year: 2014, forecast: 10, actual: 8 });
+    expect(charts[0].misses.get(2014)).toBe("25% too high");
+    expect(rates).toEqual({
+      subtitle: "For each extra point of interest rate, it expected applications to change by −14% to −8% over the next three years.",
+      points: [{ year: 2014, effect: -0.14 }, { year: 2015, effect: -0.08 }],
+    });
+  });
+
+  it("call the money lent by its name", () => {
+    const money = forecastsCompared(
+      { backtest: [], scores: [{ target: "originated_amount_real_000s", horizon: 1, jurisdiction: "ALL", model: "arima", mase_vs_naive: 0.7 } as ForecastScoresRow] },
+      "originated_amount_real_000s",
+      1,
+    );
+    expect(money.conclusion.detail).toMatch(/^Forecasting money lent one year ahead, ARIMA’s misses/);
+    expect(money.rates).toBeNull();
+  });
+});
+
+describe("the classifier experiments", () => {
+  it("compare the best of each kind", () => {
+    const tried = selection([
+      ["hist_gradient_boosting", 0.575],
+      ["logistic", 0.5934],
+      ["base_rate", 0.6303],
+      ["random_forest", 0.5776],
+    ]);
+    expect(classifiersCompared(tried).conclusion).toEqual({
+      answer: "No, but random forest came close.",
+      detail:
+        "On 2007’s applications, gradient boosting’s error (its log loss) was 0.575, random forest’s 0.578 and logistic regression’s 0.593. " +
+        "Giving everyone the same chance scores 0.630.",
+    });
+    expect(classifiersCompared(selection([["random_forest", 0.5], ["logistic", 0.6]])).conclusion.answer).toBe("No.");
+  });
+
+  it("give every version tried, in a row for its kind", () => {
+    const { tried, kinds } = classifiersCompared(selection([["random_forest", 0.5], ["logistic", 0.6]]));
+    expect(kinds).toEqual(["Logistic regression", "Random forest"]);
+    expect(tried[0]).toEqual({ kind: "Random forest", row: 1, error: 0.5, settings: "depth 4", chosen: true });
+    expect(tried[1]).toMatchObject({ kind: "Logistic regression", row: 0, chosen: false });
+  });
+});
+
+describe("whether the 2007 rules still work", () => {
+  it("compares the model that learned only from 2007 with the one retrained each year", () => {
+    const rules = oldRules(drift([[2008, 0.7, 0.7], [2010, 0.7, 0.75], [2009, 0.65, 0.7]]));
+    expect(rules?.conclusion).toEqual({
+      answer: "Not as well as fresh ones.",
+      detail:
+        "A model that learned only from 2007 picked the right application 70% of the time in 2010, and one retrained on the year before 75%. " +
+        "Retraining did better in every year after 2008.",
+    });
+    expect(rules?.picks[1]).toEqual({ year: 2009, frozen: 0.65, retrained: 0.7 });
+    expect(rules?.errors[1]).toEqual({ year: 2009, frozen: 0.35, retrained: expect.closeTo(0.3) });
+  });
+
+  it("counts the years when retraining did not always do better", () => {
+    const rules = oldRules(drift([[2008, 0.7, 0.7], [2009, 0.7, 0.65], [2010, 0.7, 0.75]]));
+    expect(rules?.conclusion.detail).toMatch(/Retraining did better in 1 of the 2 years after 2008\.$/);
+  });
+
+  it("is left out until its results are there", () => {
+    expect(oldRules([])).toBeNull();
   });
 });
 

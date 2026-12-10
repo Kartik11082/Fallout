@@ -3,12 +3,10 @@ import { bestClassifier, bestForecast } from "../dashboard/models";
 import { fmtCount, fmtCountTick, fmtPercent } from "../data/format";
 import type { Classifier, Forecast } from "../data/types";
 import { CalibrationChart } from "./CalibrationChart";
+import { ForecastChart } from "./ForecastCharts";
 import { Panel } from "./Panel";
 import { Section } from "./Section";
 import { YearChart } from "./YearChart";
-
-/** The first and last year of a chart: the models' charts show every year in color. */
-const allYears = (points: { year: number }[]): [number, number] => [points[0].year, points[points.length - 1].year];
 
 export function BestForecast({ forecast }: { forecast: Forecast }) {
   const best = bestForecast(forecast);
@@ -20,17 +18,7 @@ export function BestForecast({ forecast }: { forecast: Forecast }) {
         subtitle="Applications nationwide. Each forecast used only earlier years. Dotted line: the forecast."
         className="lg:col-span-12"
       >
-        <YearChart
-          points={best.points}
-          series={[
-            { key: "forecast", name: "Forecast", color: "var(--color-later)", kind: "dotted" },
-            { key: "actual", name: "What happened", color: "var(--color-series-1)", kind: "line" },
-          ]}
-          years={allYears(best.points)}
-          format={fmtCount}
-          formatTick={fmtCountTick}
-          note={(year) => `The forecast was ${best.misses.get(year)}`}
-        />
+        <ForecastChart points={best.points} misses={best.misses} format={fmtCount} formatTick={fmtCountTick} />
       </Panel>
     </Section>
   );
@@ -39,7 +27,8 @@ export function BestForecast({ forecast }: { forecast: Forecast }) {
 export function BestClassifier({ classifier }: { classifier: Classifier }) {
   const best = bestClassifier(classifier.drift, classifier.selection);
   if (best === null) return null;
-  const [, latest] = allYears(best.points);
+  const years: [number, number] = [best.points[0].year, best.points[best.points.length - 1].year];
+  const [, latest] = years;
   return (
     <Section id="classifier" question="Can a model tell who gets turned down?" conclusion={best.conclusion}>
       <Panel
@@ -50,7 +39,7 @@ export function BestClassifier({ classifier }: { classifier: Classifier }) {
         <YearChart
           points={best.points}
           series={[{ key: "value", name: "Picked the right one", color: "var(--color-series-1)", kind: "line" }]}
-          years={allYears(best.points)}
+          years={years}
           format={fmtPercent}
           formatTick={fmtPercent}
           floor={0.5}

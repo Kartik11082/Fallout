@@ -79,7 +79,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
     ...points.flatMap((point) => [total(point), ...[...lines, ...dotted].map(({ key }) => point[key])]),
   );
 
-  /** A dot and a number at each chosen end: below the line where it dips, above it otherwise. */
+  /** A dot and a number at each chosen end: below the line where it dips (or where another line is above it), above it otherwise. */
   const endDot = ({ key, color }: Series) =>
     function EndDot({ cx, cy, index }: { cx?: number; cy?: number | null; index?: number }) {
       const point = points[index ?? -1];
@@ -87,10 +87,11 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
       // The chart may start or end at a chosen year
       const neighbour = points[index! + (point.year === to ? -1 : 1)];
       const dips = neighbour !== undefined && point[key] < neighbour[key];
+      const below = lines.length > 1 ? lines.some((line) => point[key] < point[line.key]) : dips;
       return (
         <g key={index}>
           <circle cx={cx} cy={cy} r={6} fill={color} stroke="var(--color-surface)" strokeWidth={2} />
-          <ValueLabel x={cx} y={cy + (dips ? 25 : -13)} text={format(point[key])} />
+          <ValueLabel x={cx} y={cy + (below ? 25 : -13)} text={format(point[key])} />
         </g>
       );
     };
@@ -146,7 +147,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
           )}
           {lines.map((line) => {
             return [
-              <Area key="fill" dataKey={chosen(line.key)} type="linear" stroke="none" fill={line.color} fillOpacity={0.09} activeDot={false} isAnimationActive={false} />,
+              lines.length === 1 && <Area key="fill" dataKey={chosen(line.key)} type="linear" stroke="none" fill={line.color} fillOpacity={0.09} activeDot={false} isAnimationActive={false} />,
               <Line key="outside" dataKey={line.key} stroke={OUTSIDE} strokeWidth={2} dot={false} activeDot={false} isAnimationActive={false} />,
               <Line key="chosen" dataKey={chosen(line.key)} stroke={line.color} strokeWidth={3} dot={endDot(line)} activeDot={{ r: 5 }} isAnimationActive={false} />,
             ];

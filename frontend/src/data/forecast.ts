@@ -6,7 +6,7 @@ export const NATIONAL = "US"; // the sum of the 52 jurisdictions
 export const ALL_JURISDICTIONS = "ALL"; // the 52 scored together: what decides which model is best
 
 export const MODEL_NAMES: Record<ForecastModel, string> = {
-  naive: "Same as last year",
+  naive: "Repeating the last number",
   arima: "ARIMA",
   lightgbm: "LightGBM",
   rates_ridge: "Interest rate model",

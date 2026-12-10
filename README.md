@@ -30,7 +30,7 @@ All eleven years are loaded: 187,462,446 records, each year matching the count t
 
 ## Forecasting
 
-Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; the dashboard's last section shows the one-year-ahead forecast of national Applications.
+Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; the dashboard's machine learning tab shows every model's national forecasts.
 
 - **Data:** `mart_ml_state_year`, 52 rows a year for 2007-2017, with the 10-year Treasury rate. The `hmda_ml` Airflow DAG writes it to the lake's `ml/` folder as Parquet, after the same checks the site export runs.
 - **Models:** "same as last year" (the baseline); AutoARIMA for each state; one LightGBM for all states on growth rates, tuned with Optuna on earlier years only; and a rates model, one ridge regression of growth on the latest growth and the change in the year-end 10-year rate.
@@ -41,12 +41,12 @@ Applications and Real Dollars originated, forecast for each state, DC and one "o
 What it found:
 
 - One year ahead, every model beats the baseline. ARIMA scores best, mostly because it predicts the average of the earlier years, which happened to suit the rebound.
-- No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 11-14% fewer applications the next year.
-- Three years ahead, rates add nothing, and "same as last year" is hard to beat.
+- No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 8-14% fewer applications the next year.
+- Three years ahead, "same as last year" is hard to beat. Only the rates model does it (25% smaller errors for applications, 4% for money lent), and not because of rates: their effect in it is about zero or slightly positive.
 
 ## Denial classifier
 
-Predicts whether a decided application was denied, then asks two questions: do the rules learned in 2007 still work in later years, and how much of the fall in the Denial Rate after 2008 comes from who applied? The dashboard's last section shows the second answer.
+Predicts whether a decided application was denied, then asks two questions: do the rules learned in 2007 still work in later years, and how much of the fall in the Denial Rate after 2008 comes from who applied? The dashboard's machine learning tab shows both answers.
 
 - **Data:** the `hmda_ml` DAG unloads a sample of 500,000 decided applications a year, 2007-2017, drawn in proportion within each state and outcome. Each year's sample Denial Rate is within 0.1 points of the full year's.
 - **Inputs:** loan amount and income in 2017 dollars, loan-to-income, the state, and six loan and property codes. Race, ethnicity and sex are never inputs.
@@ -64,11 +64,12 @@ What it found:
 
 ## The dashboard
 
-One page for readers with no finance background. A search bar comes first; below it, every panel's title is a finding in plain words, recalculated as the visitor moves the year slider or picks a state.
+One page for readers with no finance background. A search bar comes first, and below it two tabs. Every section on them asks a question, answers it in a sentence or two, and then shows the charts behind the answer.
 
-- **Sections:** four headline numbers; where lending fell (a map and a state ranking); whether people stopped applying or lenders said no; who was turned down and who got help; what the money was for; and what the models found.
-- **How it works:** `frontend/src/dashboard/` turns the data and the visitor's choices into every title, number and chart series. It is plain functions with no React in them, so the tests check the words a visitor reads. The components only draw the result.
-- **Data it loads:** `meta.json`, the yearly funnel, states by year, loan mix and applicant profile when the page opens. Loans by state load the first time a state is picked, and the model results (two forecast files and the Pool Swap) when the visitor scrolls near their section.
+- **The story:** where lending fell (a map and a state ranking); whether people stopped applying or lenders said no; who was turned down and who got help; what the money was for. Everything compares 2007 with the year on the slider, and follows the chosen state where the data has states.
+- **Machine learning:** the best forecast (ARIMA) and the best classifier (gradient boosting) first, then the experiments: the other forecasting models one and three years ahead, every classifier tried, the 2007 rules against a model retrained each year, and the Pool Swap.
+- **How it works:** `frontend/src/dashboard/` turns the data and the visitor's choices into every answer, title, number and chart series. It is plain functions with no React in them, so the tests check the words a visitor reads. The components only draw the result.
+- **Data it loads:** `meta.json`, the yearly funnel, states by year, loan mix and applicant profile when the page opens. Loans by state load the first time a state is picked, and the six model result files when the machine learning tab opens.
 
 ## Search
 
@@ -112,7 +113,7 @@ One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the yea
 
 Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
 
-The dashboard is a static React build that reads JSON files from the same address. Only a typed question needs a server, the Vercel function. `meta.json` lists every published file, so the page can tell which model results exist. The export publishes more than the page reads: the story eras, the file provenance, the lender, denial, interest rate and price index marts, the classifier's drift, calibration and model selection results, and Parquet and CSV copies of the marts.
+The dashboard is a static React build that reads JSON files from the same address. Only a typed question needs a server, the Vercel function. `meta.json` lists every published file, so the page can tell which model results exist. The export publishes more than the page reads: the story eras, the file provenance, the lender, denial, interest rate and price index marts, and Parquet and CSV copies of the marts.
 
 ### Definitions
 
@@ -172,7 +173,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint`, `npm test` (104 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
+- Dashboard: `npm run lint`, `npm test` (125 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
 
 ## Cost and lifespan
 
