@@ -16,8 +16,8 @@ import type {
   YearlyRow,
 } from "./types";
 
-// The page and its data share one origin (CloudFront), so a relative path works in
-// production. In `npm run dev`, vite.config.ts proxies /data to CloudFront.
+// The data is a copy of what the pipeline exports, kept in public/data and served with
+// the page.
 const DATA_BASE = `${import.meta.env.BASE_URL}data`;
 const SUPPORTED_SCHEMA = 1;
 

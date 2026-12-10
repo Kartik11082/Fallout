@@ -37,3 +37,4 @@ dbt/.user.yml
 csv_exports/
 .vercel
 .env*
+.scratch/
