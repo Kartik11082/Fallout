@@ -9,7 +9,8 @@ import type { Dashboard } from "../data/types";
 import { ChartCard, TabHeader } from "./chart";
 import { endLabel } from "./chartLabels";
 import { axisLine, axisTick, cardClass, chartMargin, gridStroke, quarterTicks, tooltipItemStyle, tooltipStyle } from "./styles";
-import { NeedsYears, StateMap } from "./ui";
+import { StateMap } from "./StateMap";
+import { NeedsYears } from "./ui";
 
 const pct = (value: number | null) => fmtRate(value, 0);
 const selectClass =
@@ -34,8 +35,11 @@ export function TabMap({ data, filters }: { data: Dashboard; filters: Filters })
   const count = (states: StateChange[]) => (states.length === 0 ? "none" : states.length);
   const title = `Money lent in ${to} reached ${pct(threshold)} of ${from} in ${count(dollarsBack)} states, and applications in ${count(applicationsBack)}`;
 
-  const fills = new Map(changes.filter((s) => s.dollars !== null).map((s) => [s.stateKey, binColor(s.dollars!)]));
-  const titles = new Map(changes.map((s) => [s.stateKey, `${s.name}: money lent ${pct(s.dollars)} of ${from}`]));
+  const mapStates = new Map(
+    changes
+      .filter((s) => s.dollars !== null)
+      .map((s) => [s.stateKey, { color: binColor(s.dollars!), label: `${s.name}: money lent ${pct(s.dollars)} of ${from}` }]),
+  );
 
   // Two states side by side
   const names = new Map(changes.map((state) => [state.stateKey, state.name]));
@@ -70,7 +74,7 @@ export function TabMap({ data, filters }: { data: Dashboard; filters: Filters })
           { label: `Applications, % of ${from}`, value: (row) => fmtRate(row.applications) },
         ]}
       >
-        <StateMap fills={fills} titles={titles} height={460} />
+        <StateMap description={title} states={mapStates} />
       </ChartCard>
 
       <section className={cardClass}>

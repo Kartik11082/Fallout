@@ -5,7 +5,7 @@ import type { Row } from "../ask/duckdb";
 import type { MetricKind } from "../ask/registry";
 import { fmtDollars000s, fmtInt, fmtMillions, fmtRate } from "../data/format";
 import { axisLine, axisTick, gridStroke, tileClass, tooltipItemStyle, tooltipStyle } from "./styles";
-import { StateMap } from "./ui";
+import { StateMap } from "./StateMap";
 
 const formatValue = (kind: MetricKind, value: Row[string]): string => {
   const number = value === null ? null : Number(value);
@@ -30,14 +30,20 @@ function ValueTile({ label, value }: { label: string; value: string }) {
 }
 
 /** Four map colours by quartile of the values shown, since measures have no fixed scale. */
-function AnswerMap({ rows, kind }: { rows: Row[]; kind: MetricKind }) {
+function AnswerMap({ rows, kind, label }: { rows: Row[]; kind: MetricKind; label: string }) {
   const values = rows.map((row) => Number(row.value)).filter((value) => Number.isFinite(value)).sort((a, b) => a - b);
   const cut = (q: number) => values[Math.min(values.length - 1, Math.floor(q * values.length))];
   const cuts = [cut(0.25), cut(0.5), cut(0.75)];
   const colors = ["var(--color-map-1)", "var(--color-map-2)", "var(--color-map-3)", "var(--color-map-4)"];
   const colorOf = (value: number) => colors[cuts.filter((c) => value >= c).length];
-  const fills = new Map(rows.filter((row) => row.value !== null).map((row) => [String(row.state_key), colorOf(Number(row.value))]));
-  const titles = new Map(rows.map((row) => [String(row.state_key), `${row.state_name}: ${formatValue(kind, row.value)}`]));
+  const states = new Map(
+    rows
+      .filter((row) => row.value !== null)
+      .map((row) => [
+        String(row.state_key),
+        { color: colorOf(Number(row.value)), label: `${row.state_name}\n${formatValue(kind, row.value)}` },
+      ]),
+  );
   const legend = [
     `Under ${formatValue(kind, cuts[0])}`,
     `${formatValue(kind, cuts[0])} to ${formatValue(kind, cuts[1])}`,
@@ -54,7 +60,7 @@ function AnswerMap({ rows, kind }: { rows: Row[]; kind: MetricKind }) {
           </li>
         ))}
       </ul>
-      <StateMap fills={fills} titles={titles} height={420} />
+      <StateMap description={`Map of ${label} by state`} states={states} />
     </>
   );
 }
@@ -76,7 +82,7 @@ export function AnswerChart({ query, rows }: { query: Query; rows: Row[] }) {
         </div>
       );
     case "map":
-      return <AnswerMap rows={rows} kind={kind} />;
+      return <AnswerMap rows={rows} kind={kind} label={label} />;
     case "line":
       return (
         <div style={{ height: 300 }}>

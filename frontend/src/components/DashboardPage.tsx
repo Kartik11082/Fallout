@@ -1,17 +1,29 @@
 // The dashboard under the search bar: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
+import type { ReactNode } from "react";
 import { defaultFilters, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
 import { isStateOrDC } from "../data/select";
 import type { Dashboard } from "../data/types";
 import { ControlBar } from "./ControlBar";
 import { Headlines } from "./Headlines";
+import { MapSection } from "./MapSection";
 import { usePlay } from "./usePlay";
 
 interface Props {
   data: Dashboard;
   filters: DashboardFilters;
   changeFilters: (changes: Partial<DashboardFilters>) => void;
+}
+
+/** One question and the panels that answer it, on a grid of 12 columns. */
+function Section({ question, children }: { question: string; children: ReactNode }) {
+  return (
+    <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-tight lg:col-span-12">{question}</h2>
+      {children}
+    </section>
+  );
 }
 
 export function DashboardPage({ data, filters, changeFilters }: Props) {
@@ -54,8 +66,11 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
           changeFilters(start);
         }}
       />
-      <main className="mx-auto grid max-w-[1392px] grid-cols-1 gap-4 px-4 py-4 lg:grid-cols-12">
+      <main className="mx-auto flex max-w-[1392px] flex-col gap-4 px-4 py-4">
         <Headlines headlines={view.headlines} />
+        <Section question="Where did lending fall?">
+          <MapSection view={view} filters={filters} changeFilters={changeFilters} />
+        </Section>
       </main>
     </>
   );

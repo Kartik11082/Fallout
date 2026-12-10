@@ -35,6 +35,14 @@
   --color-map-2: #519ced;
   --color-map-3: #2370cd;
   --color-map-4: #0f4a96;
+  /* The dashboard's map and ranking: orange always means fell, blue always means rose */
+  --color-fell-3: #b8420a;
+  --color-fell-2: #f47230;
+  --color-fell-1: #fab48f;
+  --color-unchanged: #e3e6ea;
+  --color-rose-1: #a9cdf6;
+  --color-rose-2: #4f9aec;
+  --color-rose-3: #0f4a96;
   /* Status colors: only for states (verified, mismatch, ...), never for a series */
   --color-mint: #006c10;
   --color-mint-soft: #e3f4e5;
@@ -126,5 +134,15 @@ select {
 @media (prefers-reduced-motion: reduce) {
   .animate-fade-in {
     animation: none !important;
+  }
+}
+
+.map-state {
+  transition: fill 250ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-state {
+    transition: none;
   }
 }

@@ -26,5 +26,12 @@ export const describeChange = (value: number, unit: Unit): string =>
 
 export const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
 
-/** "the District of Columbia" reads right in a sentence; the other names need no article. */
-export const placeName = (name: string): string => (name === "District of Columbia" ? `the ${name}` : name);
+/** -0.44 is "−44%"; 0.02 is "+2%" (or "+2 points"); 0.004 is "0%". */
+export const signedChange = (value: number, unit: Unit): string =>
+  barely(value) ? size(0, unit) : `${value < 0 ? "−" : "+"}${size(value, unit)}`;
+
+/** " in Florida", for the middle of a sentence; nothing for the whole country. */
+export const inPlace = (stateName: string | undefined): string => {
+  if (stateName === undefined) return "";
+  return ` in ${stateName === "District of Columbia" ? "the " : ""}${stateName}`;
+};

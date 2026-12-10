@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultFilters, type DashboardFilters } from "./filters";
-import { florida, northDakota, testData } from "./fixture";
+import { dc, florida, northDakota, ohio, puertoRico, testData } from "./fixture";
 import { buildView } from "./view";
 
 const data = testData();
@@ -45,5 +45,90 @@ describe("the headline numbers", () => {
       "Barely changed since 2007",
       "Rose 55% since 2007",
     ]);
+  });
+});
+
+describe("the map", () => {
+  it("counts the states that fell, and names the biggest fall and rise", () => {
+    // 2007 to 2009: Florida -35%, Ohio -3%, D.C. +0.2% (barely changed), North Dakota +55%
+    expect(view().map).toMatchObject({
+      title: "Lending fell in 2 of 4 states, counting D.C.",
+      subtitle: "From 2007 to 2009. Biggest fall: Florida, −35%. Biggest rise: North Dakota, +55%. Click a state to see its story.",
+    });
+  });
+
+  it("says when every state fell, or none did", () => {
+    expect(view({ measure: "applications", years: [2007, 2008] }).map).toMatchObject({
+      title: "Applications fell in every state.",
+      subtitle: "From 2007 to 2008. Biggest fall: Florida, −64%. Smallest fall: North Dakota, −10%. Click a state to see its story.",
+    });
+    expect(view({ years: [2008, 2009] }).map).toMatchObject({
+      title: "Lending fell in no state.",
+      subtitle: "From 2008 to 2009. Smallest rise: Ohio, +8%. Biggest rise: Florida, +141%. Click a state to see its story.",
+    });
+  });
+
+  it("measures the share turned down in points", () => {
+    expect(view({ measure: "denialRate" }).map).toMatchObject({
+      title: "The share turned down fell in 2 of 4 states, counting D.C.",
+      subtitle: "From 2007 to 2009. Biggest fall: Florida, −11 points. Biggest rise: Ohio, +2 points. Click a state to see its story.",
+    });
+  });
+
+  it("ranks the chosen state and compares it with the whole country", () => {
+    expect(view({ state: ohio }).map).toMatchObject({
+      title: "Lending in Ohio fell 3%.",
+      subtitle: "From 2007 to 2009. That ranks 2 of 4, where 1 is the biggest fall. The whole country: −21%.",
+    });
+    expect(view({ state: florida, measure: "denialRate" }).map.title).toBe("The share turned down in Florida fell 11 points.");
+    expect(view({ state: dc }).map.title).toBe("Lending in the District of Columbia barely changed.");
+  });
+
+  it("colors falls orange and rises blue, darker for bigger changes, with a legend", () => {
+    const { states, legend } = view().map;
+    expect(states.get(florida)).toEqual({ color: "var(--color-fell-2)", label: "Florida\nMoney lent: −35%" });
+    expect(states.get(ohio)?.color).toBe("var(--color-unchanged)");
+    expect(states.get(northDakota)?.color).toBe("var(--color-rose-3)");
+    expect(legend[1]).toEqual({ color: "var(--color-fell-2)", label: "20 to 40%" });
+    expect(legend).toHaveLength(7);
+  });
+
+  it("uses point steps for the share turned down", () => {
+    const { states, legend } = view({ measure: "denialRate" }).map;
+    expect(states.get(florida)).toEqual({ color: "var(--color-fell-2)", label: "Florida\nTurned down: −11 points" });
+    expect(states.get(northDakota)).toEqual({ color: "var(--color-unchanged)", label: "North Dakota\nTurned down: 0 points" });
+    expect(legend[0].label).toBe("Fell over 12 points");
+  });
+
+  it("leaves out territories and records with no state", () => {
+    expect([...view().map.states.keys()].sort()).toEqual([dc, florida, northDakota, ohio].sort());
+    expect(view().map.states.has(puertoRico)).toBe(false);
+  });
+});
+
+describe("the ranking", () => {
+  it("orders the states from either end", () => {
+    const { bottom, top } = view().ranking;
+    expect(bottom.title).toBe("Biggest falls");
+    expect(bottom.rows.map((row) => row.name)).toEqual(["Florida", "Ohio", "District of Columbia", "North Dakota"]);
+    expect(top.title).toBe("Biggest rises");
+    expect(top.rows.map((row) => `${row.name} ${row.change}`)).toEqual([
+      "North Dakota +55%",
+      "District of Columbia 0%",
+      "Ohio −3%",
+      "Florida −35%",
+    ]);
+  });
+
+  it("draws each bar against the biggest change, orange for a fall", () => {
+    const [northDakotaRow, , , floridaRow] = view().ranking.top.rows;
+    expect(northDakotaRow).toMatchObject({ key: northDakota, size: 1, fell: false });
+    expect(floridaRow.fell).toBe(true);
+    expect(floridaRow.size).toBeCloseTo(0.35 / 0.55, 2);
+  });
+
+  it("is titled by the signs when every state moved the same way", () => {
+    expect(view({ years: [2008, 2009] }).ranking.bottom.title).toBe("Smallest rises");
+    expect(view({ years: [2007, 2008], measure: "applications" }).ranking.top.title).toBe("Smallest falls");
   });
 });
