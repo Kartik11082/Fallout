@@ -60,6 +60,28 @@
   font-weight: 400;
 }
 
+/* Anything scrolled to stops below the control bar, which is two rows tall on narrow screens */
+html {
+  scroll-padding-top: 128px;
+}
+
+@media (width >= 64rem) {
+  html {
+    scroll-padding-top: 84px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+/* A section that was scrolled to has the focus, but isn't something to press */
+[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 body {
   margin: 0;
   min-width: 320px;

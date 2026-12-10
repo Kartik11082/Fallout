@@ -3,7 +3,7 @@
 //
 // A typed question goes through /api/ask, where Jev picks the state. The sample questions
 // carry their own state, so they work even when that service can't be reached (D40).
-import { ArrowRight, Search as SearchIcon } from "lucide-react";
+import { ArrowDown, ArrowRight, Search as SearchIcon } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { askQuestion } from "../ask/client";
 import { compileState, type Query } from "../ask/compile";
@@ -12,6 +12,7 @@ import type { Row } from "../ask/duckdb";
 import { glossary } from "../ask/glossary";
 import { MAX_QUESTION_LENGTH } from "../ask/jev";
 import { completeState, registry, stateProblems, type ChartState } from "../ask/registry";
+import type { Destination } from "../dashboard/explore";
 import { AnswerChart } from "./AnswerChart";
 
 type Answer =
@@ -28,7 +29,12 @@ const MESSAGES = {
   error: "Something went wrong, so please try again.",
 };
 
-export function Search() {
+interface Props {
+  destinationOf: (answer: ChartState) => Destination | null; // null: the dashboard has nothing like it
+  goTo: (destination: Destination) => void;
+}
+
+export function Search({ destinationOf, goTo }: Props) {
   const [answer, setAnswer] = useState<Answer>({ status: "idle" });
   const [text, setText] = useState("");
   const latest = useRef(0); // a slow answer must not replace a newer question's
@@ -83,6 +89,8 @@ export function Search() {
     const sample = registry.examples.find((example) => example.question.toLowerCase() === question.toLowerCase());
     void (sample ? show(sample.state) : ask(question));
   };
+
+  const destination = answer.status === "chart" ? destinationOf(answer.state) : null;
 
   return (
     <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-10 pt-10 md:pb-14 md:pt-20">
@@ -139,6 +147,16 @@ export function Search() {
       {answer.status === "chart" ? (
         <div className="mx-auto mt-4 max-w-[1360px]">
           <AnswerChart query={answer.query} rows={answer.rows} />
+          {destination ? (
+            <button
+              type="button"
+              onClick={() => goTo(destination)}
+              className="mt-4 flex min-h-11 items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 text-[15px] font-medium text-white"
+            >
+              Explore this in the dashboard
+              <ArrowDown aria-hidden="true" size={18} />
+            </button>
+          ) : null}
         </div>
       ) : null}
     </section>

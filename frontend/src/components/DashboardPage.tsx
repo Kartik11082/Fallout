@@ -1,6 +1,7 @@
 // The dashboard under the search bar: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
 import type { ReactNode } from "react";
+import type { SectionId } from "../dashboard/explore";
 import { defaultFilters, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
 import { isStateOrDC } from "../data/select";
@@ -18,23 +19,25 @@ interface Props {
   data: Dashboard;
   filters: DashboardFilters;
   changeFilters: (changes: Partial<DashboardFilters>) => void;
+  playing: boolean;
+  setPlaying: (playing: boolean) => void;
 }
 
 /** One question and the panels that answer it, on a grid of 12 columns. */
-function Section({ question, children }: { question: string; children: ReactNode }) {
+function Section({ id, question, children }: { id: SectionId; question: string; children: ReactNode }) {
   return (
-    <section className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+    <section id={id} tabIndex={-1} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-tight lg:col-span-12">{question}</h2>
       {children}
     </section>
   );
 }
 
-export function DashboardPage({ data, filters, changeFilters }: Props) {
+export function DashboardPage({ data, filters, changeFilters, playing, setPlaying }: Props) {
   const start = defaultFilters(data.meta.years_loaded);
   const [firstYear, lastYear] = start.years;
   const [from, to] = filters.years;
-  const { playing, setPlaying } = usePlay(filters.years, lastYear, changeFilters);
+  usePlay(playing, setPlaying, filters.years, lastYear, changeFilters);
 
   const stateLoans = useStateLoans(data.meta, filters.state !== null);
 
@@ -73,18 +76,18 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
           changeFilters(start);
         }}
       />
-      <main className="mx-auto flex max-w-[1392px] flex-col gap-4 px-4 py-4">
+      <main id="top" tabIndex={-1} className="mx-auto flex max-w-[1392px] flex-col gap-4 px-4 py-4">
         <Headlines headlines={view.headlines} />
-        <Section question="Where did lending fall?">
+        <Section id="map" question="Where did lending fall?">
           <MapSection view={view} filters={filters} changeFilters={changeFilters} />
         </Section>
-        <Section question="Did people stop applying, or did lenders say no?">
+        <Section id="denials" question="Did people stop applying, or did lenders say no?">
           <DenialSection view={view} years={filters.years} place={place} />
         </Section>
-        <Section question="Who was turned down, and who got help?">
+        <Section id="help" question="Who was turned down, and who got help?">
           <HelpSection view={view} years={filters.years} />
         </Section>
-        <Section question="What was the money for?">
+        <Section id="money" question="What was the money for?">
           <MoneySection view={view} years={filters.years} />
         </Section>
       </main>

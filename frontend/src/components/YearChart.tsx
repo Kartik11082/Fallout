@@ -116,7 +116,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
   return (
     <div className="year-chart @container mt-auto box-content pt-3.5" style={{ height }}>
       <ResponsiveContainer>
-        <ComposedChart data={points} syncId="years" margin={{ top: 28, right: 8, bottom: 0, left: 0 }}>
+        <ComposedChart data={points} syncId="years" margin={{ top: 28, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={gridStroke} vertical={false} />
           <XAxis
             dataKey="year"
