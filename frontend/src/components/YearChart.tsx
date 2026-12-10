@@ -20,16 +20,18 @@ interface Props {
   format: (value: number) => string;
   formatTick: (value: number) => string;
   note?: (year: number) => string; // one more line in the tooltip
+  floor?: number; // where the value axis starts
   height?: number;
 }
 
 const OUTSIDE = "var(--color-border)"; // years outside the chosen range
 
-/** Up to four gridlines above zero, at round numbers. */
-const roundTicks = (highest: number): number[] => {
-  const power = 10 ** Math.floor(Math.log10(highest / 3));
-  const step = [1, 2, 2.5, 5, 10].map((multiple) => multiple * power).find((size) => highest / size < 5) ?? highest;
-  return Array.from({ length: Math.floor(highest / step) + 1 }, (_, i) => i * step);
+/** Up to four gridlines above the floor, at round numbers. */
+const roundTicks = (floor: number, highest: number): number[] => {
+  const span = highest - floor;
+  const power = 10 ** Math.floor(Math.log10(span / 3));
+  const step = [1, 2, 2.5, 5, 10].map((multiple) => multiple * power).find((size) => span / size < 5) ?? span;
+  return Array.from({ length: Math.floor(span / step) + 1 }, (_, i) => floor + i * step);
 };
 
 /** A value drawn on the chart itself, with a white halo so it reads over lines. */
@@ -64,7 +66,7 @@ function YearTick({ x, y, year, bold, spare }: { x: number; y: number; year: num
   );
 }
 
-export function YearChart({ points, series, years: [from, to], format, formatTick, note, height = 270 }: Props) {
+export function YearChart({ points, series, years: [from, to], format, formatTick, note, floor = 0, height = 270 }: Props) {
   const inRange = ({ year }: Point) => year >= from && year <= to;
   const chosen = (key: string) => (point: Point) => (inRange(point) ? point[key] : null);
   const isEnd = ({ year }: Point) => year === from || year === to;
@@ -134,7 +136,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
               return <YearTick x={Number(x)} y={Number(y)} year={payload.value} bold={bold} spare={!bold && points.length > 8 && index % 2 === 1} />;
             }}
           />
-          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} domain={[0, highest]} ticks={roundTicks(highest)} tickFormatter={formatTick} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} domain={[floor, highest]} ticks={roundTicks(floor, highest)} tickFormatter={formatTick} />
           <Tooltip content={tooltip} cursor={{ stroke: "var(--color-ink)" }} />
 
           {dotted.flatMap(({ key, color }) =>

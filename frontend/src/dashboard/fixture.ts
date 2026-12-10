@@ -2,6 +2,8 @@
 // a few states. The numbers are chosen so that every expected text can be worked out by hand.
 import type {
   ApplicantProfileRow,
+  ClassifierDriftRow,
+  ClassifierFamily,
   ClassifierPoolSwapRow,
   Dashboard,
   Forecast,
@@ -10,6 +12,7 @@ import type {
   ForecastScoresRow,
   FunnelColumns,
   LoanMixRow,
+  ModelSelectionRow,
   StateLoanRow,
   StateYearRow,
   YearlyRow,
@@ -94,9 +97,23 @@ export const forecasts = (best: [number, number, number][]): Forecast => {
       { ...row("arima", year, 77, 88), horizon: 3 as const },
       { ...row("arima", year, 55, 66), jurisdiction: "FL" },
     ]),
-    scores: [score("naive", "US", 1), score("lightgbm", "US", 0.9), score("arima", "US", 0.6), score("lightgbm", "ALL", 0.5)],
+    scores: [score("naive", "ALL", 1), score("lightgbm", "ALL", 0.9), score("arima", "ALL", 0.6), score("lightgbm", "US", 0.5)],
   };
 };
+
+/** How often each kind of classifier tells a turned-down application from an approved one, as [year, trained on 2007 only, retrained]. */
+export const drift = (rows: [year: number, frozen: number, retrained: number][]): ClassifierDriftRow[] =>
+  rows.flatMap(([year, frozen, retrained]) => [
+    { experiment: "A", year, roc_auc: frozen, log_loss: 1 - frozen } as ClassifierDriftRow,
+    { experiment: "B", year, roc_auc: retrained, log_loss: 1 - retrained } as ClassifierDriftRow,
+  ]);
+
+/** The classifiers tried on 2007, as [family, error]: the first one is the winner. */
+export const selection = (rows: [family: ClassifierFamily, logLoss: number][]): ModelSelectionRow[] =>
+  rows.map(
+    ([family, mean_log_loss], i) =>
+      ({ family, candidate: 0, params: '{"depth": 4}', mean_log_loss, best_in_family: true, chosen: i === 0 }) as ModelSelectionRow,
+  );
 
 /** The Denial Rate's change since 2007 (fractions), split in two. */
 export const poolSwap = (rows: [year: number, whoApplied: number, unexplained: number][]): ClassifierPoolSwapRow[] =>

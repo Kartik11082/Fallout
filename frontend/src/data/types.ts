@@ -140,13 +140,53 @@ export interface ForecastScoresRow extends ModelStamp {
   coverage: number | null;
 }
 
-/** A model file: the mart envelope plus the SageMaker job the rows came from. */
+/** The forecast job's two files. */
 export interface Forecast {
   backtest: ForecastBacktestRow[];
   scores: ForecastScoresRow[];
 }
 
-// --- The denial classifier (S4): fallout_ml/drift.py ---
+// --- The denial classifier (S4): fallout_ml/drift.py and selection.py ---
+
+export type Experiment = "A" | "B"; // A: trained on 2007 only; B: retrained on the year before
+export type ClassifierFamily = "base_rate" | "logistic" | "hist_gradient_boosting" | "random_forest";
+
+/** classifier_drift: one row per experiment and test year. */
+export interface ClassifierDriftRow extends ModelStamp {
+  experiment: Experiment;
+  year: number; // the year scored
+  roc_auc: number;
+  log_loss: number;
+}
+
+/** classifier_calibration: predictions against outcomes in fixed bins of width 0.1. */
+export interface ClassifierCalibrationRow extends ModelStamp {
+  experiment: Experiment;
+  year: number;
+  bin: number; // 0 to 9; empty bins have no row
+  bin_low: number;
+  bin_high: number;
+  rows: number;
+  mean_prediction: number;
+  actual_rate: number;
+}
+
+/** model_selection: every candidate of the 2007 search. */
+export interface ModelSelectionRow {
+  family: ClassifierFamily;
+  candidate: number;
+  params: string; // JSON: the searched settings
+  mean_log_loss: number;
+  best_in_family: boolean;
+  chosen: boolean;
+}
+
+/** The classifier's files, all but the Pool Swap. */
+export interface Classifier {
+  drift: ClassifierDriftRow[];
+  calibration: ClassifierCalibrationRow[];
+  selection: ModelSelectionRow[];
+}
 
 /** classifier_pool_swap: each year's change in Denial Rate since 2007, split in two. */
 export interface ClassifierPoolSwapRow extends ModelStamp {

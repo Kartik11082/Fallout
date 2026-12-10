@@ -1,5 +1,8 @@
 import type {
   ApplicantProfileRow,
+  Classifier,
+  ClassifierCalibrationRow,
+  ClassifierDriftRow,
   ClassifierPoolSwapRow,
   Dashboard,
   Forecast,
@@ -8,6 +11,7 @@ import type {
   LoanMixRow,
   MartFile,
   Meta,
+  ModelSelectionRow,
   StateLoanRow,
   StateYearRow,
   YearlyRow,
@@ -72,7 +76,7 @@ async function loadRows<Row>(meta: Meta, name: string): Promise<Row[] | null> {
 export const loadStateLoans = (meta: Meta): Promise<StateLoanRow[] | null> =>
   loadRows<StateLoanRow>(meta, "state_loan_mix.json");
 
-/** The forecast results, read only when the visitor scrolls near their panel. */
+/** The models' results, read only when the machine learning tab opens. */
 export async function loadForecast(meta: Meta): Promise<Forecast | null> {
   const [backtest, scores] = await Promise.all([
     loadRows<ForecastBacktestRow>(meta, "forecast_backtest.json"),
@@ -81,7 +85,15 @@ export async function loadForecast(meta: Meta): Promise<Forecast | null> {
   return backtest && scores && { backtest, scores };
 }
 
-/** The split of the change in the share turned down, read only when the visitor scrolls near it.
- *  Not published when its check failed. */
+export async function loadClassifier(meta: Meta): Promise<Classifier | null> {
+  const [drift, calibration, selection] = await Promise.all([
+    loadRows<ClassifierDriftRow>(meta, "classifier_drift.json"),
+    loadRows<ClassifierCalibrationRow>(meta, "classifier_calibration.json"),
+    loadRows<ModelSelectionRow>(meta, "model_selection.json"),
+  ]);
+  return drift && calibration && selection && { drift, calibration, selection };
+}
+
+/** The split of the change in the share turned down. Not published when its check failed. */
 export const loadPoolSwap = (meta: Meta): Promise<ClassifierPoolSwapRow[] | null> =>
   loadRows<ClassifierPoolSwapRow>(meta, "classifier_pool_swap.json");

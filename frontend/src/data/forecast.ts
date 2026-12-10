@@ -3,6 +3,14 @@
 import type { ForecastBacktestRow, ForecastModel, ForecastScoresRow, ForecastTarget } from "./types";
 
 export const NATIONAL = "US"; // the sum of the 52 jurisdictions
+export const ALL_JURISDICTIONS = "ALL"; // the 52 scored together: what decides which model is best
+
+export const MODEL_NAMES: Record<ForecastModel, string> = {
+  naive: "Same as last year",
+  arima: "ARIMA",
+  lightgbm: "LightGBM",
+  rates_ridge: "Interest rate model",
+};
 
 export type Horizon = 1 | 3;
 
