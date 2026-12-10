@@ -9,15 +9,18 @@
 //
 // Relative imports end in .js so plain Node can load this file once Vercel compiles it.
 
-import { completeState, findFunction, optionsFor, registry, splitItem, stateProblems, type ChartState, type Option } from "./registry.js";
+import { completeState, findFunction, optionsFor, pointlessIn, registry, splitItem, stateProblems, type ChartState, type Option } from "./registry.js";
 
 export const GATEWAY_URL = "https://ai-gateway.vercel.sh/typesafe/v1/systemone";
 export const JEV_MODEL = "typesafe-ai/jev";
 export const MAX_QUESTION_LENGTH = 300; // spec 8.2 step 1
-export const CALL_CONFIDENCE_THRESHOLD = 0.8; // spec 8.2: a starting point, tuned in spot checks
+// spec 8.2: starting points, tuned in spot checks
+export const CALL_CONFIDENCE_THRESHOLD = 0.7; // answer from here up
+export const UNSURE_THRESHOLD = 0.5; // ask "did you mean" from here up
 
 const NO_FUNCTION_FITS = "no Ask Function fits";
 const LOW_CONFIDENCE = "Call Confidence";
+const ONE_PLACE = ["show_trend", "single_value", "breakdown"]; // charts of the nation or one state
 const STATED_PREFIX = "stated_"; // "stated_state": did the question name a state?
 
 interface JevQuestion {
@@ -39,11 +42,12 @@ export type JevAnswer =
 /** What the function sends back to the browser. */
 export type AskReply =
   | { status: "answer"; state: ChartState; confidence: number }
+  | { status: "unsure"; state: ChartState; confidence: number } // "Did you mean ...?"
   | { status: "cannot"; reason: string } // "I can't answer that"
   | { status: "rejected"; reason: string } // the question itself was not acceptable
   | { status: "unavailable"; reason: string }; // Jev, the gateway or the budget failed
 
-/** The states and years a question names, as option ids ("TX", "2010"). */
+/** The states and years a question names, as option ids ("TX", "2010"). A state's abbreviation counts only in capitals. */
 export const namedIn = (question: string): { state: string[]; year: string[] } => {
   // "Washington, D.C." is the District, not the state
   let text = question.toLowerCase().replace(/\b(washington,?\s+)?d\.?c\b/g, "district of columbia");
@@ -51,7 +55,9 @@ export const namedIn = (question: string): { state: string[]; year: string[] } =
   // Longest name first, and removed once found, so "West Virginia" is not also "Virginia"
   for (const option of [...registry.values.state].sort((a, b) => b.label!.length - a.label!.length)) {
     const name = new RegExp(`\\b${option.label!.toLowerCase()}\\b`, "g");
-    if (text.search(name) === -1) continue;
+    const isLoanType = registry.values.loan_type.some(({ label }) => label === option.id); // "VA loans"
+    const abbreviated = !isLoanType && new RegExp(`\\b${option.id}\\b`).test(question);
+    if (!abbreviated && text.search(name) === -1) continue;
     state.push(option.id);
     text = text.replace(name, " ");
   }
@@ -62,17 +68,23 @@ export const namedIn = (question: string): { state: string[]; year: string[] } =
 /**
  * The Jev request for a question, built from the registry. To save tokens it offers only the
  * states and years the question names; `allOptions` offers every one. The start and end year
- * always get the full list: "until 2012" starts in a year the question doesn't name.
+ * get the full list, as "until 2012" starts in a year the question doesn't name, but "since
+ * 2012" can only end in the last one.
  */
 export const buildJevRequest = (question: string, allOptions = false): JevRequest => {
   const named = namedIn(question);
+  // Two states are what the question compares, whether or not it says "compare"
+  const twoStates = !allOptions && named.state.length === 2;
+  const functions = registry.functions.filter(({ id }) => !(twoStates && ONE_PLACE.includes(id)));
   const offered = (name: string): Option[] => {
     const options = optionsFor(name);
     if (allOptions) return options;
+    if (name === "end_year" && named.year.length === 1 && /\bsince\b/i.test(question)) return options.slice(-1);
     if (name === "state" || name === "year") return options.filter(({ id }) => named[name].includes(id));
     if (name === "item_a" || name === "item_b") {
       return options.filter(({ id }) => {
         const item = splitItem(id);
+        if (twoStates) return item.kind === "state" && named.state.includes(item.id);
         return item.kind === "state" || item.kind === "year" ? named[item.kind].includes(item.id) : true;
       });
     }
@@ -84,7 +96,7 @@ export const buildJevRequest = (question: string, allOptions = false): JevReques
       type: "choice",
       instructions: "Which kind of chart answers this question about U.S. mortgage lending, 2007-2017?",
       criteria: {
-        ...Object.fromEntries(registry.functions.map((fn) => [fn.id, fn.hint ? `${fn.description}. ${fn.hint}` : fn.description])),
+        ...Object.fromEntries(functions.map((fn) => [fn.id, fn.hint ? `${fn.description}. ${fn.hint}` : fn.description])),
         none: registry.none,
       },
     },
@@ -111,6 +123,18 @@ const choiceOf = (answers: Record<string, JevAnswer>, key: string) => {
 };
 
 /**
+ * The answer with one option ruled out: the likeliest of the rest. Jev often gives the second
+ * of two measures as the first one again ("denials and applications"), or can't decide.
+ */
+const rulingOut = (option: string, answer: { choice: string; confidence: number; probabilities?: Record<string, number> }) => {
+  const rest = Object.entries(answer.probabilities ?? {}).filter(([id]) => id !== option);
+  const left = rest.reduce((sum, [, probability]) => sum + probability, 0);
+  if (left < 0.1) return answer; // Jev is sure it is that option
+  const [choice, probability] = rest.reduce((best, next) => (next[1] > best[1] ? next : best));
+  return { choice, confidence: probability / left };
+};
+
+/**
  * Jev's answers -> a checked Structured Chart State, or why not. An optional parameter is
  * used only when Jev thinks the question stated it (above 0.5); otherwise the default
  * applies. Call Confidence is the lowest confidence among the function choice and the
@@ -126,11 +150,13 @@ export const readJevAnswers = (answers: Record<string, JevAnswer>): AskReply => 
   const stated: Record<string, string> = {};
   const confidences = [picked.confidence];
   for (const name of [...fn.required, ...fn.optional]) {
+    if (pointlessIn(stated).includes(name)) continue;
     const optional = fn.optional.includes(name);
     const statedAnswer = answers[STATED_PREFIX + name];
     if (optional && !(statedAnswer?.type === "noul" && statedAnswer.noul > 0.5)) continue;
-    const answer = choiceOf(answers, name);
-    if (answer === undefined) return { status: "cannot", reason: `Jev returned no ${name}` };
+    const given = choiceOf(answers, name);
+    if (given === undefined) return { status: "cannot", reason: `Jev returned no ${name}` };
+    const answer = name === "metric_2" ? rulingOut(stated.metric, given) : given;
     stated[name] = answer.choice;
     confidences.push(answer.confidence);
   }
@@ -139,10 +165,10 @@ export const readJevAnswers = (answers: Record<string, JevAnswer>): AskReply => 
   const problems = stateProblems(state);
   if (problems.length > 0) return { status: "cannot", reason: problems.join("; ") };
   const confidence = Math.min(...confidences);
-  if (confidence < CALL_CONFIDENCE_THRESHOLD) {
-    return { status: "cannot", reason: `${LOW_CONFIDENCE} ${confidence.toFixed(2)} is below ${CALL_CONFIDENCE_THRESHOLD}` };
+  if (confidence < UNSURE_THRESHOLD) {
+    return { status: "cannot", reason: `${LOW_CONFIDENCE} ${confidence.toFixed(2)} is below ${UNSURE_THRESHOLD}` };
   }
-  return { status: "answer", state, confidence };
+  return { status: confidence < CALL_CONFIDENCE_THRESHOLD ? "unsure" : "answer", state, confidence };
 };
 
 /** Send one request to Jev and read its answers. */

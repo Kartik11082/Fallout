@@ -44,6 +44,7 @@ const sectionOf = ({ function: fn, params }: ChartState, first: number): Section
     case "compare": {
       const { kind } = splitItem(params.item_a);
       if (kind === "loan_purpose") return isRate ? null : "money";
+      if (params.loan_purpose !== undefined) return null;
       // Years are only compared with the first one, and two states or loan types can't be shown at once
       return [params.item_a, params.item_b].includes(`year:${first}`) ? "top" : null;
     }

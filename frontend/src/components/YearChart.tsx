@@ -41,7 +41,7 @@ function ValueLabel({ x, y, text }: { x: number; y: number; text: string }) {
       x={x}
       y={y}
       textAnchor="middle"
-      className="pointer-events-none fill-[var(--color-ink)] text-[15px] font-bold [paint-order:stroke]"
+      className="pointer-events-none fill-[var(--color-ink)] text-[13px] font-semibold [paint-order:stroke]"
       stroke="var(--color-surface)"
       strokeWidth={4}
     >
@@ -53,7 +53,7 @@ function ValueLabel({ x, y, text }: { x: number; y: number; text: string }) {
 /** A year on the x axis: short ('07) when the chart is narrow, bold when it is a chosen end.
  *  `spare`: left out where there is no room for every year. */
 function YearTick({ x, y, year, bold, spare }: { x: number; y: number; year: number; bold: boolean; spare: boolean }) {
-  const style = `text-[13px] ${bold ? "fill-[var(--color-ink)] font-bold" : "fill-[var(--color-muted)]"}`;
+  const style = `text-[13px] ${bold ? "fill-[var(--color-ink)] font-semibold" : "fill-[var(--color-muted)]"}`;
   return (
     <>
       <text x={x} y={y + 14} textAnchor="middle" className={`${style} @max-lg:hidden`}>
@@ -90,8 +90,8 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
       const below = lines.length > 1 ? lines.some((line) => point[key] < point[line.key]) : dips;
       return (
         <g key={index}>
-          <circle cx={cx} cy={cy} r={6} fill={color} stroke="var(--color-surface)" strokeWidth={2} />
-          <ValueLabel x={cx} y={cy + (below ? 25 : -13)} text={format(point[key])} />
+          <circle cx={cx} cy={cy} r={4} fill={color} stroke="var(--color-surface)" strokeWidth={2} />
+          <ValueLabel x={cx} y={cy + (below ? 20 : -10)} text={format(point[key])} />
         </g>
       );
     };
@@ -109,7 +109,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
     if (!active || point === undefined) return null;
     return (
       <div style={tooltipStyle} className="bg-[var(--color-surface)] px-3 py-2">
-        <p className="font-bold">{point.year}</p>
+        <p className="font-semibold">{point.year}</p>
         {[...dotted, ...lines, ...[...columns].reverse()].map(({ key, name }) => (
           <p key={key}>
             {name}: {format(point[key])}
@@ -147,9 +147,9 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
           )}
           {lines.map((line) => {
             return [
-              lines.length === 1 && <Area key="fill" dataKey={chosen(line.key)} type="linear" stroke="none" fill={line.color} fillOpacity={0.09} activeDot={false} isAnimationActive={false} />,
-              <Line key="outside" dataKey={line.key} stroke={OUTSIDE} strokeWidth={2} dot={false} activeDot={false} isAnimationActive={false} />,
-              <Line key="chosen" dataKey={chosen(line.key)} stroke={line.color} strokeWidth={3} dot={endDot(line)} activeDot={{ r: 5 }} isAnimationActive={false} />,
+              lines.length === 1 && <Area key="fill" dataKey={chosen(line.key)} type="linear" stroke="none" fill={line.color} fillOpacity={0.06} activeDot={false} isAnimationActive={false} />,
+              <Line key="outside" dataKey={line.key} stroke={OUTSIDE} strokeWidth={1.5} dot={false} activeDot={false} isAnimationActive={false} />,
+              <Line key="chosen" dataKey={chosen(line.key)} stroke={line.color} strokeWidth={2} dot={endDot(line)} activeDot={{ r: 4 }} isAnimationActive={false} />,
             ];
           })}
           {columns.map(({ key, color }, i) => (
@@ -158,7 +158,6 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
               dataKey={key}
               stackId="total"
               maxBarSize={56}
-              radius={2}
               stroke="var(--color-surface)" // the gap between stacked parts
               label={i === columns.length - 1 ? columnTotal : undefined}
               isAnimationActive={false}

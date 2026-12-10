@@ -45,15 +45,34 @@ describe("finding the states and years a question names", () => {
   });
 });
 
+describe("state abbreviations", () => {
+  it("count in capitals only, as 'in' and 'or' are words", () => {
+    expect(namedIn("Compare TX and FL").state).toEqual(["FL", "TX"]);
+    expect(namedIn("loans in Ohio or me").state).toEqual(["OH"]);
+    expect(namedIn("DC").state).toEqual(["DC"]);
+    expect(namedIn("VA loans in Hawaii").state).toEqual(["HI"]); // a loan type, not Virginia
+  });
+});
+
 describe("the short Jev request", () => {
   const ids = (question: string, name: string) => Object.keys(buildJevRequest(question).questions[name]?.criteria ?? {});
 
   it("offers only the states and years the question names", () => {
-    const question = "Compare Florida and California in 2009";
-    expect(ids(question, "state")).toEqual(["CA", "FL"]);
+    const question = "Compare FHA and VA loans in Florida in 2009";
+    expect(ids(question, "state")).toEqual(["FL"]);
     expect(ids(question, "year")).toEqual(["2009"]);
-    expect(ids(question, "item_a")).toEqual(expect.arrayContaining(["state:FL", "state:CA", "year:2009", "loan_type:fha"]));
+    expect(ids(question, "item_a")).toEqual(expect.arrayContaining(["state:FL", "year:2009", "loan_type:fha"]));
     expect(ids(question, "item_a")).not.toContain("state:TX");
+  });
+
+  it("compares two named states, and nothing else: not the years, and no chart of one place", () => {
+    const question = "applications in texas and florida between 2009 and 2014";
+    const two = ids(question, "function");
+    expect(ids(question, "item_a")).toEqual(["state:FL", "state:TX"]);
+    expect(two).toContain("compare");
+    for (const chart of ["show_trend", "single_value", "breakdown"]) expect(two).not.toContain(chart);
+    expect(ids("What happened in Florida?", "function")).toContain("show_trend");
+    expect(ids("Florida, Texas and Ohio", "function")).toContain("show_trend"); // compare takes exactly two
   });
 
   it("leaves out a list with nothing named, but still asks whether the question stated one", () => {
@@ -65,6 +84,11 @@ describe("the short Jev request", () => {
   it("always offers every start and end year, for questions such as 'until 2012'", () => {
     expect(ids("denials until 2012", "start_year")).toHaveLength(11);
     expect(ids("denials until 2012", "end_year")).toHaveLength(11);
+  });
+
+  it("ends 'since 2010' in the last year", () => {
+    expect(ids("Texas and Florida since 2010", "end_year")).toEqual(["2017"]);
+    expect(ids("since 2010 until 2014", "end_year")).toHaveLength(11);
   });
 });
 
@@ -116,9 +140,49 @@ describe("reading Jev's answers", () => {
     expect(readJevAnswers({ function: choice("none") })).toMatchObject({ status: "cannot" });
   });
 
-  it("refuses below 0.8 Call Confidence", () => {
+  it("asks whether it understood between 0.5 and 0.7 Call Confidence", () => {
+    const { state } = readJevAnswers(rankAnswers()) as { state: unknown };
     const answers = { ...rankAnswers(), metric: choice("denials", 0.55) };
-    expect(readJevAnswers(answers)).toEqual({ status: "cannot", reason: "Call Confidence 0.55 is below 0.8" });
+    expect(readJevAnswers(answers)).toEqual({ status: "unsure", state, confidence: 0.55 });
+  });
+
+  it("refuses below 0.5 Call Confidence", () => {
+    const answers = { ...rankAnswers(), metric: choice("denials", 0.45) };
+    expect(readJevAnswers(answers)).toEqual({ status: "cannot", reason: "Call Confidence 0.45 is below 0.5" });
+  });
+
+  it("never doubts a second measure only because it might be the first", () => {
+    const answers: Record<string, JevAnswer> = {
+      function: choice("show_trend"),
+      metric: choice("denials"),
+      metric_2: { type: "choice", choice: "denials", confidence: 0.1, probabilities: { denials: 0.5, applications: 0.48, originations: 0.02 } },
+      stated_metric_2: noul(0.97),
+    };
+    expect(readJevAnswers(answers)).toMatchObject({
+      status: "answer",
+      confidence: 0.95,
+      state: { params: { metric: "denials", metric_2: "applications" } },
+    });
+    const same: JevAnswer = { type: "choice", choice: "denials", confidence: 0.95, probabilities: { denials: 1, applications: 0 } };
+    expect(readJevAnswers({ ...answers, metric_2: same })).toMatchObject({ status: "answer", state: { params: { metric: "denials" } } });
+  });
+
+  it("reads two measures for two states", () => {
+    const answers = {
+      function: choice("compare"),
+      metric: choice("applications"),
+      metric_2: choice("denial_rate"),
+      stated_metric_2: noul(0.9),
+      item_a: choice("state:TX"),
+      item_b: choice("state:FL"),
+      state: choice("TX", 0.3),
+      stated_state: noul(0.7), // it names two, so neither is a filter, and the doubt doesn't count
+    };
+    expect(readJevAnswers(answers)).toMatchObject({
+      status: "answer",
+      confidence: 0.95,
+      state: { function: "compare", params: { metric: "applications", metric_2: "denial_rate", item_a: "state:TX", item_b: "state:FL" } },
+    });
   });
 
   it("refuses a state that breaks a business rule", () => {
@@ -199,7 +263,7 @@ describe("answering a question", () => {
   });
 
   it("does not ask again when nothing fits or Jev is unsure", async () => {
-    const unsure = { function: choice("single_value", 0.5), metric: choice("denials") };
+    const unsure = { function: choice("single_value", 0.4), metric: choice("denials") };
     for (const answers of [{ ...unsure, function: choice("none") }, unsure]) {
       const { post, sent } = gatewayInTurn(answers);
       expect((await answerQuestion("Who is the president?", "token", post)).reply.status).toBe("cannot");

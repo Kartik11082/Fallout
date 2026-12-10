@@ -33,7 +33,7 @@ export function MoneySection({ view, years }: { view: View; years: [number, numb
               onClick={() => toggle(key)}
               className={`flex min-h-10 items-center gap-2 px-0.5 text-sm disabled:cursor-default ${on ? "" : "text-[var(--color-muted)] line-through"}`}
             >
-              <span className="h-3 w-3 rounded-[3px]" style={{ background: on ? color : "var(--color-border)" }} />
+              <span className="h-2.5 w-2.5" style={{ background: on ? color : "var(--color-border)" }} />
               {name}
             </button>
           );

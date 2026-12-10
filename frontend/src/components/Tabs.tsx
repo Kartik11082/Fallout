@@ -26,8 +26,8 @@ export function Tabs({ open, onOpen }: { open: TabId; onOpen: (id: TabId) => voi
             aria-controls={`panel-${id}`}
             tabIndex={id === open ? 0 : -1}
             onClick={() => onOpen(id)}
-            className={`-mb-px min-h-12 border-b-[3px] text-[17px] -outline-offset-2 ${
-              id === open ? "border-[var(--color-accent)] font-bold" : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]"
+            className={`-mb-px min-h-11 border-b-2 text-[15px] -outline-offset-2 ${
+              id === open ? "border-[var(--color-accent)] font-semibold" : "border-transparent text-[var(--color-muted)] hover:text-[var(--color-ink)]"
             }`}
           >
             {label}

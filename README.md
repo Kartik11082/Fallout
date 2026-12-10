@@ -33,7 +33,7 @@ All eleven years are loaded: 187,462,446 records, each year matching the count t
 Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; the dashboard's machine learning tab shows every model's national forecasts.
 
 - **Data:** `mart_ml_state_year`, 52 rows a year for 2007-2017, with the 10-year Treasury rate. The `hmda_ml` Airflow DAG writes it to the lake's `ml/` folder as Parquet, after the same checks the site export runs.
-- **Models:** "same as last year" (the baseline); AutoARIMA for each state; one LightGBM for all states on growth rates, tuned with Optuna on earlier years only; and a rates model, one ridge regression of growth on the latest growth and the change in the year-end 10-year rate.
+- **Models:** "same as last year" (the baseline); AutoARIMA for each state; one LightGBM for all states on growth rates, tuned with Optuna on earlier years only; and an interest rate regression, one ridge regression of growth on the latest growth and the change in the year-end 10-year rate.
 - **Backtest:** every forecast sees only the years up to its origin. One year ahead covers 2012-2017, three years ahead 2014-2017. Each model is scored with MASE and WAPE against the baseline on the same folds, and gets a range from its own earlier misses.
 - **Runs:** the `hmda_ml` DAG runs the forecast as a SageMaker processing job, copies its two result files to the lake's `ml/forecast/latest/` and republishes the site. Every run is logged to a SageMaker serverless MLflow app (or, without one, to a local MLflow store in the run's output folder). The account's quota for MLflow apps is 0, so the published results come from a laptop run, promoted with `scripts/promote_ml_run.py`.
 - **Checks:** tests show no model ever receives a year after its origin (and that the check fails on a deliberately leaky cut), two runs give byte-identical files, and the files keep their columns with no empty values outside the interval and rate-effect columns.
@@ -41,8 +41,8 @@ Applications and Real Dollars originated, forecast for each state, DC and one "o
 What it found:
 
 - One year ahead, every model beats the baseline. ARIMA scores best, mostly because it predicts the average of the earlier years, which happened to suit the rebound.
-- No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 8-14% fewer applications the next year.
-- Three years ahead, "same as last year" is hard to beat. Only the rates model does it (25% smaller errors for applications, 4% for money lent), and not because of rates: their effect in it is about zero or slightly positive.
+- No model that learns only from past lending saw the 2014 drop. The interest rate regression came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 8-14% fewer applications the next year.
+- Three years ahead, "same as last year" is hard to beat. Only the interest rate regression does it (25% smaller errors for applications, 4% for money lent), and not because of rates: their effect in it is about zero or slightly positive.
 
 ## Denial classifier
 
@@ -67,19 +67,20 @@ What it found:
 One page for readers with no finance background. A search bar comes first, and below it two tabs. Every section on them asks a question, answers it in a sentence or two, and then shows the charts behind the answer.
 
 - **The story:** where lending fell (a map and a state ranking); whether people stopped applying or lenders said no; who was turned down and who got help; what the money was for. Everything compares 2007 with the year on the slider, and follows the chosen state where the data has states.
-- **Machine learning:** the best forecast (ARIMA) and the best classifier (gradient boosting) first, then the experiments: the other forecasting models one and three years ahead, every classifier tried, the 2007 rules against a model retrained each year, and the Pool Swap.
+- **Machine learning:** two sections, each with its main model first. *Time series predictions* shows ARIMA's forecasts of applications, then the other models, one and three years ahead. *Denial classification* shows how well gradient boosting tells who was turned down, then the other classifiers, and the 2007 rules against a model retrained each year.
 - **How it works:** `frontend/src/dashboard/` turns the data and the visitor's choices into every answer, title, number and chart series. It is plain functions with no React in them, so the tests check the words a visitor reads. The components only draw the result.
-- **Data it loads:** `meta.json`, the yearly funnel, states by year, loan mix and applicant profile when the page opens. Loans by state load the first time a state is picked, and the six model result files when the machine learning tab opens.
+- **Data it loads:** `meta.json`, the yearly funnel, states by year, loan mix and applicant profile when the page opens. Loans by state load the first time a state is picked, and the model result files when the machine learning tab opens.
 
 ## Search
 
 The search bar turns a typed question into a chart. The answer is never generated text or generated SQL.
 
 - **Registry:** `ask/functions.json` lists the eight chart actions (trend, state ranking, comparison, single value, breakdown, map, definition, start over), the ten measures and every value a question can produce: years, the 50 states and DC, loan types and purposes. Nothing outside it reaches the SQL.
-- **Reading the question:** a Vercel function (`frontend/api/ask.ts`) sends the question and the registry's options to TypeSafe's Jev model through Vercel AI Gateway in one request (about 3,600 input tokens, or $0.00015). It offers only the states and years the question names, and asks again with the full lists if that left something out. Jev picks the action and a value for each parameter, with probabilities. The function fills unstated parameters with defaults, checks the business rules, and answers only when the lowest confidence it used (Call Confidence) is at least 0.8. It authenticates with the project's Vercel OIDC token, so no key is stored. A Vercel WAF rule limits each visitor, and an AI Gateway daily budget caps spending.
+- **Reading the question:** a Vercel function (`frontend/api/ask.ts`) sends the question and the registry's options to TypeSafe's Jev model through Vercel AI Gateway in one request (about 4,000 input tokens, or $0.00017). It offers only the states and years the question names (two states are always compared), and asks again with the full lists if that left something out. Jev picks the action and a value for each parameter, with probabilities. The function fills unstated parameters with defaults, checks the business rules, and answers when the lowest confidence it used (Call Confidence) is at least 0.7. From 0.5 to 0.7 the page asks "Did you mean …?" first. It authenticates with the project's Vercel OIDC token, so no key is stored. A Vercel WAF rule limits each visitor, and an AI Gateway daily budget caps spending.
 - **Answering:** the browser builds the SQL from fixed templates and runs it with DuckDB-WASM over `mart_state_loan_mix` (year x state x loan type x purpose, published as Parquet). Rates are recomputed from summed counts. The page shows a title and a chart, and a button that opens the matching part of the dashboard.
+- **Two measures and comparisons:** a trend, a single value or a comparison can show two measures, with a chart for each ("compare Texas and Florida applications and denials"). A comparison of two states, loan types or purposes is drawn year by year unless the question names one year. Two states' denials are shown as the Denial Rate, because the counts mostly show which state is bigger.
 - **Without the function:** the three sample questions carry their own answer, so they work on any host, including CloudFront.
-- **Spot checks:** on the published file, 10 of 10 checked answers matched the dashboard's data exactly (`ask/spot_checks.json`).
+- **Spot checks:** on the published file, 10 of 10 checked answers matched the dashboard's data exactly. Of 45 questions put to Jev on 2026-12-10, 35 were answered outright, 34 of them as intended; 6 got a "Did you mean", 3 of them with the right guess; and 4 were rightly refused (`ask/spot_checks.json`).
 
 ## Planned: fairness audit
 
@@ -173,7 +174,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint`, `npm test` (125 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
+- Dashboard: `npm run lint`, `npm test` (138 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
 
 ## Cost and lifespan
 

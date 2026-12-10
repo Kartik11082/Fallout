@@ -174,29 +174,14 @@ export interface ClassifierCalibrationRow extends ModelStamp {
 /** model_selection: every candidate of the 2007 search. */
 export interface ModelSelectionRow {
   family: ClassifierFamily;
-  candidate: number;
-  params: string; // JSON: the searched settings
   mean_log_loss: number;
   best_in_family: boolean;
   chosen: boolean;
 }
 
-/** The classifier's files, all but the Pool Swap. */
+/** The classifier's files. */
 export interface Classifier {
   drift: ClassifierDriftRow[];
   calibration: ClassifierCalibrationRow[];
   selection: ModelSelectionRow[];
-}
-
-/** classifier_pool_swap: each year's change in Denial Rate since 2007, split in two. */
-export interface ClassifierPoolSwapRow extends ModelStamp {
-  year: number;
-  actual_rate: number;
-  expected_rate: number; // the 2007 model's average prediction for this year's applicants
-  actual_rate_2007: number;
-  change: number; // actual_rate - actual_rate_2007 = who_applied + unexplained
-  who_applied: number;
-  unexplained: number;
-  check_mean_prediction_2007: number; // the check: within 0.5 points of the actual 2007 rate
-  check_actual_rate_2007: number;
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { drift, forecasts, poolSwap, selection } from "./fixture";
+import { drift, forecasts, selection } from "./fixture";
 import type { Forecast, ForecastBacktestRow, ForecastModel, ForecastScoresRow } from "../data/types";
-import { bestClassifier, bestForecast, classifiersCompared, denialSplit, forecastsCompared, oldRules } from "./models";
+import { bestClassifier, bestForecast, classifiersCompared, forecastsCompared, oldRules } from "./models";
 
 describe("the best forecast", () => {
   const oneMiss = forecasts([[2012, 14.9, 15.3], [2013, 15.0, 14.0], [2014, 14.8, 10.06]]);
@@ -58,7 +58,7 @@ describe("the best classifier", () => {
 });
 
 describe("the forecast experiments", () => {
-  // Errors against repeating the last known number, and what the interest rate model learned each year
+  // Errors against assuming no change, and what the interest rate model learned each year
   const published = (errors: Partial<Record<ForecastModel, number>>, effects: number[] = []): Forecast => ({
     scores: [
       { target: "applications", horizon: 1, jurisdiction: "ALL", model: "arima", mase_vs_naive: 0.9 } as ForecastScoresRow, // the best one year ahead
@@ -78,44 +78,42 @@ describe("the forecast experiments", () => {
     expect(compare(published({ arima: 0.891, rates_ridge: 0.94, lightgbm: 0.996 })).conclusion).toEqual({
       answer: "No.",
       detail:
-        "Across the states, forecasting applications three years ahead, ARIMA’s misses were 11% smaller than if it had repeated the last known number, " +
-        "the interest rate model’s 6% smaller and LightGBM’s about the same size.",
+        "Across the states, forecasting applications three years ahead, ARIMA’s misses were 11% smaller than assuming no change, " +
+        "the interest rate regression’s 6% smaller and LightGBM’s about the same size.",
     });
   });
 
   it("name the model that did better, and what it learned from interest rates", () => {
     const better = { arima: 1.428, rates_ridge: 0.754, lightgbm: 1.09 };
     expect(compare(published(better, [0, 0.06])).conclusion).toEqual({
-      answer: "Yes, the interest rate model did.",
+      answer: "Yes, the interest rate regression did.",
       detail:
-        "Across the states, forecasting applications three years ahead, the interest rate model’s misses were 25% smaller than if it had repeated the last known number, " +
+        "Across the states, forecasting applications three years ahead, the interest rate regression’s misses were 25% smaller than assuming no change, " +
         "LightGBM’s 9% bigger and ARIMA’s 43% bigger. " +
         "That isn’t thanks to interest rates: it never learned to expect a fall after they rose.",
     });
     expect(compare(published(better, [-0.1, 0.06])).conclusion.detail).toMatch(/43% bigger\.$/);
   });
 
-  it("say when nothing beat repeating the last known number", () => {
-    expect(compare(published({ arima: 1.2, lightgbm: 1.1 })).conclusion.answer).toBe("No model beat repeating the last known number.");
+  it("say when nothing beat assuming no change", () => {
+    expect(compare(published({ arima: 1.2, lightgbm: 1.1 })).conclusion.answer).toBe("No model beat assuming no change.");
   });
 
-  it("score every model against repeating the last known number, best first", () => {
+  it("score every model against assuming no change, best first", () => {
     expect(compare(published({ arima: 0.8, lightgbm: 1.25 })).scores).toEqual([
       { name: "ARIMA", text: "20% smaller", size: 0.64 },
-      { name: "Repeating the last number", text: "The yardstick", size: 0.8 },
+      { name: "No change", text: "The baseline", size: 0.8 },
       { name: "LightGBM", text: "25% bigger", size: 1 },
     ]);
   });
 
-  it("give each model's chart, and the interest rate effect by year", () => {
-    const { charts, rates } = compare(published({}, [-0.14, -0.08]));
-    expect(charts.map(({ name }) => name)).toEqual(["Interest rate model"]); // the only one with forecasts here
+  it("chart every model but the best one, which has a chart of its own", () => {
+    const row = (model: ForecastModel) =>
+      ({ target: "applications", horizon: 3, jurisdiction: "US", model, year: 2014, forecast: 10, actual: 8 }) as ForecastBacktestRow;
+    const { charts } = compare({ ...published({}), backtest: [row("naive"), row("arima"), row("rates_ridge")] });
+    expect(charts.map(({ name }) => name)).toEqual(["Interest rate regression", "No change"]);
     expect(charts[0].points[0]).toEqual({ year: 2014, forecast: 10, actual: 8 });
     expect(charts[0].misses.get(2014)).toBe("25% too high");
-    expect(rates).toEqual({
-      subtitle: "For each extra point of interest rate, it expected applications to change by −14% to −8% over the next three years.",
-      points: [{ year: 2014, effect: -0.14 }, { year: 2015, effect: -0.08 }],
-    });
   });
 
   it("call the money lent by its name", () => {
@@ -125,32 +123,36 @@ describe("the forecast experiments", () => {
       1,
     );
     expect(money.conclusion.detail).toMatch(/^Across the states, forecasting money lent one year ahead, ARIMA’s misses/);
-    expect(money.rates).toBeNull();
   });
 });
 
-describe("the classifier experiments", () => {
-  it("compare the best of each kind", () => {
-    const tried = selection([
-      ["hist_gradient_boosting", 0.575],
-      ["logistic", 0.5934],
-      ["base_rate", 0.6303],
-      ["random_forest", 0.5776],
-    ]);
+describe("the other classifiers", () => {
+  const tried = selection([
+    ["hist_gradient_boosting", 0.575],
+    ["logistic", 0.5934],
+    ["base_rate", 0.6303],
+    ["random_forest", 0.5776],
+  ]);
+
+  it("are compared with giving everyone the same chance", () => {
     expect(classifiersCompared(tried).conclusion).toEqual({
       answer: "No, but random forest came close.",
       detail:
-        "On 2007’s applications, gradient boosting’s error (its log loss) was 0.575, random forest’s 0.578 and logistic regression’s 0.593. " +
-        "Giving everyone the same chance scores 0.630.",
+        "On 2007’s applications, gradient boosting’s errors were 9% smaller than giving everyone the same chance, " +
+        "random forest’s 8% smaller and logistic regression’s 6% smaller.",
     });
-    expect(classifiersCompared(selection([["random_forest", 0.5], ["logistic", 0.6]])).conclusion.answer).toBe("No.");
+    const apart = selection([["random_forest", 0.5], ["logistic", 0.6], ["base_rate", 0.7]]);
+    expect(classifiersCompared(apart).conclusion.answer).toBe("No.");
   });
 
-  it("give every version tried, in a row for its kind", () => {
-    const { tried, kinds } = classifiersCompared(selection([["random_forest", 0.5], ["logistic", 0.6]]));
-    expect(kinds).toEqual(["Logistic regression", "Random forest"]);
-    expect(tried[0]).toEqual({ kind: "Random forest", row: 1, error: 0.5, settings: "depth 4", chosen: true });
-    expect(tried[1]).toMatchObject({ kind: "Logistic regression", row: 0, chosen: false });
+  it("are scored best first, from the best version of each", () => {
+    const worse = { ...tried[1], mean_log_loss: 0.9, best_in_family: false };
+    expect(classifiersCompared([...tried, worse]).scores).toEqual([
+      { name: "Gradient boosting", text: "9% smaller", size: expect.closeTo(0.912, 3) },
+      { name: "Random forest", text: "8% smaller", size: expect.closeTo(0.916, 3) },
+      { name: "Logistic regression", text: "6% smaller", size: expect.closeTo(0.941, 3) },
+      { name: "Same chance for all", text: "The baseline", size: 1 },
+    ]);
   });
 });
 
@@ -174,48 +176,5 @@ describe("whether the 2007 rules still work", () => {
 
   it("is left out until its results are there", () => {
     expect(oldRules([])).toBeNull();
-  });
-});
-
-describe("why fewer were turned down", () => {
-  // Out of order: the latest year is the one shown
-  const results = poolSwap([[2009, -0.0446, -0.074], [2008, -0.008, 0.006]]);
-
-  it("splits the change since 2007 into who applied and the rest", () => {
-    expect(denialSplit(results)).toEqual({
-      conclusion: {
-        answer: "Different people applying explains less than half of the drop.",
-        detail:
-          "The share turned down fell 11.9 points from 2007 to 2009. " +
-          "The rest of the drop comes from something the records don’t show.",
-      },
-      parts: [
-        { name: "Different people applying", points: "4.5 points", share: expect.closeTo(0.376, 2) },
-        { name: "Not explained", points: "7.4 points", share: expect.closeTo(0.624, 2) },
-      ],
-    });
-  });
-
-  it("says about half, or more than half", () => {
-    const answer = (whoApplied: number) =>
-      denialSplit(poolSwap([[2009, -whoApplied, whoApplied - 0.1]]))?.conclusion.answer;
-    expect(answer(0.044)).toMatch(/explains less than half of/);
-    expect(answer(0.046)).toMatch(/explains about half of/);
-    expect(answer(0.054)).toMatch(/explains about half of/);
-    expect(answer(0.056)).toMatch(/explains more than half of/);
-  });
-
-  it("claims no split when the share turned down changed by less than a point", () => {
-    expect(denialSplit(poolSwap([[2008, -0.008, 0.006]]))).toEqual({
-      conclusion: {
-        answer: "There is no drop to explain.",
-        detail: "By 2008, the share turned down had barely changed since 2007.",
-      },
-      parts: [],
-    });
-  });
-
-  it("is left out when no year is published", () => {
-    expect(denialSplit([])).toBeNull();
   });
 });

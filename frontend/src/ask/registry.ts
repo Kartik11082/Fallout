@@ -86,6 +86,16 @@ export const findOption = (list: string, id: string): Option | undefined =>
   registry.values[list]?.find((option) => option.id === id);
 
 /**
+ * The parameters that mean nothing in a question: a filter on the very thing being compared
+ * (two states are named, so neither is a filter), and a second measure that is the first.
+ */
+export const pointlessIn = (params: Record<string, string>): string[] => {
+  const kind = params.item_a && splitItem(params.item_a).kind; // what is compared
+  const filters = kind === "year" ? ["start_year", "end_year"] : kind ? [kind] : [];
+  return params.metric_2 === params.metric ? [...filters, "metric_2"] : filters;
+};
+
+/**
  * Fill in the optional parameters a question did not state (spec 8.2 "Defaults").
  * An unstated start or end year never crosses a stated one: "since 2012" runs
  * 2012-2017, and "in 2012" for a ranking (default start 2017) becomes 2012-2012.
@@ -107,6 +117,18 @@ export const completeState = (functionId: string, stated: Record<string, string>
       params.end_year = params.start_year;
     }
   }
+  // A trend of one year is a single dot: "since 2012" is often read as 2012 alone
+  if (functionId === "show_trend" && params.start_year === params.end_year) {
+    if (params.start_year === defaults.end_year) params.start_year = defaults.start_year;
+    params.end_year = defaults.end_year;
+  }
+  // Two states' counts of denials mostly show which state is bigger, so show the share turned down
+  if (params.item_a?.startsWith("state:")) {
+    for (const name of ["metric", "metric_2"]) {
+      if (params[name] === "denials") params[name] = "denial_rate";
+    }
+  }
+  for (const name of pointlessIn(params)) delete params[name];
   return { function: functionId, params };
 };
 
@@ -158,7 +180,7 @@ export const registryProblems = (): string[] => {
     }
     for (const name of fn.optional) {
       if (registry.parameters[name]?.stated === undefined) problems.push(`${fn.id}: optional ${name} has no "stated" question`);
-      if ({ ...registry.defaults, ...fn.defaults }[name] === undefined && !["state", "loan_type", "loan_purpose"].includes(name)) {
+      if ({ ...registry.defaults, ...fn.defaults }[name] === undefined && !["metric_2", "state", "loan_type", "loan_purpose"].includes(name)) {
         problems.push(`${fn.id}: optional ${name} has no default`);
       }
     }

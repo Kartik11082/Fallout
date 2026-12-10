@@ -4,7 +4,6 @@ import type {
   ApplicantProfileRow,
   ClassifierDriftRow,
   ClassifierFamily,
-  ClassifierPoolSwapRow,
   Dashboard,
   Forecast,
   ForecastBacktestRow,
@@ -112,14 +111,7 @@ export const drift = (rows: [year: number, frozen: number, retrained: number][])
 export const selection = (rows: [family: ClassifierFamily, logLoss: number][]): ModelSelectionRow[] =>
   rows.map(
     ([family, mean_log_loss], i) =>
-      ({ family, candidate: 0, params: '{"depth": 4}', mean_log_loss, best_in_family: true, chosen: i === 0 }) as ModelSelectionRow,
-  );
-
-/** The Denial Rate's change since 2007 (fractions), split in two. */
-export const poolSwap = (rows: [year: number, whoApplied: number, unexplained: number][]): ClassifierPoolSwapRow[] =>
-  rows.map(
-    ([year, who_applied, unexplained]) =>
-      ({ year, who_applied, unexplained, change: who_applied + unexplained }) as ClassifierPoolSwapRow,
+      ({ family, mean_log_loss, best_in_family: true, chosen: i === 0 }) as ModelSelectionRow,
   );
 
 export const testData = (): Dashboard =>
