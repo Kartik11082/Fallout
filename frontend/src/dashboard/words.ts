@@ -18,6 +18,12 @@ const points = (value: number): string => {
   return `${rounded} ${rounded === 1 ? "point" : "points"}`;
 };
 
+/** What a section's charts add up to: the short answer to its question, and the numbers behind it. */
+export interface Conclusion {
+  answer: string;
+  detail: string;
+}
+
 const size = (value: number, unit: Unit): string => (unit === "points" ? points(value) : fmtPercent(Math.abs(value)));
 
 /** -0.44 is "fell 44%"; 0.02 is "rose 2%" (or "2 points"); 0.004 is "barely changed". */

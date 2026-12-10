@@ -4,7 +4,7 @@ import { isStateOrDC } from "../data/select";
 import type { Dashboard } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
 import { firstYear, type DashboardFilters, type Measure } from "./filters";
-import { barely, change, describeChange, inPlace, signedChange, type Unit } from "./words";
+import { barely, change, describeChange, inPlace, signedChange, type Conclusion, type Unit } from "./words";
 
 interface MeasureDef {
   name: string; // on a button and in a tooltip
@@ -53,6 +53,7 @@ const STEPS: Record<Unit, { below: number; label: string }[]> = {
 const RANKING_LENGTH = 12;
 
 export interface MapPanel {
+  question: string; // the section's: it depends on the measure
   title: string;
   subtitle: string;
   legend: { color: string; label: string }[];
@@ -72,7 +73,10 @@ export interface Ranking {
   rows: RankingRow[];
 }
 
-/** The map and both ends of the ranking. */
+const howWidely = (share: number): string =>
+  share >= 0.8 ? "Almost everywhere" : share > 0.5 ? "In most states" : "In some states";
+
+/** The map, both ends of the ranking, and what they add up to. */
 export const buildStateChanges = (data: Dashboard, filters: DashboardFilters) => {
   const [from, to] = [firstYear(data.meta.years_loaded), filters.year];
   const { name: measureName, subject, value, unit } = MEASURES[filters.measure];
@@ -92,25 +96,33 @@ export const buildStateChanges = (data: Dashboard, filters: DashboardFilters) =>
   const anyFell = lowest.amount < 0 && !barely(lowest.amount);
   const anyRose = highest.amount > 0 && !barely(highest.amount);
 
-  const nationalTitle = () => {
+  const nationalConclusion = (): Conclusion => {
     const fell = states.filter(({ amount }) => amount < 0 && !barely(amount)).length;
-    if (fell === states.length) return `${subject} fell in every state.`;
-    if (fell === 0) return `${subject} fell in no state.`;
-    return `${subject} fell in ${fell} of ${states.length} states, counting D.C.`;
+    const [where, count] =
+      fell === states.length ? ["Everywhere", "every state"]
+      : fell === 0 ? ["Nowhere", "no state"]
+      : [howWidely(fell / states.length), `${fell} of ${states.length} states, counting D.C`];
+    return {
+      answer: `${where}.`,
+      detail:
+        `${subject} fell in ${count}. ` +
+        `The ${anyFell ? "biggest fall" : "smallest rise"} was${inPlace(lowest.name)} (${write(lowest.amount)}), ` +
+        `and the ${anyRose ? "biggest rise" : "smallest fall"}${inPlace(highest.name)} (${write(highest.amount)}).`,
+    };
   };
-  const nationalDetail =
-    `${anyFell ? "Biggest fall" : "Smallest rise"}: ${lowest.name}, ${write(lowest.amount)}. ` +
-    `${anyRose ? "Biggest rise" : "Smallest fall"}: ${highest.name}, ${write(highest.amount)}. Click a state to see its story.`;
 
   const rank = states.findIndex(({ key }) => key === filters.state);
   const chosen = states[rank]; // undefined for the whole country
+  const conclusion = chosen
+    ? {
+        answer: `${subject}${inPlace(chosen.name)} ${describeChange(chosen.amount, unit)}.`,
+        detail: `That ranks ${rank + 1} of ${states.length}, where 1 is the biggest fall. The whole country: ${write(changeIn(data.yearly))}.`,
+      }
+    : nationalConclusion();
   const map: MapPanel = {
-    title: chosen ? `${subject}${inPlace(chosen.name)} ${describeChange(chosen.amount, unit)}.` : nationalTitle(),
-    subtitle:
-      `From ${from} to ${to}. ` +
-      (chosen
-        ? `That ranks ${rank + 1} of ${states.length}, where 1 is the biggest fall. The whole country: ${write(changeIn(data.yearly))}.`
-        : nationalDetail),
+    question: `Where did ${subject.toLowerCase()} fall?`,
+    title: `Change in ${subject.toLowerCase()}`,
+    subtitle: `From ${from} to ${to}. Click a state to see its story.`,
     legend: STEPS[unit].map(({ label }, i) => ({ color: COLORS[i], label })),
     states: new Map(
       states.map(({ key, name, amount }) => [
@@ -134,5 +146,5 @@ export const buildStateChanges = (data: Dashboard, filters: DashboardFilters) =>
   const bottom: Ranking = { title: anyFell ? "Biggest falls" : "Smallest rises", rows: rows.slice(0, RANKING_LENGTH) };
   const top: Ranking = { title: anyRose ? "Biggest rises" : "Smallest falls", rows: rows.slice(-RANKING_LENGTH).reverse() };
 
-  return { map, ranking: { bottom, top } };
+  return { conclusion, map, ranking: { bottom, top } };
 };

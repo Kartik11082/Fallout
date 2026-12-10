@@ -64,16 +64,16 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
       />
       <main id="top" tabIndex={-1} className="mx-auto flex max-w-[1392px] flex-col gap-4 px-4 py-4">
         <Headlines headlines={view.headlines} />
-        <Section id="map" question="Where did lending fall?">
+        <Section id="map" question={view.map.question} conclusion={view.conclusions.map}>
           <MapSection view={view} filters={filters} changeFilters={changeFilters} />
         </Section>
-        <Section id="denials" question="Did people stop applying, or did lenders say no?">
+        <Section id="denials" question="Did people stop applying, or did lenders say no?" conclusion={view.conclusions.denials}>
           <DenialSection view={view} years={years} place={place} />
         </Section>
-        <Section id="help" question="Who was turned down, and who got help?">
+        <Section id="help" question="Who was turned down, and who got help?" conclusion={view.conclusions.help}>
           <HelpSection view={view} years={years} />
         </Section>
-        <Section id="money" question="What was the money for?">
+        <Section id="money" question="What was the money for?" conclusion={view.conclusions.money}>
           <MoneySection view={view} years={years} />
         </Section>
       </main>

@@ -53,39 +53,17 @@ describe("the headline numbers", () => {
 });
 
 describe("the map", () => {
-  it("counts the states that fell, and names the biggest fall and rise", () => {
-    // 2007 to 2009: Florida -35%, Ohio -3%, D.C. +0.2% (barely changed), North Dakota +55%
+  it("is titled by the chosen measure", () => {
     expect(view().map).toMatchObject({
-      title: "Lending fell in 2 of 4 states, counting D.C.",
-      subtitle: "From 2007 to 2009. Biggest fall: Florida, −35%. Biggest rise: North Dakota, +55%. Click a state to see its story.",
+      question: "Where did lending fall?",
+      title: "Change in lending",
+      subtitle: "From 2007 to 2009. Click a state to see its story.",
     });
-  });
-
-  it("says when every state fell, or none did", () => {
-    expect(view({ measure: "applications", year: 2008 }).map).toMatchObject({
-      title: "Applications fell in every state.",
-      subtitle: "From 2007 to 2008. Biggest fall: Florida, −64%. Smallest fall: North Dakota, −10%. Click a state to see its story.",
+    expect(view({ measure: "denialRate", year: 2008 }).map).toMatchObject({
+      question: "Where did the share turned down fall?",
+      title: "Change in the share turned down",
+      subtitle: "From 2007 to 2008. Click a state to see its story.",
     });
-    expect(view({}, null, since2008).map).toMatchObject({
-      title: "Lending fell in no state.",
-      subtitle: "From 2008 to 2009. Smallest rise: Ohio, +8%. Biggest rise: Florida, +141%. Click a state to see its story.",
-    });
-  });
-
-  it("measures the share turned down in points", () => {
-    expect(view({ measure: "denialRate" }).map).toMatchObject({
-      title: "The share turned down fell in 2 of 4 states, counting D.C.",
-      subtitle: "From 2007 to 2009. Biggest fall: Florida, −11 points. Biggest rise: Ohio, +2 points. Click a state to see its story.",
-    });
-  });
-
-  it("ranks the chosen state and compares it with the whole country", () => {
-    expect(view({ state: ohio }).map).toMatchObject({
-      title: "Lending in Ohio fell 3%.",
-      subtitle: "From 2007 to 2009. That ranks 2 of 4, where 1 is the biggest fall. The whole country: −21%.",
-    });
-    expect(view({ state: florida, measure: "denialRate" }).map.title).toBe("The share turned down in Florida fell 11 points.");
-    expect(view({ state: dc }).map.title).toBe("Lending in the District of Columbia barely changed.");
   });
 
   it("colors falls blue and rises gold, darker for bigger changes, with a legend", () => {
@@ -142,9 +120,9 @@ describe("the ranking", () => {
 });
 
 describe("applications", () => {
-  it("says how far they fell, with the highest and lowest years", () => {
+  it("names the highest and lowest years", () => {
     expect(view().applications).toEqual({
-      title: "Applications fell 44%.",
+      title: "Applications",
       subtitle: "Highest in 2007 at 21.4M, lowest in 2008 at 10.1M.",
       points: [
         { year: 2007, value: 21_400_000 },
@@ -155,21 +133,20 @@ describe("applications", () => {
   });
 
   it("looks for the highest and lowest only from the first year to the chosen one", () => {
-    expect(view({}, null, since2008).applications).toMatchObject({
-      title: "Applications rose 19%.",
-      subtitle: "Highest in 2009 at 12.1M, lowest in 2008 at 10.1M.",
-    });
+    expect(view({}, null, since2008).applications.subtitle).toBe(
+      "Highest in 2009 at 12.1M, lowest in 2008 at 10.1M.",
+    );
   });
 
   it("names the chosen state", () => {
-    expect(view({ state: northDakota }).applications.title).toBe("Applications in North Dakota barely changed.");
+    expect(view({ state: northDakota }).applications.title).toBe("Applications in North Dakota");
   });
 });
 
 describe("the share turned down", () => {
-  it("falls", () => {
+  it("is counted out of every 100 decided applications", () => {
     expect(view().turnedDown).toEqual({
-      title: "Lenders turned down a smaller share of applications.",
+      title: "Share turned down",
       subtitle: "32 of every 100 decided applications in 2007, 21 in 2009.",
       points: [
         { year: 2007, value: 0.324 },
@@ -179,20 +156,19 @@ describe("the share turned down", () => {
     });
   });
 
-  it("rises or stays about the same, next to the whole country", () => {
+  it("is next to the whole country when a state is chosen", () => {
     const inOhio = view({ state: ohio }).turnedDown;
-    expect(inOhio.title).toBe("Lenders in Ohio turned down a bigger share of applications.");
+    expect(inOhio.title).toBe("Share turned down in Ohio");
     expect(inOhio.subtitle).toBe("20 of every 100 decided applications in 2007, 22 in 2009. Dotted line: whole country.");
     expect(inOhio.points[2]).toEqual({ year: 2009, value: 0.22, country: 0.206 });
-    expect(view({ state: northDakota }).turnedDown.title).toBe("Lenders in North Dakota turned down about the same share of applications.");
   });
 });
 
 describe("the share turned down by income", () => {
-  it("compares the lowest income group with the highest, in both years", () => {
+  it("says who counts as a low and a high earner", () => {
     const { income } = view();
-    expect(income.title).toBe("Low earners were turned down 2.4 times as often as high earners.");
-    expect(income.subtitle).toBe("Under $50,000 a year against over $150,000, in 2009. In 2007 it was 1.7 times.");
+    expect(income.title).toBe("Share turned down, by yearly income");
+    expect(income.subtitle).toBe("Low earners: under $50,000 a year. High earners: over $150,000.");
   });
 
   it("adds up the loan sizes, lowest income first, without those not reported", () => {
@@ -203,39 +179,37 @@ describe("the share turned down by income", () => {
   });
 
   it("says it is for the whole country when a state is chosen", () => {
-    expect(view({ state: florida }).income.subtitle).toMatch(/ Whole country only\.$/);
+    expect(view({ state: florida }).income.title).toBe("Share turned down nationwide, by yearly income");
   });
 });
 
 describe("the share the government backed", () => {
   it("covers home purchase loans, with the peak in between", () => {
     const { backed } = view();
-    expect(backed.title).toBe("The government backed 31% of home purchase loans in 2009.");
+    expect(backed.title).toBe("Home purchase loans the government backed");
     expect(backed.subtitle).toBe(
-      "It was 9% in 2007, and peaked at 47% in 2008. Backed loans protect the lender if the buyer stops paying.",
+      "9% in 2007, with a peak of 47% in 2008. Backed loans protect the lender if the buyer stops paying.",
     );
     expect(backed.points.map(({ value }) => value)).toEqual([0.09, 0.47, 0.31]);
   });
 
   it("leaves out the peak when it is the first or the chosen year", () => {
-    expect(view({ year: 2008 }).backed.subtitle).toMatch(/^It was 9% in 2007\. Backed/);
-    expect(view({}, null, since2008).backed.subtitle).toMatch(/^It was 47% in 2008\. Backed/);
+    expect(view({ year: 2008 }).backed.subtitle).toMatch(/^9% in 2007\. Backed/);
+    expect(view({}, null, since2008).backed.subtitle).toMatch(/^47% in 2008\. Backed/);
   });
 
   it("says it is for the whole country when a state is chosen", () => {
-    const { backed } = view({ state: florida });
-    expect(backed.title).toBe("The government backed 31% of home purchase loans in 2009.");
-    expect(backed.subtitle).toMatch(/ Whole country only\.$/);
+    expect(view({ state: florida }).backed.title).toBe("Home purchase loans the government backed nationwide");
   });
 });
 
 describe("the money lent by purpose", () => {
   const explained = "Refinancing means swapping an old loan for a new one, usually when interest rates drop.";
 
-  it("says how lending to home buyers and refinancing changed, and names the lowest year", () => {
+  it("names the lowest year", () => {
     const { money } = view();
-    expect(money.title).toBe("Lending to home buyers rose 2%. Refinancing fell 44%.");
-    expect(money.subtitle).toBe(`Money lent per year. The lowest year was 2009, at $1.63T. ${explained}`);
+    expect(money.title).toBe("Money lent, by purpose");
+    expect(money.subtitle).toBe(`The lowest year was 2009, at $1.63T. ${explained}`);
     expect(money.points[0]).toEqual({
       year: 2007,
       purchase: 1_000_000_000,
@@ -246,14 +220,11 @@ describe("the money lent by purpose", () => {
 
   it("follows the chosen year", () => {
     const { money } = view({ year: 2008 });
-    expect(money.title).toBe("Lending to home buyers fell 20%. Refinancing fell 22%.");
-    expect(money.subtitle).toBe(`Money lent per year. The lowest year was 2008, at $1.68T. ${explained}`);
+    expect(money.subtitle).toBe(`The lowest year was 2008, at $1.68T. ${explained}`);
   });
 
   it("says it is for the whole country when a state is chosen", () => {
-    const { money } = view({ state: florida });
-    expect(money.title).toBe("Lending to home buyers rose 2%. Refinancing fell 44%.");
-    expect(money.subtitle).toMatch(/ Whole country only\.$/);
+    expect(view({ state: florida }).money.title).toBe("Money lent nationwide, by purpose");
   });
 });
 
@@ -261,21 +232,156 @@ describe("the loan panels, once the states' loans are loaded", () => {
   const inFlorida = view({ state: florida }, stateLoans());
 
   it("show the chosen state, adding up its rows", () => {
-    expect(inFlorida.backed.title).toBe("The government backed 34% of home purchase loans in Florida in 2009.");
+    expect(inFlorida.backed.title).toBe("Home purchase loans the government backed in Florida");
     expect(inFlorida.backed.subtitle).toBe(
-      "It was 7% in 2007, and peaked at 50% in 2008. Backed loans protect the lender if the buyer stops paying.",
+      "7% in 2007, with a peak of 50% in 2008. Backed loans protect the lender if the buyer stops paying.",
     );
-    expect(inFlorida.money.title).toBe("Lending to home buyers in Florida fell 6%. Refinancing fell 63%.");
+    expect(inFlorida.money.title).toBe("Money lent in Florida, by purpose");
     expect(inFlorida.money.subtitle).toMatch(/The lowest year was 2009, at \$131B\..*drop\.$/);
   });
 
   it("leave the income panel on the whole country", () => {
-    expect(inFlorida.income.subtitle).toMatch(/ Whole country only\.$/);
+    expect(inFlorida.income.title).toBe("Share turned down nationwide, by yearly income");
   });
 
   it("stay on the whole country when no state is chosen", () => {
     const { backed, money } = view({}, stateLoans());
     expect(backed).toEqual(view().backed);
     expect(money).toEqual(view().money);
+  });
+});
+
+describe("the conclusion about where lending fell", () => {
+  const map = (...args: Parameters<typeof view>) => view(...args).conclusions.map;
+
+  it("counts the states that fell, and names the biggest fall and rise", () => {
+    // 2007 to 2009: Florida -35%, Ohio -3%, D.C. +0.2% (barely changed), North Dakota +55%
+    expect(map()).toEqual({
+      answer: "In some states.",
+      detail:
+        "Lending fell in 2 of 4 states, counting D.C. The biggest fall was in Florida (−35%), and the biggest rise in North Dakota (+55%).",
+    });
+  });
+
+  it("says in most states, or almost everywhere", () => {
+    // 2007 to 2008: 3 of 4, or 5 of 6 with two more states like Ohio
+    const sixStates = {
+      ...data,
+      stateYear: [...data.stateYear, ...["40", "41"].flatMap((key) =>
+        data.stateYear.filter((row) => row.state_key === ohio).map((row) => ({ ...row, state_key: key })),
+      )],
+    };
+    expect(map({ year: 2008 }).answer).toBe("In most states.");
+    expect(map({ year: 2008 }, null, sixStates).answer).toBe("Almost everywhere.");
+  });
+
+  it("says when every state fell, or none did", () => {
+    expect(map({ measure: "applications", year: 2008 })).toEqual({
+      answer: "Everywhere.",
+      detail: "Applications fell in every state. The biggest fall was in Florida (−64%), and the smallest fall in North Dakota (−10%).",
+    });
+    expect(map({}, null, since2008)).toEqual({
+      answer: "Nowhere.",
+      detail: "Lending fell in no state. The smallest rise was in Ohio (+8%), and the biggest rise in Florida (+141%).",
+    });
+  });
+
+  it("measures the share turned down in points", () => {
+    expect(map({ measure: "denialRate" }).detail).toBe(
+      "The share turned down fell in 2 of 4 states, counting D.C. The biggest fall was in Florida (−11 points), and the biggest rise in Ohio (+2 points).",
+    );
+  });
+
+  it("ranks the chosen state and compares it with the whole country", () => {
+    expect(map({ state: ohio })).toEqual({
+      answer: "Lending in Ohio fell 3%.",
+      detail: "That ranks 2 of 4, where 1 is the biggest fall. The whole country: −21%.",
+    });
+    expect(map({ state: florida, measure: "denialRate" }).answer).toBe("The share turned down in Florida fell 11 points.");
+    expect(map({ state: dc }).answer).toBe("Lending in the District of Columbia barely changed.");
+  });
+});
+
+describe("the conclusion about applying and being turned down", () => {
+  const denials = (...args: Parameters<typeof view>) => view(...args).conclusions.denials;
+
+  it("is fewer applications when only they fell", () => {
+    expect(denials()).toEqual({
+      answer: "Fewer people applied.",
+      detail: "Applications fell 44%, and lenders turned down a smaller share of them.",
+    });
+  });
+
+  it("is both when applications fell and the share turned down rose", () => {
+    expect(denials({ state: florida, year: 2008 })).toEqual({
+      answer: "Both.",
+      detail: "Applications in Florida fell 64%, and lenders turned down a bigger share of them.",
+    });
+  });
+
+  it("is the lenders when only the share turned down rose", () => {
+    const [first, second, third] = data.yearly;
+    const worse = { ...data, yearly: [first, second, { ...third, applications: 23_540_000, denials: 400 }] };
+    expect(denials({}, null, worse)).toEqual({
+      answer: "Lenders said no more often.",
+      detail: "Applications rose 10%, and lenders turned down a bigger share of them.",
+    });
+  });
+
+  it("is neither when applications held up and the share turned down did not rise", () => {
+    expect(denials({ state: northDakota })).toEqual({
+      answer: "Neither.",
+      detail: "Applications in North Dakota barely changed, and lenders turned down about the same share of them.",
+    });
+  });
+});
+
+describe("the conclusion about who was turned down and who got help", () => {
+  const help = (...args: Parameters<typeof view>) => view(...args).conclusions.help;
+
+  it("compares low earners with high earners, and gives the share the government backed", () => {
+    expect(help()).toEqual({
+      answer: "Low earners were turned down 2.4 times as often as high earners, up from 1.7 times in 2007.",
+      detail: "The government backed 31% of home purchase loans, up from 9% in 2007.",
+    });
+    expect(help({}, null, since2008).detail).toBe("The government backed 31% of home purchase loans, down from 47% in 2008.");
+  });
+
+  it("says which parts are about the chosen state", () => {
+    expect(help({ state: florida })).toEqual({
+      answer: "Low earners nationwide were turned down 2.4 times as often as high earners, up from 1.7 times in 2007.",
+      detail: "The government backed 31% of home purchase loans nationwide, up from 9% in 2007.",
+    });
+    expect(help({ state: florida }, stateLoans()).detail).toBe(
+      "The government backed 34% of home purchase loans in Florida, up from 7% in 2007.",
+    );
+  });
+});
+
+describe("the conclusion about what the money was for", () => {
+  const money = (...args: Parameters<typeof view>) => view(...args).conclusions.money;
+
+  it("names the biggest purpose in the chosen year", () => {
+    expect(money()).toEqual({
+      answer: "Buying homes, more than anything else.",
+      detail: "It took 63% of the money lent in 2009. Since 2007, lending to home buyers rose 2%, and refinancing fell 44%.",
+    });
+    const refinancingBoom = {
+      ...data,
+      loanMix: data.loanMix.map((row) =>
+        row.loan_purpose_code === 3 ? { ...row, originated_amount_real_000s: 3_210_000_000 } : row,
+      ),
+    };
+    expect(money({}, null, refinancingBoom)).toEqual({
+      answer: "Refinancing, more than anything else.",
+      detail: "It took 75% of the money lent in 2009. Since 2007, lending to home buyers rose 2%, and refinancing barely changed.",
+    });
+  });
+
+  it("says where", () => {
+    expect(money({ state: florida }).detail).toMatch(/^It took 63% of the money lent nationwide in 2009\. Since/);
+    expect(money({ state: florida }, stateLoans()).detail).toBe(
+      "It took 72% of the money lent in Florida in 2009. Since 2007, lending to home buyers fell 6%, and refinancing fell 63%.",
+    );
   });
 });
