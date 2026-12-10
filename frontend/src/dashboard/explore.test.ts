@@ -3,7 +3,6 @@ import { completeState, registry } from "../ask/registry";
 import { explore } from "./explore";
 
 const years = [2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017];
-const everyYear = [2007, 2017];
 
 /** Where an answer leads, once its unstated parameters are filled in (as the search does). */
 const from = (fn: string, params: Record<string, string>) => explore(completeState(fn, params), years);
@@ -16,31 +15,33 @@ describe("exploring an answer in the dashboard", () => {
   it("takes each sample question to its part of the dashboard", () => {
     expect(sample("What happened in Florida?")).toEqual({
       section: "top",
-      filters: { years: everyYear, state: "12", measure: "applications" },
+      filters: { year: 2017, state: "12", measure: "applications" },
     });
     expect(sample("When did refinancing boom?")).toEqual({
       section: "money",
-      filters: { years: everyYear, state: null, measure: "applications" },
+      filters: { year: 2017, state: null, measure: "applications" },
     });
     expect(sample("Which states turn down the most people?")).toEqual({
       section: "map",
-      filters: { years: everyYear, state: null, measure: "denialRate" },
+      filters: { year: 2017, state: null, measure: "denialRate" },
     });
   });
 
-  it("sets the state, the years and the map measure a question asks about", () => {
+  it("sets the state, the last year and the map measure a question asks about", () => {
     const answer = from("show_trend", { metric: "denial_rate", state: "TX", start_year: "2010", end_year: "2014" });
-    expect(answer).toEqual({ section: "top", filters: { years: [2010, 2014], state: "48", measure: "denialRate" } });
+    expect(answer).toEqual({ section: "top", filters: { year: 2014, state: "48", measure: "denialRate" } });
   });
 
-  it("compares a single year with the first one", () => {
-    expect(from("single_value", { metric: "applications", year: "2012" })?.filters.years).toEqual([2007, 2012]);
-    expect(from("show_map", { metric: "dollars_real", year: "2007" })?.filters.years).toEqual([2007, 2008]);
+  it("shows a single year, or the next one for the year everything is compared with", () => {
+    expect(from("single_value", { metric: "applications", year: "2012" })?.filters.year).toBe(2012);
+    expect(from("show_map", { metric: "dollars_real", year: "2007" })?.filters.year).toBe(2008);
   });
 
-  it("compares two years in either order", () => {
-    const answer = from("compare", { metric: "applications", item_a: "year:2014", item_b: "year:2009" });
-    expect(answer).toMatchObject({ section: "top", filters: { years: [2009, 2014] } });
+  it("compares a year with the first one, in either order, but no other two", () => {
+    const compare = (item_a: string, item_b: string) => from("compare", { metric: "applications", item_a, item_b });
+    expect(compare("year:2014", "year:2007")).toMatchObject({ section: "top", filters: { year: 2014 } });
+    expect(compare("year:2007", "year:2014")).toMatchObject({ section: "top", filters: { year: 2014 } });
+    expect(compare("year:2009", "year:2014")).toBeNull();
   });
 
   it("finds the section that shows the measure for the whole country", () => {

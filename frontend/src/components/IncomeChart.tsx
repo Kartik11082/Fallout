@@ -1,4 +1,4 @@
-// One row per income group: a grey dot for the "from" year, a blue one for the "to" year.
+// One row per income group: a grey dot for the first year, a blue one for the chosen year.
 import type { IncomePanel } from "../dashboard/view";
 import { fmtPercent } from "../data/format";
 

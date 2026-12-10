@@ -1,4 +1,4 @@
-// The bar that stays at the top of the screen: the years, Play, the state and Reset.
+// The bar that stays at the top of the screen: the year, Play, the state and Reset.
 import * as Slider from "@radix-ui/react-slider";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import type { DashboardFilters } from "../dashboard/filters";
@@ -14,21 +14,20 @@ interface Props {
   lastYear: number;
   states: { key: string; name: string }[];
   playing: boolean;
-  onYears: (years: [number, number]) => void;
+  onYear: (year: number) => void;
   onState: (state: string | null) => void;
   onPlay: () => void;
   onReset: () => void;
 }
 
-export function ControlBar({ filters, firstYear, lastYear, states, playing, onYears, onState, onPlay, onReset }: Props) {
-  const [from, to] = filters.years;
+export function ControlBar({ filters, firstYear, lastYear, states, playing, onYear, onState, onPlay, onReset }: Props) {
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
 
   return (
     <div className="sticky top-0 z-40 border-y border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 sm:gap-x-3 px-4 py-2 lg:gap-x-6">
         <p className="whitespace-nowrap font-bold tabular-nums sm:text-lg lg:text-xl">
-          {from} to {to}
+          {firstYear} to {filters.year}
         </p>
         <button type="button" onClick={onPlay} className={`${buttonClass} flex items-center justify-center gap-2 sm:min-w-[96px]`}>
           {playing ? <Pause aria-hidden="true" size={16} /> : <Play aria-hidden="true" size={16} />}
@@ -37,21 +36,19 @@ export function ControlBar({ filters, firstYear, lastYear, states, playing, onYe
 
         {/* On narrow screens the slider takes a row of its own, last */}
         <div className="order-last basis-full lg:order-none lg:flex-1 lg:basis-0">
-          {/* minStepsBetweenThumbs keeps the two handles at least a year apart */}
+          {/* The line starts at the first year, but the handle stops a year after it: there is nothing to compare before that */}
           <Slider.Root
             className="relative flex h-[30px] w-full touch-none select-none items-center"
             min={firstYear}
             max={lastYear}
             step={1}
-            minStepsBetweenThumbs={1}
-            value={[from, to]}
-            onValueChange={([a, b]) => onYears([a, b])}
+            value={[filters.year]}
+            onValueChange={([year]) => onYear(Math.max(year, firstYear + 1))}
           >
             <Slider.Track className="relative h-1 flex-1 rounded-full bg-[var(--color-border)]">
               <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
             </Slider.Track>
-            <Slider.Thumb aria-label="From year" className={thumbClass} />
-            <Slider.Thumb aria-label="To year" className={thumbClass} />
+            <Slider.Thumb aria-label={`Compare ${firstYear} with`} className={thumbClass} />
           </Slider.Root>
           {/* Inset by half a handle, so each label sits under the handle's resting place */}
           <div aria-hidden="true" className="relative mx-[11px] h-[18px] text-[13px] text-[var(--color-muted)]">
@@ -59,7 +56,7 @@ export function ControlBar({ filters, firstYear, lastYear, states, playing, onYe
               <span
                 key={year}
                 style={{ left: `${(i / (years.length - 1)) * 100}%` }}
-                className={`absolute -translate-x-1/2 ${year === from || year === to ? "font-bold text-[var(--color-ink)]" : ""} ${
+                className={`absolute -translate-x-1/2 ${year === firstYear || year === filters.year ? "font-bold text-[var(--color-ink)]" : ""} ${
                   i % 2 === 1 ? "max-sm:hidden" : ""
                 }`}
               >

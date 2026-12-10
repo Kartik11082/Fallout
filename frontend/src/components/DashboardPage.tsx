@@ -1,6 +1,6 @@
 // The dashboard under the search bar: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
-import { defaultFilters, type DashboardFilters } from "../dashboard/filters";
+import { defaultFilters, firstYear, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
 import { isStateOrDC } from "../data/select";
 import type { Dashboard } from "../data/types";
@@ -26,24 +26,21 @@ interface Props {
 
 export function DashboardPage({ data, filters, changeFilters, playing, setPlaying }: Props) {
   const start = defaultFilters(data.meta.years_loaded);
-  const [firstYear, lastYear] = start.years;
-  const [from, to] = filters.years;
-  usePlay(playing, setPlaying, filters.years, lastYear, changeFilters);
+  const [first, last] = [firstYear(data.meta.years_loaded), start.year];
+  const years: [number, number] = [first, filters.year]; // what every chart shows in color
+  usePlay(playing, setPlaying, filters.year, last, changeFilters);
 
   const stateLoans = useStateLoans(data.meta, filters.state !== null);
   const { nearby, results } = useModelResults(data.meta);
 
   const onPlay = () => {
     // At the end there is nothing left to step through, so start over
-    if (!playing && to === lastYear) {
-      const restart = from === lastYear - 1 ? firstYear : from;
-      changeFilters({ years: [restart, restart + 1] });
-    }
+    if (!playing && filters.year === last) changeFilters({ year: first + 1 });
     setPlaying(!playing);
   };
 
   const states = data.stateYear
-    .filter((row) => row.year === lastYear && isStateOrDC(row.state_key))
+    .filter((row) => row.year === last && isStateOrDC(row.state_key))
     .map((row) => ({ key: row.state_key, name: row.state_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const place = states.find(({ key }) => key === filters.state)?.name ?? null;
@@ -53,13 +50,13 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
     <>
       <ControlBar
         filters={filters}
-        firstYear={firstYear}
-        lastYear={lastYear}
+        firstYear={first}
+        lastYear={last}
         states={states}
         playing={playing}
-        onYears={(years) => {
+        onYear={(year) => {
           setPlaying(false);
-          changeFilters({ years });
+          changeFilters({ year });
         }}
         onState={(state) => changeFilters({ state })}
         onPlay={onPlay}
@@ -74,17 +71,17 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
           <MapSection view={view} filters={filters} changeFilters={changeFilters} />
         </Section>
         <Section id="denials" question="Did people stop applying, or did lenders say no?">
-          <DenialSection view={view} years={filters.years} place={place} />
+          <DenialSection view={view} years={years} place={place} />
         </Section>
         <Section id="help" question="Who was turned down, and who got help?">
-          <HelpSection view={view} years={filters.years} />
+          <HelpSection view={view} years={years} />
         </Section>
         <Section id="money" question="What was the money for?">
-          <MoneySection view={view} years={filters.years} />
+          <MoneySection view={view} years={years} />
         </Section>
         {view.forecast || view.denialSplit ? (
           <Section id="models" question="Could anyone have seen it coming?">
-            <ModelSection view={view} years={filters.years} />
+            <ModelSection view={view} years={years} />
           </Section>
         ) : null}
         <div ref={nearby} />

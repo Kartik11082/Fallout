@@ -4,7 +4,7 @@
 import { fmtCount, fmtMoney000s, fmtPercent } from "../data/format";
 import type { ApplicantProfileRow, ClassifierPoolSwapRow, Dashboard, Forecast, StateLoanRow } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
-import type { DashboardFilters } from "./filters";
+import { firstYear, type DashboardFilters } from "./filters";
 import { denialSplitPanel, forecastPanel, type DenialSplit, type ForecastPanel } from "./models";
 import { buildStateChanges, type MapPanel, type Ranking } from "./stateChanges";
 import { barely, capitalize, change, describeChange, inPlace, type Unit } from "./words";
@@ -15,7 +15,7 @@ export interface Headline {
   change: string;
 }
 
-/** A panel with a chart by year. `points` covers every loaded year, not only the chosen ones. */
+/** A panel with a chart by year. `points` covers every loaded year, not only those up to the chosen one. */
 export interface YearPanel<Point> {
   title: string;
   subtitle: string;
@@ -42,7 +42,7 @@ export interface LaterData {
   poolSwap: ClassifierPoolSwapRow[] | null;
 }
 
-/** Each income group's share turned down in the "from" year and the "to" year. */
+/** Each income group's share turned down in the first year and the chosen one. */
 export interface IncomePanel {
   title: string;
   subtitle: string;
@@ -56,8 +56,8 @@ type YearRow = Counts & { year: number };
 
 /** What every panel's words depend on. */
 interface Period {
-  from: number;
-  to: number;
+  from: number; // the first year
+  to: number; // the chosen year
   where: string; // " in Florida", or nothing for the whole country
   nationalNote: string; // " Whole country only." when a state is chosen but the panel can't show it
 }
@@ -79,7 +79,7 @@ const headlineNumbers = (rows: YearRow[], { from, to, where }: Period): Headline
     };
   });
 
-/** The years with the lowest and highest values, between the chosen ones. */
+/** The years with the lowest and highest values, from the first to the chosen one. */
 const extremes = (points: { year: number; value: number }[], { from, to }: Period) => {
   const chosen = points.filter(({ year }) => year >= from && year <= to).sort((a, b) => a.value - b.value);
   return { lowest: chosen[0], highest: chosen[chosen.length - 1] };
@@ -197,7 +197,8 @@ const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["mo
 };
 
 export const buildView = (data: Dashboard, filters: DashboardFilters, later: LaterData): View => {
-  const { years: [from, to], state } = filters;
+  const { year: to, state } = filters;
+  const from = firstYear(data.meta.years_loaded);
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
   const rows: YearRow[] = state === null ? data.yearly : stateRows;
   const years = rows.map(({ year }) => year);

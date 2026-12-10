@@ -1,7 +1,7 @@
 // From a search answer to the part of the dashboard that shows the same thing.
 
 import { findOption, splitItem, type ChartState } from "../ask/registry";
-import { defaultFilters, type DashboardFilters, type Measure } from "./filters";
+import { defaultFilters, firstYear, type DashboardFilters, type Measure } from "./filters";
 
 /** The id of a part of the page: "top" is the headline numbers, the others are sections. */
 export type SectionId = "top" | "map" | "denials" | "help" | "money" | "models";
@@ -19,17 +19,15 @@ const METRICS: Record<string, { section: SectionId; measure?: Measure }> = {
   originations: { section: "top" },
 };
 
-/** The years an answer covers. A single year is compared with the first one, or the first with the next. */
-const yearsOf = ({ start_year, end_year, year, item_a = "", item_b = "" }: ChartState["params"], firstYear: number): [number, number] => {
+/** The last year an answer covers. Never the first one loaded, as that is what years are compared with. */
+const lastYearOf = ({ start_year, end_year, year, item_a = "", item_b = "" }: ChartState["params"], first: number): number => {
   const compared = splitItem(item_a).kind === "year" ? [splitItem(item_a).id, splitItem(item_b).id] : null;
   const years = (compared ?? [start_year, end_year, year]).filter((text) => text !== undefined).map(Number);
-  const [from, to] = [Math.min(...years), Math.max(...years)];
-  if (from < to) return [from, to];
-  return to > firstYear ? [firstYear, to] : [firstYear, firstYear + 1];
+  return Math.max(first + 1, ...years);
 };
 
 /** The section that shows an answer, or null when none does. */
-const sectionOf = ({ function: fn, params }: ChartState): SectionId | null => {
+const sectionOf = ({ function: fn, params }: ChartState, first: number): SectionId | null => {
   const metric = METRICS[params.metric];
   if (metric === undefined) return null; // also a definition, which has no measure
   if (params.loan_type !== undefined) return null; // the dashboard never splits by loan type
@@ -46,7 +44,8 @@ const sectionOf = ({ function: fn, params }: ChartState): SectionId | null => {
     case "compare": {
       const { kind } = splitItem(params.item_a);
       if (kind === "loan_purpose") return isRate ? null : "money";
-      return kind === "year" ? "top" : null; // two states or two loan types can't be shown at once
+      // Years are only compared with the first one, and two states or loan types can't be shown at once
+      return [params.item_a, params.item_b].includes(`year:${first}`) ? "top" : null;
     }
     case "breakdown":
       if (isRate) return null;
@@ -59,16 +58,16 @@ const sectionOf = ({ function: fn, params }: ChartState): SectionId | null => {
 
 /** Where in the dashboard to see more of a (completed) answer, or null when it has no match there. */
 export const explore = (answer: ChartState, yearsLoaded: number[]): Destination | null => {
-  const section = sectionOf(answer);
+  const first = firstYear(yearsLoaded);
+  const section = sectionOf(answer, first);
   if (section === null) return null;
   const { params } = answer;
-  const start = defaultFilters(yearsLoaded);
   return {
     section,
     filters: {
-      years: yearsOf(params, start.years[0]),
+      year: lastYearOf(params, first),
       state: (params.state && findOption("state", params.state)?.key) ?? null,
-      measure: METRICS[params.metric].measure ?? start.measure,
+      measure: METRICS[params.metric].measure ?? defaultFilters(yearsLoaded).measure,
     },
   };
 };

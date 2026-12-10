@@ -3,14 +3,17 @@
 export type Measure = "dollars" | "applications" | "denialRate";
 
 export interface DashboardFilters {
-  years: [number, number]; // "from" and "to", at least one year apart
+  year: number; // compared with the first year loaded, so never that one
   state: string | null; // a state_key, or null for the whole country
   measure: Measure; // what the map and ranking compare
 }
 
+/** The year every change is measured from: 2007, the last before the crisis. */
+export const firstYear = (yearsLoaded: number[]): number => Math.min(...yearsLoaded);
+
 /** What the page opens with, and what Reset returns to. */
 export const defaultFilters = (yearsLoaded: number[]): DashboardFilters => ({
-  years: [Math.min(...yearsLoaded), Math.max(...yearsLoaded)],
+  year: Math.max(...yearsLoaded),
   state: null,
   measure: "dollars",
 });

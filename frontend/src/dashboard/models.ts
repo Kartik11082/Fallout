@@ -53,7 +53,7 @@ export const forecastPanel = (forecast: Forecast, nationalNote: string): Forecas
 /** 0.119 -> "11.9 points" */
 const inPoints = (value: number): string => `${Math.abs(value * 100).toFixed(1)} points`;
 
-/** The Pool Swap in the "to" year, always against 2007. null when that year has none. */
+/** The Pool Swap in the chosen year, always against 2007. null when that year has none. */
 export const denialSplitPanel = (rows: ClassifierPoolSwapRow[], to: number, nationalNote: string): DenialSplit | null => {
   const row = rows.find(({ year }) => year === to);
   if (row === undefined) return null;

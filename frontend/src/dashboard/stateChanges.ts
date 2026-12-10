@@ -1,9 +1,9 @@
-// The map and the ranking: every state's change in the chosen measure between the chosen years.
+// The map and the ranking: every state's change in the chosen measure from the first year to the chosen one.
 
 import { isStateOrDC } from "../data/select";
 import type { Dashboard } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
-import type { DashboardFilters, Measure } from "./filters";
+import { firstYear, type DashboardFilters, type Measure } from "./filters";
 import { barely, change, describeChange, inPlace, signedChange, type Unit } from "./words";
 
 interface MeasureDef {
@@ -74,7 +74,7 @@ export interface Ranking {
 
 /** The map and both ends of the ranking. */
 export const buildStateChanges = (data: Dashboard, filters: DashboardFilters) => {
-  const [from, to] = filters.years;
+  const [from, to] = [firstYear(data.meta.years_loaded), filters.year];
   const { name: measureName, subject, value, unit } = MEASURES[filters.measure];
   const changeIn = (rows: (Counts & { year: number })[]) => change(value(rowOf(rows, from)), value(rowOf(rows, to)), unit);
   const write = (amount: number) => signedChange(amount, unit);
