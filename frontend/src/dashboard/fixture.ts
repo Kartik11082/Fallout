@@ -1,6 +1,6 @@
 // A small, made-up dashboard for the view model's tests: three years, the country and
 // a few states. The numbers are chosen so that every expected text can be worked out by hand.
-import type { ApplicantProfileRow, Dashboard, FunnelColumns, LoanMixRow, StateYearRow, YearlyRow } from "../data/types";
+import type { ApplicantProfileRow, Dashboard, FunnelColumns, LoanMixRow, StateLoanRow, StateYearRow, YearlyRow } from "../data/types";
 
 export const florida = "12";
 export const northDakota = "38";
@@ -48,6 +48,17 @@ const loans = (year: number, purpose: number, backed: boolean, originations: num
     originations,
     originated_amount_real_000s: dollars,
   }) as LoanMixRow;
+
+/** Loans by state: Florida's, with two rows for its government-backed home purchases, and one of Ohio's. */
+export const stateLoans = (): StateLoanRow[] => [
+  ...[
+    loans(2007, 1, false, 93, 98_000_000), loans(2007, 1, true, 3, 1_000_000), loans(2007, 1, true, 4, 1_000_000),
+    loans(2008, 1, false, 50, 60_000_000), loans(2008, 1, true, 50, 40_000_000),
+    loans(2009, 1, false, 66, 70_000_000), loans(2009, 1, true, 34, 24_000_000),
+    loans(2007, 3, false, 80, 100_000_000), loans(2008, 3, false, 70, 50_000_000), loans(2009, 3, false, 60, 37_000_000),
+  ].map((row) => ({ ...row, state_key: florida })),
+  { ...loans(2009, 1, false, 900, 900_000_000), state_key: ohio },
+];
 
 export const testData = (): Dashboard =>
   ({

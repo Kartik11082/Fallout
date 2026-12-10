@@ -47,6 +47,14 @@ export interface LoanMixRow extends FunnelColumns {
   loan_purpose_label: string;
 }
 
+/** mart_state_loan_mix, only the columns the export publishes as JSON. */
+export interface StateLoanRow extends Pick<
+  LoanMixRow,
+  "year" | "loan_purpose_code" | "is_government_backed" | "originations" | "originated_amount_real_000s"
+> {
+  state_key: string;
+}
+
 /** story_eras: the story's turning points, computed in dbt. Shares are of the base year (2007). */
 export interface ErasRow {
   base_year: number;

@@ -12,6 +12,7 @@ import { HelpSection } from "./HelpSection";
 import { MapSection } from "./MapSection";
 import { MoneySection } from "./MoneySection";
 import { usePlay } from "./usePlay";
+import { useStateLoans } from "./useStateLoans";
 
 interface Props {
   data: Dashboard;
@@ -35,6 +36,8 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
   const [from, to] = filters.years;
   const { playing, setPlaying } = usePlay(filters.years, lastYear, changeFilters);
 
+  const stateLoans = useStateLoans(data.meta, filters.state !== null);
+
   const onPlay = () => {
     // At the end there is nothing left to step through, so start over
     if (!playing && to === lastYear) {
@@ -49,7 +52,7 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
     .map((row) => ({ key: row.state_key, name: row.state_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const place = states.find(({ key }) => key === filters.state)?.name ?? null;
-  const view = buildView(data, filters);
+  const view = buildView(data, filters, stateLoans);
 
   return (
     <>

@@ -16,6 +16,7 @@ import type {
   ModelFile,
   ModelSelectionRow,
   ProvenanceFile,
+  StateLoanRow,
   StateYearRow,
   YearlyRow,
 } from "./types";
@@ -76,6 +77,20 @@ export async function loadDashboard(): Promise<Dashboard> {
     applicantProfile: applicantProfile.rows,
     cpi: [...cpi.rows].sort((a, b) => a.year - b.year),
   };
+}
+
+const STATE_LOANS_FILE = "data/state_loan_mix.json";
+
+/** The loans by state, read the first time a state is chosen. null until the export has
+ *  published them: meta.json lists every published file, so the page can tell without
+ *  asking for a file that isn't there. */
+export async function loadStateLoans(meta: Meta): Promise<StateLoanRow[] | null> {
+  if (!(STATE_LOANS_FILE in meta.files)) return null;
+  const file = await getJson<MartFile<StateLoanRow>>(
+    `state_loan_mix.json?v=${encodeURIComponent(meta.generated_at)}`,
+  );
+  checkSchema("state_loan_mix.json", file.schema_version);
+  return file.rows;
 }
 
 const FORECAST_FILES = ["data/forecast_backtest.json", "data/forecast_scores.json"];

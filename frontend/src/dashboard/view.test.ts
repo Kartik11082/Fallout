@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { defaultFilters, type DashboardFilters } from "./filters";
-import { dc, florida, northDakota, ohio, puertoRico, testData } from "./fixture";
+import { dc, florida, northDakota, ohio, puertoRico, stateLoans, testData } from "./fixture";
 import { buildView } from "./view";
 
 const data = testData();
@@ -246,5 +246,28 @@ describe("the money lent by purpose", () => {
     const { money } = view({ state: florida });
     expect(money.title).toBe("Lending to home buyers rose 2%. Refinancing fell 44%.");
     expect(money.subtitle).toMatch(/ Whole country only\.$/);
+  });
+});
+
+describe("the loan panels, once the states' loans are loaded", () => {
+  const inFlorida = buildView(data, { ...defaultFilters([2007, 2008, 2009]), state: florida }, stateLoans());
+
+  it("show the chosen state, adding up its rows", () => {
+    expect(inFlorida.backed.title).toBe("The government backed 34% of home purchase loans in Florida in 2009.");
+    expect(inFlorida.backed.subtitle).toBe(
+      "It was 7% in 2007, and peaked at 50% in 2008. Backed loans protect the lender if the buyer stops paying.",
+    );
+    expect(inFlorida.money.title).toBe("Lending to home buyers in Florida fell 6%. Refinancing fell 63%.");
+    expect(inFlorida.money.subtitle).toMatch(/The lowest year was 2009, at \$131B\..*drop\.$/);
+  });
+
+  it("leave the income panel on the whole country", () => {
+    expect(inFlorida.income.subtitle).toMatch(/ Whole country only\.$/);
+  });
+
+  it("stay on the whole country when no state is chosen", () => {
+    const { backed, money } = buildView(data, defaultFilters([2007, 2008, 2009]), stateLoans());
+    expect(backed).toEqual(view().backed);
+    expect(money).toEqual(view().money);
   });
 });

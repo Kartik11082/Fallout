@@ -2,7 +2,7 @@
 // shows out (titles, numbers, chart series). Pure, so components only draw what it returns.
 
 import { fmtCount, fmtMoney000s, fmtRate } from "../data/format";
-import type { ApplicantProfileRow, Dashboard, LoanMixRow } from "../data/types";
+import type { ApplicantProfileRow, Dashboard, StateLoanRow } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
 import type { DashboardFilters } from "./filters";
 import { buildStateChanges, type MapPanel, type Ranking } from "./stateChanges";
@@ -39,11 +39,8 @@ export interface IncomePanel {
   bands: { name: string; before: number; after: number }[]; // lowest income first
 }
 
-/** What the loan panels read, summed over every row of a year. */
-export type LoanRow = Pick<
-  LoanMixRow,
-  "year" | "loan_purpose_code" | "is_government_backed" | "originations" | "originated_amount_real_000s"
->;
+/** What the loan panels read, for one state or the whole country. A year has several rows, to add up. */
+type LoanRow = Omit<StateLoanRow, "state_key">;
 
 type YearRow = Counts & { year: number };
 
@@ -191,14 +188,21 @@ const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["mo
   };
 };
 
-export const buildView = (data: Dashboard, filters: DashboardFilters): View => {
+/** `stateLoans`: the loans by state, null until they are loaded (or published). */
+export const buildView = (data: Dashboard, filters: DashboardFilters, stateLoans: StateLoanRow[] | null = null): View => {
   const { years: [from, to], state } = filters;
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
   const rows: YearRow[] = state === null ? data.yearly : stateRows;
   const years = rows.map(({ year }) => year);
   const period: Period = { from, to, where: inPlace(stateRows[0]?.state_name), national: "" };
-  // For the panels whose data has no states
+  // For a panel whose data has no states
   const nationalPeriod: Period = { from, to, where: "", national: state === null ? "" : " Whole country only." };
+
+  // The loan panels follow the state once the states' loans are there
+  const [loans, loansPeriod] =
+    state !== null && stateLoans !== null
+      ? [stateLoans.filter((row) => row.state_key === state), period]
+      : [data.loanMix, nationalPeriod];
 
   return {
     headlines: headlineNumbers(rows, period),
@@ -206,7 +210,7 @@ export const buildView = (data: Dashboard, filters: DashboardFilters): View => {
     applications: applicationsPanel(rows, period),
     turnedDown: turnedDownPanel(rows, state === null ? null : data.yearly, period),
     income: incomePanel(data.applicantProfile, nationalPeriod),
-    backed: backedPanel(data.loanMix, years, nationalPeriod),
-    money: moneyPanel(data.loanMix, years, nationalPeriod),
+    backed: backedPanel(loans, years, loansPeriod),
+    money: moneyPanel(loans, years, loansPeriod),
   };
 };
