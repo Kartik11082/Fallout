@@ -2,32 +2,32 @@
 
 :root {
   color-scheme: light;
-  /* Neutral surfaces; color is kept for data */
+  /* Greys and one blue. Color is kept for data, and the only other hue is the gold for "rose" */
   --color-surface: #ffffff;
-  --color-sand: #f2f2f2; /* the page behind the white panels */
-  --color-border: #e3e3e3;
-  --color-grid: #e7e7e7;
-  --color-axis: #c2c2c2;
-  --color-ink: #191919;
-  --color-muted: #666666;
-  --color-accent: #2370cd; /* interactive: links, focus, the slider */
-  --color-series-1: #257de0; /* blue */
-  --color-series-2: #f47230; /* orange */
-  --color-neutral: #9aa0aa; /* the grey of a series to compare with, or of a small part */
-  --color-later: #4d4d4d;
-  /* A search answer's map: an ordinal blue ramp (dataviz reference, steps 250-650), darker = higher */
-  --color-map-1: #84b9f3;
-  --color-map-2: #519ced;
-  --color-map-3: #2370cd;
-  --color-map-4: #0f4a96;
-  /* The dashboard's map and ranking: orange always means fell, blue always means rose */
-  --color-fell-3: #b8420a;
-  --color-fell-2: #f47230;
-  --color-fell-1: #fab48f;
-  --color-unchanged: #e3e6ea;
-  --color-rose-1: #a9cdf6;
-  --color-rose-2: #4f9aec;
-  --color-rose-3: #0f4a96;
+  --color-sand: #f4f5f7; /* the page behind the white panels */
+  --color-border: #e3e6ea;
+  --color-grid: #eceef1;
+  --color-axis: #d0d5dd;
+  --color-ink: #1f2937;
+  --color-muted: #5b6472;
+  --color-accent: #3b5b8c; /* interactive: links, focus, the slider */
+  --color-series-1: #3b5b8c;
+  --color-series-2: #8fa9cf; /* a lighter blue, for the second part of a whole */
+  --color-neutral: #a3abb8; /* the grey of a series to compare with */
+  --color-later: #4b5563;
+  /* A search answer's map: light to dark, darker = higher */
+  --color-map-1: #c3d0e4;
+  --color-map-2: #8fa9cf;
+  --color-map-3: #5f7fae;
+  --color-map-4: #2f4a75;
+  /* The dashboard's map and ranking: blue always means fell, gold always means rose */
+  --color-fell-3: #2f4a75;
+  --color-fell-2: #7590bb;
+  --color-fell-1: #b9c9e2;
+  --color-unchanged: #eceef1;
+  --color-rose-1: #efe4c4;
+  --color-rose-2: #d8bd78;
+  --color-rose-3: #ae8a3c;
   --font-body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--color-ink);
   background: var(--color-sand);

@@ -1,11 +1,11 @@
-// One row per income group: a grey dot for the "from" year, an orange one for the "to" year.
+// One row per income group: a grey dot for the "from" year, a blue one for the "to" year.
 import type { IncomePanel } from "../dashboard/view";
 import { fmtRate } from "../data/format";
 
 const HIGHEST = 0.5; // the end of the track: no group was ever turned down half the time
 
 const BEFORE = "var(--color-neutral)";
-const AFTER = "var(--color-series-2)";
+const AFTER = "var(--color-series-1)";
 
 const pct = (rate: number) => fmtRate(rate, 0);
 const across = (rate: number) => `${(rate / HIGHEST) * 100}%`;

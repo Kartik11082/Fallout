@@ -71,7 +71,7 @@ export function MapSection({ view, filters, changeFilters }: Props) {
                 <span className="leading-tight">{name}</span>
                 <span
                   className="h-4 rounded-r"
-                  style={{ width: `${size * 100}%`, background: fell ? "var(--color-fell-2)" : "var(--color-series-1)" }}
+                  style={{ width: `${size * 100}%`, background: fell ? "var(--color-fell-2)" : "var(--color-rose-2)" }}
                 />
                 <span className="whitespace-nowrap text-right font-bold">{change}</span>
               </button>

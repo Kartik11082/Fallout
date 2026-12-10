@@ -4,7 +4,7 @@ import { ComposableMap, Geographies, Geography } from "react-simple-maps";
 
 // US states with 2-digit FIPS codes as feature ids, so the map joins on state_key.
 const GEO_URL = "https://cdn.jsdelivr.net/npm/us-atlas@3/states-10m.json";
-const NO_DATA_FILL = "#e7e7e7";
+const NO_DATA_FILL = "var(--color-border)";
 // The projection's own frame: the country fills it edge to edge
 const [WIDTH, HEIGHT, SCALE] = [975, 610, 1300];
 

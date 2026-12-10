@@ -9,7 +9,7 @@ import { YearChart } from "./YearChart";
 const PURPOSES = [
   { key: "purchase", name: "Buying a home", color: "var(--color-series-1)" },
   { key: "refinancing", name: "Refinancing", color: "var(--color-series-2)" },
-  { key: "improvement", name: "Home improvement", color: "var(--color-neutral)" },
+  { key: "improvement", name: "Home improvement", color: "var(--color-axis)" },
 ];
 
 export function MoneySection({ view, years }: { view: View; years: [number, number] }) {

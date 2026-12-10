@@ -24,7 +24,7 @@ export function DenialSection({ view, years, place }: { view: View; years: [numb
           points={turnedDown.points}
           series={[
             ...(place === null ? [] : [{ key: "country", name: "Whole country", color: "var(--color-neutral)", kind: "dotted" as const }]),
-            { key: "value", name: place ?? "Turned down", color: "var(--color-series-2)", kind: "line" },
+            { key: "value", name: place ?? "Turned down", color: "var(--color-series-1)", kind: "line" },
           ]}
           years={years}
           format={pct}

@@ -85,7 +85,7 @@ describe("the map", () => {
     expect(view({ state: dc }).map.title).toBe("Lending in the District of Columbia barely changed.");
   });
 
-  it("colors falls orange and rises blue, darker for bigger changes, with a legend", () => {
+  it("colors falls blue and rises gold, darker for bigger changes, with a legend", () => {
     const { states, legend } = view().map;
     expect(states.get(florida)).toEqual({ color: "var(--color-fell-2)", label: "Florida\nMoney lent: −35%" });
     expect(states.get(ohio)?.color).toBe("var(--color-unchanged)");
@@ -121,7 +121,7 @@ describe("the ranking", () => {
     ]);
   });
 
-  it("draws each bar against the biggest change, orange for a fall", () => {
+  it("draws each bar against the biggest change, and says which fell", () => {
     const [northDakotaRow, , , floridaRow] = view().ranking.top.rows;
     expect(northDakotaRow).toMatchObject({ key: northDakota, size: 1, fell: false });
     expect(floridaRow.fell).toBe(true);

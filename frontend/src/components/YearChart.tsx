@@ -23,7 +23,7 @@ interface Props {
   height?: number;
 }
 
-const OUTSIDE = "#dfe1e5"; // years outside the chosen range
+const OUTSIDE = "var(--color-border)"; // years outside the chosen range
 
 /** Up to four gridlines above zero, at round numbers. */
 const roundTicks = (highest: number): number[] => {
