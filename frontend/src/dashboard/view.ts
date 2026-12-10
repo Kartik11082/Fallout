@@ -103,7 +103,7 @@ const turnedDownPanel = (rows: YearRow[], country: YearRow[] | null, { from, to,
   return {
     title: `Lenders${where} turned down ${share} share of applications.`,
     subtitle:
-      `${Math.round(before * 100)} of every 100 applications in ${from}, ${Math.round(after * 100)} in ${to}.` +
+      `${Math.round(before * 100)} of every 100 decided applications in ${from}, ${Math.round(after * 100)} in ${to}.` +
       (country ? " Dotted line: whole country." : ""),
     points: rows.map((row) => ({
       year: row.year,

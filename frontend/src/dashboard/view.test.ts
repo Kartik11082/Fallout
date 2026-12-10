@@ -167,7 +167,7 @@ describe("the share turned down", () => {
   it("falls", () => {
     expect(view().turnedDown).toEqual({
       title: "Lenders turned down a smaller share of applications.",
-      subtitle: "32 of every 100 applications in 2007, 21 in 2009.",
+      subtitle: "32 of every 100 decided applications in 2007, 21 in 2009.",
       points: [
         { year: 2007, value: 0.324 },
         { year: 2008, value: 0.3 },
@@ -179,7 +179,7 @@ describe("the share turned down", () => {
   it("rises or stays about the same, next to the whole country", () => {
     const inOhio = view({ state: ohio }).turnedDown;
     expect(inOhio.title).toBe("Lenders in Ohio turned down a bigger share of applications.");
-    expect(inOhio.subtitle).toBe("20 of every 100 applications in 2007, 22 in 2009. Dotted line: whole country.");
+    expect(inOhio.subtitle).toBe("20 of every 100 decided applications in 2007, 22 in 2009. Dotted line: whole country.");
     expect(inOhio.points[2]).toEqual({ year: 2009, value: 0.22, country: 0.206 });
     expect(view({ state: northDakota }).turnedDown.title).toBe("Lenders in North Dakota turned down about the same share of applications.");
   });
