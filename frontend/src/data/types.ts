@@ -141,12 +141,7 @@ export interface ForecastScoresRow extends ModelStamp {
 }
 
 /** A model file: the mart envelope plus the SageMaker job the rows came from. */
-export interface ModelFile<Row> extends MartFile<Row> {
-  job: string;
-}
-
 export interface Forecast {
-  job: string;
   backtest: ForecastBacktestRow[];
   scores: ForecastScoresRow[];
 }

@@ -1,4 +1,4 @@
-"""Bronze manifests -> provenance.json, the data behind the dashboard's Provenance page.
+"""Bronze manifests -> provenance.json, where the data came from.
 
 Same shape as export.py: pure code that gets its S3 client as a parameter and returns
 {filename: json_text}. Nothing here uploads anything (the export task does that).

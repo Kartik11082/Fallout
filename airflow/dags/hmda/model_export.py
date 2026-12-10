@@ -5,8 +5,8 @@ classifier's in ml/classifier/latest/, checks it, and returns one data/<name>.js
 per file in the same envelope as the marts. publish.collect_files adds them to the
 export, so meta.json fingerprints them like every other file.
 
-Until a run has been promoted there is nothing to publish for it, and the site shows
-that its tab has no results yet. Once its latest.json exists, every check below must
+Until a run has been promoted there is nothing to publish for it, and the site leaves
+its panel out. Once its latest.json exists, every check below must
 pass or the whole export stops, as for the marts.
 """
 

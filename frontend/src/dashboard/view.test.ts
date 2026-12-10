@@ -128,6 +128,10 @@ describe("the ranking", () => {
     expect(floridaRow.size).toBeCloseTo(0.35 / 0.55, 2);
   });
 
+  it("draws no bar for a state that barely changed", () => {
+    expect(view().ranking.bottom.rows[2]).toMatchObject({ key: dc, change: "0%", size: 0 });
+  });
+
   it("is titled by the signs when every state moved the same way", () => {
     expect(view({ years: [2008, 2009] }).ranking.bottom.title).toBe("Smallest rises");
     expect(view({ years: [2007, 2008], measure: "applications" }).ranking.top.title).toBe("Smallest falls");
@@ -305,7 +309,7 @@ describe("the forecast", () => {
 
   it("is left out until its results are there", () => {
     expect(view().forecast).toBeNull();
-    expect(view({}, { forecast: { job: "", backtest: [], scores: [] } }).forecast).toBeNull();
+    expect(view({}, { forecast: { backtest: [], scores: [] } }).forecast).toBeNull();
   });
 });
 

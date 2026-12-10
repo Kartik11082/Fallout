@@ -73,7 +73,7 @@ export const stateLoans = (): StateLoanRow[] => [
   { ...loans(2009, 1, false, 900, 900_000_000), state_key: ohio },
 ];
 
-/** One-year-ahead national forecasts in millions, as [year, forecast, actual]: the best model's, beside a worse one's. */
+/** One-year-ahead national forecasts in millions, as [year, forecast, actual]: the best-scoring model's, beside a worse one's. */
 export const forecasts = (best: [number, number, number][]): Forecast => {
   const row = (model: ForecastModel, year: number, forecast: number, actual: number) =>
     ({
@@ -88,7 +88,6 @@ export const forecasts = (best: [number, number, number][]): Forecast => {
   const score = (model: ForecastModel, jurisdiction: string, mase: number) =>
     ({ target: "applications", horizon: 1, jurisdiction, model, mase_vs_naive: mase }) as ForecastScoresRow;
   return {
-    job: "test",
     backtest: best.flatMap(([year, forecast, actual]) => [
       row("lightgbm", year, 99, actual),
       row("arima", year, forecast, actual),

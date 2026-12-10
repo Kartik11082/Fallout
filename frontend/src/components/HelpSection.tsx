@@ -1,11 +1,9 @@
 // "Who was turned down, and who got help?": income groups beside government-backed loans.
 import type { View } from "../dashboard/view";
 import { IncomeChart } from "./IncomeChart";
-import { fmtRate } from "../data/format";
+import { fmtPercent } from "../data/format";
 import { Panel } from "./Panel";
 import { YearChart } from "./YearChart";
-
-const pct = (rate: number) => fmtRate(rate, 0);
 
 export function HelpSection({ view, years }: { view: View; years: [number, number] }) {
   const { income, backed } = view;
@@ -19,8 +17,8 @@ export function HelpSection({ view, years }: { view: View; years: [number, numbe
           points={backed.points}
           series={[{ key: "value", name: "Backed by the government", color: "var(--color-series-1)", kind: "column" }]}
           years={years}
-          format={pct}
-          formatTick={pct}
+          format={fmtPercent}
+          formatTick={fmtPercent}
         />
       </Panel>
     </>

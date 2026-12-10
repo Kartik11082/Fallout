@@ -1,6 +1,6 @@
 // How the dashboard words a change. Counts and dollars change in percent, rates in points.
 
-import { fmtRate } from "../data/format";
+import { fmtPercent } from "../data/format";
 
 export type Unit = "percent" | "points";
 
@@ -18,7 +18,7 @@ const points = (value: number): string => {
   return `${rounded} ${rounded === 1 ? "point" : "points"}`;
 };
 
-const size = (value: number, unit: Unit): string => (unit === "points" ? points(value) : fmtRate(Math.abs(value), 0));
+const size = (value: number, unit: Unit): string => (unit === "points" ? points(value) : fmtPercent(Math.abs(value)));
 
 /** -0.44 is "fell 44%"; 0.02 is "rose 2%" (or "2 points"); 0.004 is "barely changed". */
 export const describeChange = (value: number, unit: Unit): string =>

@@ -1,7 +1,7 @@
 // The dashboard's view model: the loaded data and the filters in, everything the page
 // shows out (titles, numbers, chart series). Pure, so components only draw what it returns.
 
-import { fmtCount, fmtMoney000s, fmtRate } from "../data/format";
+import { fmtCount, fmtMoney000s, fmtPercent } from "../data/format";
 import type { ApplicantProfileRow, ClassifierPoolSwapRow, Dashboard, Forecast, StateLoanRow } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
 import type { DashboardFilters } from "./filters";
@@ -59,15 +59,13 @@ interface Period {
   from: number;
   to: number;
   where: string; // " in Florida", or nothing for the whole country
-  national: string; // " Whole country only." when a state is chosen but the panel can't show it
+  nationalNote: string; // " Whole country only." when a state is chosen but the panel can't show it
 }
-
-const pct = (rate: number): string => fmtRate(rate, 0);
 
 const HEADLINES: { label: string; value: (row: Counts) => number; format: (value: number) => string; unit: Unit }[] = [
   { label: "Applications", value: (row) => row.applications, format: fmtCount, unit: "percent" },
   { label: "Loans made", value: (row) => row.originations, format: fmtCount, unit: "percent" },
-  { label: "Turned down", value: denialRate, format: pct, unit: "points" },
+  { label: "Turned down", value: denialRate, format: fmtPercent, unit: "points" },
   { label: "Money lent", value: dollars, format: fmtMoney000s, unit: "percent" },
 ];
 
@@ -127,7 +125,7 @@ const INCOME_BANDS = [
 const sum = <Row>(rows: Row[], value: (row: Row) => number): number =>
   rows.reduce((total, row) => total + value(row), 0);
 
-const incomePanel = (profile: ApplicantProfileRow[], { from, to, national }: Period): IncomePanel => {
+const incomePanel = (profile: ApplicantProfileRow[], { from, to, nationalNote }: Period): IncomePanel => {
   const rate = (order: number, year: number) => {
     const rows = profile.filter((row) => row.year === year && row.income_band_order === order);
     return sum(rows, (row) => row.denials) / sum(rows, (row) => row.decided_applications);
@@ -140,7 +138,7 @@ const incomePanel = (profile: ApplicantProfileRow[], { from, to, national }: Per
     title: `Low earners were turned down ${(lowest.after / highest.after).toFixed(1)} times as often as high earners.`,
     subtitle:
       `Under $50,000 a year against over $150,000, in ${to}. ` +
-      `In ${from} it was ${(lowest.before / highest.before).toFixed(1)} times.${national}`,
+      `In ${from} it was ${(lowest.before / highest.before).toFixed(1)} times.${nationalNote}`,
     bands,
   };
 };
@@ -156,15 +154,15 @@ const backedPanel = (loans: LoanRow[], years: number[], period: Period): View["b
     const backed = purchases.filter((row) => row.is_government_backed);
     return { year, value: sum(backed, (row) => row.originations) / sum(purchases, (row) => row.originations) };
   });
-  const { from, to, where, national } = period;
+  const { from, to, where, nationalNote } = period;
   const { highest } = extremes(points, period);
   const peak =
-    highest.year === from || highest.year === to ? "" : `, and peaked at ${pct(highest.value)} in ${highest.year}`;
+    highest.year === from || highest.year === to ? "" : `, and peaked at ${fmtPercent(highest.value)} in ${highest.year}`;
   return {
-    title: `The government backed ${pct(rowOf(points, to).value)} of home purchase loans${where} in ${to}.`,
+    title: `The government backed ${fmtPercent(rowOf(points, to).value)} of home purchase loans${where} in ${to}.`,
     subtitle:
-      `It was ${pct(rowOf(points, from).value)} in ${from}${peak}. ` +
-      `Backed loans protect the lender if the buyer stops paying.${national}`,
+      `It was ${fmtPercent(rowOf(points, from).value)} in ${from}${peak}. ` +
+      `Backed loans protect the lender if the buyer stops paying.${nationalNote}`,
     points,
   };
 };
@@ -173,7 +171,7 @@ const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["mo
   const lent = (year: number, purpose: number) =>
     sum(
       loans.filter((row) => row.year === year && row.loan_purpose_code === purpose),
-      (row) => row.originated_amount_real_000s ?? 0,
+      dollars,
     );
   const points = years.map((year) => ({
     year,
@@ -193,7 +191,7 @@ const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["mo
     title: `Lending to home buyers${period.where} ${buyers}. Refinancing ${refinancing}.`,
     subtitle:
       `Money lent per year. The lowest year was ${lowest.year}, at ${fmtMoney000s(lowest.value)}. ` +
-      `Refinancing means swapping an old loan for a new one, usually when interest rates drop.${period.national}`,
+      `Refinancing means swapping an old loan for a new one, usually when interest rates drop.${period.nationalNote}`,
     points,
   };
 };
@@ -203,9 +201,9 @@ export const buildView = (data: Dashboard, filters: DashboardFilters, later: Lat
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
   const rows: YearRow[] = state === null ? data.yearly : stateRows;
   const years = rows.map(({ year }) => year);
-  const period: Period = { from, to, where: inPlace(stateRows[0]?.state_name), national: "" };
+  const period: Period = { from, to, where: inPlace(stateRows[0]?.state_name), nationalNote: "" };
   // For a panel whose data has no states
-  const nationalPeriod: Period = { from, to, where: "", national: state === null ? "" : " Whole country only." };
+  const nationalPeriod: Period = { from, to, where: "", nationalNote: state === null ? "" : " Whole country only." };
 
   // The loan panels follow the state once the states' loans are there
   const [loans, loansPeriod] =
@@ -221,7 +219,7 @@ export const buildView = (data: Dashboard, filters: DashboardFilters, later: Lat
     income: incomePanel(data.applicantProfile, nationalPeriod),
     backed: backedPanel(loans, years, loansPeriod),
     money: moneyPanel(loans, years, loansPeriod),
-    forecast: later.forecast && forecastPanel(later.forecast, nationalPeriod.national),
-    denialSplit: later.poolSwap && denialSplitPanel(later.poolSwap, to, nationalPeriod.national),
+    forecast: later.forecast && forecastPanel(later.forecast, nationalPeriod.nationalNote),
+    denialSplit: later.poolSwap && denialSplitPanel(later.poolSwap, to, nationalPeriod.nationalNote),
   };
 };

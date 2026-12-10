@@ -172,7 +172,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint`, `npm test` (103 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
+- Dashboard: `npm run lint`, `npm test` (104 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
 
 ## Cost and lifespan
 

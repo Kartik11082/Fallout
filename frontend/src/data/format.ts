@@ -1,4 +1,4 @@
-// Number formatting in one place, so every page shows the same units.
+// Number formatting in one place.
 
 const MISSING = "—";
 
@@ -13,6 +13,9 @@ export const fmtMillions = (value: number | null): string =>
 /** A rate stored as a 0-1 fraction: 0.2059 -> "20.6%" */
 export const fmtRate = (rate: number | null, digits = 1): string =>
   rate === null || Number.isNaN(rate) ? MISSING : `${(rate * 100).toFixed(digits)}%`;
+
+/** The same, as a whole percent: 0.2059 -> "21%" */
+export const fmtPercent = (rate: number): string => fmtRate(rate, 0);
 
 /** HMDA money is in thousands of dollars: 1924816887 -> "$1.92T" */
 export const fmtDollars000s = (thousands: number | null): string => {

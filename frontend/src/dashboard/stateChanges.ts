@@ -128,7 +128,7 @@ export const buildStateChanges = (data: Dashboard, filters: DashboardFilters) =>
     key,
     name,
     change: write(amount),
-    size: Math.abs(amount) / biggest,
+    size: barely(amount) ? 0 : Math.abs(amount) / biggest,
     fell: amount < 0,
   }));
   const bottom: Ranking = { title: anyFell ? "Biggest falls" : "Smallest rises", rows: rows.slice(0, RANKING_LENGTH) };

@@ -8,7 +8,6 @@ import type {
   LoanMixRow,
   MartFile,
   Meta,
-  ModelFile,
   StateLoanRow,
   StateYearRow,
   YearlyRow,
@@ -60,45 +59,29 @@ export async function loadDashboard(): Promise<Dashboard> {
   };
 }
 
-const STATE_LOANS_FILE = "data/state_loan_mix.json";
-
-/** The loans by state, read the first time a state is chosen. null until the export has
- *  published them: meta.json lists every published file, so the page can tell without
- *  asking for a file that isn't there. */
-export async function loadStateLoans(meta: Meta): Promise<StateLoanRow[] | null> {
-  if (!(STATE_LOANS_FILE in meta.files)) return null;
-  const file = await getJson<MartFile<StateLoanRow>>(
-    `state_loan_mix.json?v=${encodeURIComponent(meta.generated_at)}`,
-  );
-  checkSchema("state_loan_mix.json", file.schema_version);
+/** A file's rows, or null until the export has published it: meta.json lists every
+ *  published file, so the page can tell without asking for one that isn't there. */
+async function loadRows<Row>(meta: Meta, name: string): Promise<Row[] | null> {
+  if (!(`data/${name}` in meta.files)) return null;
+  const file = await getJson<MartFile<Row>>(`${name}?v=${encodeURIComponent(meta.generated_at)}`);
+  checkSchema(name, file.schema_version);
   return file.rows;
 }
 
-const FORECAST_FILES = ["data/forecast_backtest.json", "data/forecast_scores.json"];
+/** The loans by state, read the first time a state is chosen. */
+export const loadStateLoans = (meta: Meta): Promise<StateLoanRow[] | null> =>
+  loadRows<StateLoanRow>(meta, "state_loan_mix.json");
 
-/** The forecast results, read only when the visitor scrolls near their panel.
- *  null until a forecast run has been published (see loadStateLoans). */
+/** The forecast results, read only when the visitor scrolls near their panel. */
 export async function loadForecast(meta: Meta): Promise<Forecast | null> {
-  if (!FORECAST_FILES.every((path) => path in meta.files)) return null;
-  const version = `?v=${encodeURIComponent(meta.generated_at)}`;
   const [backtest, scores] = await Promise.all([
-    getJson<ModelFile<ForecastBacktestRow>>(`forecast_backtest.json${version}`),
-    getJson<ModelFile<ForecastScoresRow>>(`forecast_scores.json${version}`),
+    loadRows<ForecastBacktestRow>(meta, "forecast_backtest.json"),
+    loadRows<ForecastScoresRow>(meta, "forecast_scores.json"),
   ]);
-  checkSchema("forecast_backtest.json", backtest.schema_version);
-  checkSchema("forecast_scores.json", scores.schema_version);
-  return { job: backtest.job, backtest: backtest.rows, scores: scores.rows };
+  return backtest && scores && { backtest, scores };
 }
-
-const POOL_SWAP_FILE = "data/classifier_pool_swap.json"; // not published when its check failed
 
 /** The split of the change in the share turned down, read only when the visitor scrolls near it.
- *  null until it has been published (see loadStateLoans). */
-export async function loadPoolSwap(meta: Meta): Promise<ClassifierPoolSwapRow[] | null> {
-  if (!(POOL_SWAP_FILE in meta.files)) return null;
-  const file = await getJson<ModelFile<ClassifierPoolSwapRow>>(
-    `classifier_pool_swap.json?v=${encodeURIComponent(meta.generated_at)}`,
-  );
-  checkSchema("classifier_pool_swap.json", file.schema_version);
-  return file.rows;
-}
+ *  Not published when its check failed. */
+export const loadPoolSwap = (meta: Meta): Promise<ClassifierPoolSwapRow[] | null> =>
+  loadRows<ClassifierPoolSwapRow>(meta, "classifier_pool_swap.json");

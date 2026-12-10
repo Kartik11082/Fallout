@@ -1,10 +1,8 @@
 // "Did people stop applying, or did lenders say no?": applications beside the share turned down.
 import type { View } from "../dashboard/view";
-import { fmtCount, fmtCountTick, fmtRate } from "../data/format";
+import { fmtCount, fmtCountTick, fmtPercent } from "../data/format";
 import { Panel } from "./Panel";
 import { YearChart } from "./YearChart";
-
-const pct = (rate: number) => fmtRate(rate, 0);
 
 export function DenialSection({ view, years, place }: { view: View; years: [number, number]; place: string | null }) {
   const { applications, turnedDown } = view;
@@ -27,8 +25,8 @@ export function DenialSection({ view, years, place }: { view: View; years: [numb
             { key: "value", name: place ?? "Turned down", color: "var(--color-series-1)", kind: "line" },
           ]}
           years={years}
-          format={pct}
-          formatTick={pct}
+          format={fmtPercent}
+          formatTick={fmtPercent}
         />
       </Panel>
     </>
