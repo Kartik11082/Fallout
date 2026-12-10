@@ -24,7 +24,7 @@ function ValueTile({ label, value }: { label: string; value: string }) {
   return (
     <div className={tileClass}>
       <p className="text-sm text-[var(--color-muted)]">{label}</p>
-      <p className="mt-1 text-3xl font-bold">{value}</p>
+      <p className="mt-1 text-2xl font-semibold tabular-nums">{value}</p>
     </div>
   );
 }
@@ -55,7 +55,7 @@ function AnswerMap({ rows, kind, label }: { rows: Row[]; kind: MetricKind; label
       <ul className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-[var(--color-muted)]">
         {legend.map((label, i) => (
           <li key={colors[i]} className="flex items-center gap-2">
-            <span className="inline-block h-2.5 w-2.5 rounded-sm" style={{ background: colors[i] }} />
+            <span className="inline-block h-2.5 w-2.5" style={{ background: colors[i] }} />
             {label}
           </li>
         ))}
@@ -96,9 +96,9 @@ export function AnswerChart({ query, rows }: { query: Query; rows: Row[] }) {
                 dataKey="value"
                 name={label}
                 stroke="var(--color-series-1)"
-                strokeWidth={2.5}
+                strokeWidth={2}
                 dot={{ r: 3 }}
-                activeDot={{ r: 6 }}
+                activeDot={{ r: 4 }}
                 isAnimationActive={false}
               />
             </LineChart>
@@ -123,7 +123,7 @@ export function AnswerChart({ query, rows }: { query: Query; rows: Row[] }) {
                 interval={0}
               />
               <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} cursor={{ fill: "var(--color-sand)" }} formatter={tooltip} />
-              <Bar dataKey="value" name={label} fill="var(--color-series-1)" radius={[0, 4, 4, 0]} isAnimationActive={false}>
+              <Bar dataKey="value" name={label} fill="var(--color-series-1)" isAnimationActive={false}>
                 <LabelList dataKey="value" position="right" formatter={tooltip} fontSize={13} fill="var(--color-ink)" />
               </Bar>
             </BarChart>

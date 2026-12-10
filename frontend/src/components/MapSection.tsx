@@ -32,7 +32,7 @@ export function MapSection({ view, filters, changeFilters }: Props) {
         <ul className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm text-[var(--color-muted)]">
           {map.legend.map(({ color, label }) => (
             <li key={color} className="flex items-center gap-2">
-              <span className="h-3 w-3 rounded-[3px]" style={{ background: color }} />
+              <span className="h-2.5 w-2.5" style={{ background: color }} />
               {label}
             </li>
           ))}
@@ -64,16 +64,16 @@ export function MapSection({ view, filters, changeFilters }: Props) {
                 type="button"
                 aria-pressed={key === filters.state}
                 onClick={() => toggleState(key)}
-                className={`grid min-h-10 w-full grid-cols-[8.2em_minmax(0,1fr)_5.2em] items-center gap-2.5 rounded-md px-1.5 text-left text-[15px] hover:bg-[var(--color-sand)] ${
-                  key === filters.state ? "bg-[var(--color-sand)] font-bold" : ""
+                className={`grid min-h-10 w-full grid-cols-[8.2em_minmax(0,1fr)_5.2em] items-center gap-2.5 rounded-sm px-1.5 text-left text-sm hover:bg-[var(--color-sand)] ${
+                  key === filters.state ? "bg-[var(--color-sand)] font-semibold" : ""
                 }`}
               >
                 <span className="leading-tight">{name}</span>
                 <span
-                  className="h-4 rounded-r"
+                  className="h-3"
                   style={{ width: `${size * 100}%`, background: fell ? "var(--color-fell-2)" : "var(--color-rose-2)" }}
                 />
-                <span className="whitespace-nowrap text-right font-bold">{change}</span>
+                <span className="whitespace-nowrap text-right font-semibold">{change}</span>
               </button>
             </li>
           ))}

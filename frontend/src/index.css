@@ -2,33 +2,33 @@
 
 :root {
   color-scheme: light;
-  /* Greys and one blue. Color is kept for data, and the only other hue is the gold for "rose" */
+  /* Greys and navy. Color is kept for data, and the only other hue is the stone for "rose" */
   --color-surface: #ffffff;
-  --color-sand: #f4f5f7; /* the page behind the white panels */
-  --color-border: #e3e6ea;
+  --color-sand: #f5f6f7; /* the page behind the white panels */
+  --color-border: #dcdfe4;
   --color-grid: #eceef1;
   --color-axis: #d0d5dd;
-  --color-ink: #1f2937;
+  --color-ink: #1b2430;
   --color-muted: #5b6472;
-  --color-accent: #3b5b8c; /* interactive: links, focus, the slider */
-  --color-series-1: #3b5b8c;
-  --color-series-2: #8fa9cf; /* a lighter blue, for the second part of a whole */
+  --color-accent: #24456e; /* interactive: links, focus, the slider */
+  --color-series-1: #24456e;
+  --color-series-2: #7d97b8; /* a lighter blue, for the second part of a whole */
   --color-neutral: #a3abb8; /* the grey of a series to compare with */
   --color-later: #4b5563;
   /* A search answer's map: light to dark, darker = higher */
-  --color-map-1: #c3d0e4;
-  --color-map-2: #8fa9cf;
-  --color-map-3: #5f7fae;
-  --color-map-4: #2f4a75;
-  /* The dashboard's map and ranking: blue always means fell, gold always means rose */
-  --color-fell-3: #2f4a75;
-  --color-fell-2: #7590bb;
-  --color-fell-1: #b9c9e2;
-  --color-unchanged: #eceef1;
-  --color-rose-1: #efe4c4;
-  --color-rose-2: #d8bd78;
-  --color-rose-3: #ae8a3c;
-  --font-body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --color-map-1: #cbd6e3;
+  --color-map-2: #8fa5bf;
+  --color-map-3: #567499;
+  --color-map-4: #1f3a5f;
+  /* The dashboard's map and ranking: blue always means fell, stone always means rose */
+  --color-fell-3: #1f3a5f;
+  --color-fell-2: #6783a6;
+  --color-fell-1: #a9bdd8;
+  --color-unchanged: #eef0f2;
+  --color-rose-1: #dacaad;
+  --color-rose-2: #a6916f;
+  --color-rose-3: #66553a;
+  --font-body: "Public Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
   color: var(--color-ink);
   background: var(--color-sand);
   font-family: var(--font-body);
@@ -63,6 +63,12 @@ body {
   min-width: 320px;
   min-height: 100vh;
   background: var(--color-sand);
+}
+
+/* The heaviest weight on the page */
+b,
+strong {
+  font-weight: 600;
 }
 
 button {

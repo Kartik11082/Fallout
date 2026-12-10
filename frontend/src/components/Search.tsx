@@ -3,7 +3,7 @@
 //
 // A typed question goes through /api/ask, where Jev picks the state. The sample questions
 // carry their own state, so they work even when that service can't be reached (D40).
-import { ArrowDown, ArrowRight, Search as SearchIcon } from "lucide-react";
+import { ArrowDown, Search as SearchIcon } from "lucide-react";
 import { useRef, useState, type FormEvent } from "react";
 import { askQuestion } from "../ask/client";
 import { compileState, type Query } from "../ask/compile";
@@ -93,56 +93,59 @@ export function Search({ destinationOf, goTo }: Props) {
   const destination = answer.status === "chart" ? destinationOf(answer.state) : null;
 
   return (
-    <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-8 pt-10 md:pb-10 md:pt-20">
-      <h1 className="mb-6 text-center text-5xl font-bold leading-none tracking-tight md:text-6xl">Fallout</h1>
-
-      <form role="search" onSubmit={onSubmit} className="relative mx-auto max-w-[640px]">
-        <SearchIcon aria-hidden="true" size={20} className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" />
-        <input
-          type="text"
-          aria-label="Ask about U.S. home loans"
-          placeholder="Ask about U.S. home loans, 2007 to 2017"
-          autoComplete="off"
-          maxLength={MAX_QUESTION_LENGTH}
-          value={text}
-          onChange={(event) => setText(event.target.value)}
-          className="h-[58px] w-full rounded-full border border-[var(--color-border)] bg-[var(--color-surface)] pl-13 pr-15 text-[17px] text-ellipsis shadow-[0_1px_6px_rgba(20,24,32,0.12)] hover:shadow-[0_2px_12px_rgba(20,24,32,0.2)]"
-        />
-        <button
-          type="submit"
-          aria-label="Search"
-          className="absolute right-[7px] top-[7px] flex h-11 w-11 items-center justify-center rounded-full bg-[var(--color-accent)] text-white"
-        >
-          <ArrowRight aria-hidden="true" size={20} />
-        </button>
-      </form>
-
-      <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-        {registry.examples.map(({ question, state }) => (
-          <button
-            key={question}
-            type="button"
-            onClick={() => {
-              setText(question);
-              void show(state);
-            }}
-            className="min-h-11 rounded-full bg-[var(--color-sand)] px-4 text-[15px] hover:bg-[var(--color-border)]"
-          >
-            {question}
-          </button>
-        ))}
+    <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-6 pt-8 md:pt-12">
+      <div className="mx-auto max-w-[1360px]">
+        <h1 className="text-3xl font-semibold leading-none">Fallout</h1>
+        <p className="mt-2 text-[var(--color-muted)]">U.S. mortgage lending, 2007 to 2017</p>
       </div>
 
-      <div aria-live="polite" className={`mx-auto max-w-[1360px] ${answer.status === "idle" ? "" : "mt-8"}`}>
-        {answer.status === "working" ? <p className="text-center text-[var(--color-muted)]">Looking that up…</p> : null}
-        {answer.status === "message" ? <p className="text-center text-lg">{answer.text}</p> : null}
+      <div className="mx-auto max-w-[1360px]">
+        <form role="search" onSubmit={onSubmit} className="mt-6 flex max-w-[720px]">
+          <div className="relative min-w-0 flex-1">
+            <SearchIcon aria-hidden="true" size={18} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--color-muted)]" />
+            <input
+              type="text"
+              aria-label="Ask about U.S. home loans"
+              placeholder="Ask about U.S. home loans"
+              autoComplete="off"
+              maxLength={MAX_QUESTION_LENGTH}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              className="h-12 w-full rounded-l-sm border border-r-0 border-[var(--color-muted)] bg-[var(--color-surface)] pl-10 pr-3 text-ellipsis -outline-offset-2"
+            />
+          </div>
+          <button type="submit" className="h-12 rounded-r-sm bg-[var(--color-accent)] px-5 text-[15px] font-medium text-white">
+            Search
+          </button>
+        </form>
+
+        <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
+          {registry.examples.map(({ question, state }) => (
+            <button
+              key={question}
+              type="button"
+              onClick={() => {
+                setText(question);
+                void show(state);
+              }}
+              className="min-h-10 text-left text-[var(--color-accent)] underline decoration-[var(--color-axis)] underline-offset-4 hover:decoration-current"
+            >
+              {question}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div aria-live="polite" className={`mx-auto max-w-[1360px] ${answer.status === "idle" ? "" : "mt-6"}`}>
+        {answer.status === "working" ? <p className="text-[var(--color-muted)]">Looking that up…</p> : null}
+        {answer.status === "message" ? <p>{answer.text}</p> : null}
         {answer.status === "term" ? (
-          <div className="mx-auto max-w-[640px]">
-            <h2 className="text-[22px] font-bold leading-tight">{answer.term}</h2>
+          <div className="max-w-[720px]">
+            <h2 className="text-lg font-semibold leading-tight">{answer.term}</h2>
             <p className="mt-2">{answer.definition}</p>
           </div>
         ) : null}
-        {answer.status === "chart" ? <h2 className="text-[22px] font-bold leading-tight">{describeState(answer.state)}</h2> : null}
+        {answer.status === "chart" ? <h2 className="text-lg font-semibold leading-tight">{describeState(answer.state)}</h2> : null}
       </div>
       {answer.status === "chart" ? (
         <div className="mx-auto mt-4 max-w-[1360px]">
@@ -151,7 +154,7 @@ export function Search({ destinationOf, goTo }: Props) {
             <button
               type="button"
               onClick={() => goTo(destination)}
-              className="mt-4 flex min-h-11 items-center gap-2 rounded-lg bg-[var(--color-accent)] px-4 text-[15px] font-medium text-white"
+              className="mt-4 flex min-h-11 items-center gap-2 rounded-sm bg-[var(--color-accent)] px-4 text-sm font-medium text-white"
             >
               Explore this in the dashboard
               <ArrowDown aria-hidden="true" size={18} />

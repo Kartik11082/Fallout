@@ -31,10 +31,10 @@ export function ScoreBars({ scores }: { scores: Score[] }) {
   return (
     <ul className="mt-3 flex flex-1 flex-col justify-around">
       {scores.map(({ name, text, size }) => (
-        <li key={name} className="grid min-h-12 grid-cols-[8em_minmax(0,1fr)_7em] items-center gap-3 text-[15px]">
+        <li key={name} className="grid min-h-10 grid-cols-[8em_minmax(0,1fr)_7em] items-center gap-3 text-sm">
           <span className="leading-tight">{name}</span>
-          <span className="h-4 rounded-r bg-[var(--color-series-1)]" style={{ width: `${size * 100}%` }} />
-          <span className="text-right font-bold leading-tight">{text}</span>
+          <span className="h-3 bg-[var(--color-series-1)]" style={{ width: `${size * 100}%` }} />
+          <span className="text-right font-semibold leading-tight">{text}</span>
         </li>
       ))}
     </ul>

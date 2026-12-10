@@ -42,7 +42,7 @@ export function OtherForecasts({ forecast }: { forecast: Forecast }) {
           onChange={setYears}
         />
       </div>
-      <p className="text-[15px] text-[var(--color-muted)] lg:col-span-12">Solid line: what happened nationwide. Dotted line: the forecast.</p>
+      <p className="text-sm text-[var(--color-muted)] lg:col-span-12">Solid line: what happened nationwide. Dotted line: the forecast.</p>
       {charts.map(({ name, about, points, misses }) => (
         <Panel key={name} title={name} subtitle={about} className="lg:col-span-6">
           <ForecastChart points={points} misses={misses} format={format} formatTick={formatTick} height={210} />
@@ -110,7 +110,7 @@ export function OldRules({ classifier }: { classifier: Classifier }) {
           aria-label="Year"
           value={year}
           onChange={(event) => setYear(Number(event.target.value))}
-          className="mt-3 min-h-10 self-start rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-[15px]"
+          className="mt-3 min-h-10 self-start rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm"
         >
           {rules.picks.map((point) => (
             <option key={point.year}>{point.year}</option>

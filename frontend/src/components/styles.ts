@@ -1,9 +1,9 @@
 // Shared Tailwind class strings and chart styles.
 
 /** A dashboard panel. Padding is left to the panel. */
-export const panelClass = "min-w-0 rounded-[10px] border border-[var(--color-border)]";
-export const tileClass = "rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] p-4";
-export const tooltipStyle = { borderRadius: 8, border: "1px solid var(--color-border)", fontSize: 13 };
+export const panelClass = "min-w-0 rounded-sm border border-[var(--color-border)]";
+export const tileClass = "rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] p-4";
+export const tooltipStyle = { borderRadius: 2, border: "1px solid var(--color-border)", fontSize: 13 };
 
 // Recharts chrome: recessive axes and grid, text in the text inks (dataviz skill)
 export const axisTick = { fill: "var(--color-muted)", fontSize: 12 };

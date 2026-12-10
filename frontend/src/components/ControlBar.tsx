@@ -4,9 +4,9 @@ import { Pause, Play, RotateCcw } from "lucide-react";
 import type { DashboardFilters } from "../dashboard/filters";
 
 const buttonClass =
-  "h-11 rounded-lg border border-[var(--color-border)] bg-[var(--color-surface)] px-3.5 text-[15px] hover:border-[var(--color-muted)]";
+  "h-10 rounded-sm border border-[var(--color-border)] bg-[var(--color-surface)] px-3 text-sm hover:border-[var(--color-muted)]";
 const thumbClass =
-  "block h-[22px] w-[22px] cursor-grab rounded-full border-[3px] border-[var(--color-accent)] bg-[var(--color-surface)] shadow-[0_1px_3px_rgba(0,0,0,0.2)]";
+  "block h-[18px] w-[18px] cursor-grab rounded-full border-2 border-[var(--color-accent)] bg-[var(--color-surface)]";
 
 interface Props {
   filters: DashboardFilters;
@@ -26,7 +26,7 @@ export function ControlBar({ filters, firstYear, lastYear, states, playing, onYe
   return (
     <div className="sticky top-0 z-40 border-y border-[var(--color-border)] bg-[var(--color-surface)]">
       <div className="mx-auto flex max-w-[1360px] flex-wrap items-center gap-2 sm:gap-x-3 px-4 py-2 lg:gap-x-6">
-        <p className="whitespace-nowrap font-bold tabular-nums sm:text-lg lg:text-xl">
+        <p className="whitespace-nowrap font-semibold tabular-nums sm:text-lg">
           {firstYear} to {filters.year}
         </p>
         <button type="button" onClick={onPlay} className={`${buttonClass} flex items-center justify-center gap-2 sm:min-w-[96px]`}>
@@ -45,18 +45,18 @@ export function ControlBar({ filters, firstYear, lastYear, states, playing, onYe
             value={[filters.year]}
             onValueChange={([year]) => onYear(Math.max(year, firstYear + 1))}
           >
-            <Slider.Track className="relative h-1 flex-1 rounded-full bg-[var(--color-border)]">
-              <Slider.Range className="absolute h-full rounded-full bg-[var(--color-accent)]" />
+            <Slider.Track className="relative h-0.5 flex-1 bg-[var(--color-border)]">
+              <Slider.Range className="absolute h-full bg-[var(--color-accent)]" />
             </Slider.Track>
             <Slider.Thumb aria-label={`Compare ${firstYear} with`} className={thumbClass} />
           </Slider.Root>
           {/* Inset by half a handle, so each label sits under the handle's resting place */}
-          <div aria-hidden="true" className="relative mx-[11px] h-[18px] text-[13px] text-[var(--color-muted)]">
+          <div aria-hidden="true" className="relative mx-[9px] h-[18px] text-[13px] text-[var(--color-muted)]">
             {years.map((year, i) => (
               <span
                 key={year}
                 style={{ left: `${(i / (years.length - 1)) * 100}%` }}
-                className={`absolute -translate-x-1/2 ${year === firstYear || year === filters.year ? "font-bold text-[var(--color-ink)]" : ""} ${
+                className={`absolute -translate-x-1/2 ${year === firstYear || year === filters.year ? "font-semibold text-[var(--color-ink)]" : ""} ${
                   i % 2 === 1 ? "max-sm:hidden" : ""
                 }`}
               >

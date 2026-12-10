@@ -45,7 +45,7 @@ export function StateMap({ description, states, selected = null, onSelect }: Pro
               .map((geo) => {
                 const key = String(geo.id);
                 const outline =
-                  key === selected ? { stroke: "var(--color-ink)", strokeWidth: 3 } : { stroke: "var(--color-surface)", strokeWidth: 1 };
+                  key === selected ? { stroke: "var(--color-ink)", strokeWidth: 2 } : { stroke: "var(--color-surface)", strokeWidth: 1 };
                 const pointable = onSelect && states.has(key);
                 return (
                   <Geography
@@ -59,7 +59,7 @@ export function StateMap({ description, states, selected = null, onSelect }: Pro
                     onClick={pointable ? () => onSelect(key) : undefined}
                     style={{
                       default: { outline: "none", ...outline },
-                      hover: { outline: "none", ...outline, stroke: "var(--color-ink)", strokeWidth: key === selected ? 3 : 2 },
+                      hover: { outline: "none", ...outline, stroke: "var(--color-ink)", strokeWidth: key === selected ? 2 : 1.5 },
                       pressed: { outline: "none", ...outline },
                     }}
                   />
@@ -70,7 +70,7 @@ export function StateMap({ description, states, selected = null, onSelect }: Pro
       </ComposableMap>
       {label ? (
         <p
-          className="pointer-events-none absolute z-10 whitespace-pre rounded-md bg-[var(--color-ink)] px-3 py-1.5 text-sm text-white"
+          className="pointer-events-none absolute z-10 whitespace-pre rounded-sm bg-[var(--color-ink)] px-3 py-1.5 text-sm text-white"
           style={{
             left: position.x,
             top: position.y,
