@@ -14,24 +14,18 @@ import {
 import type {
   ClassifierDriftRow,
   ClassifierFamily,
-  ClassifierPoolSwapRow,
   Forecast,
   ForecastModel,
   ForecastTarget,
   ModelSelectionRow,
 } from "../data/types";
-import { barely, capitalize, signedChange, type Conclusion } from "./words";
+import { barely, capitalize, type Conclusion } from "./words";
 
 /** A model, what it showed, and its chart by year. */
 interface BestModel<Point> {
   name: string;
   conclusion: Conclusion;
   points: ({ year: number } & Point)[];
-}
-
-export interface DenialSplit {
-  conclusion: Conclusion;
-  parts: { name: string; points: string; share: number }[]; // none when there is no change to split
 }
 
 const CLOSE = 0.15; // a forecast within 15% of what happened came close
@@ -78,50 +72,62 @@ export const bestForecast = (forecast: Forecast): BestForecast | null => {
 export interface ForecastsCompared {
   conclusion: Conclusion;
   charts: { name: string; about: string; points: BestForecast["points"]; misses: Map<number, string> }[];
-  scores: { name: string; text: string; size: number }[]; // size: the bar's length, 0 to 1
-  rates: { subtitle: string; points: { year: number; effect: number }[] } | null; // what the interest rate model learned
+  scores: Score[];
+}
+
+/** How big a model's errors were, best first. */
+export interface Score {
+  name: string;
+  text: string; // "11% smaller" than the baseline's
+  size: number; // the bar's length, 0 to 1
 }
 
 // In the order their charts come
 const MODELS: { id: ForecastModel; about: string }[] = [
-  { id: "arima", about: "Learns each state’s own pattern." },
-  { id: "lightgbm", about: "Decision trees that learn from every state at once." },
-  { id: "rates_ridge", about: "Goes by last year’s growth and the change in the 10-year interest rate." },
-  { id: "naive", about: "The yardstick for the others." },
+  { id: "arima", about: "Learns each state’s own pattern from earlier years." },
+  { id: "lightgbm", about: "Many small decision trees that learn from every state at once." },
+  { id: "rates_ridge", about: "One formula: growth from last year’s growth and the change in interest rates." },
+  { id: "naive", about: "The baseline: assumes the last known number stays the same." },
 ];
 
-/** A model's errors against repeating the last known number's: 0.891 is "11% smaller". */
-const againstRepeating = (ratio: number): string =>
+/** A model's errors as a share of the baseline's: 0.891 is "11% smaller". */
+const againstBaseline = (ratio: number): string =>
   barely(ratio - 1) ? "about the same size" : `${fmtPercent(Math.abs(ratio - 1))} ${ratio < 1 ? "smaller" : "bigger"}`;
 
-/** The model's name inside a sentence. */
-const inSentence = (model: ForecastModel): string => (model === "rates_ridge" ? "the interest rate model" : MODEL_NAMES[model]);
+const scoreBars = (models: { name: string; isBaseline: boolean; ratio: number }[]): Score[] => {
+  const largest = Math.max(...models.map(({ ratio }) => ratio));
+  return models.map(({ name, isBaseline, ratio }) => ({
+    name,
+    text: isBaseline ? "The baseline" : capitalize(againstBaseline(ratio)),
+    size: ratio / largest,
+  }));
+};
 
-/** Every forecasting model side by side, for what it forecast and how far ahead. */
+/** The model's name inside a sentence. */
+const inSentence = (model: ForecastModel): string => (model === "rates_ridge" ? "the interest rate regression" : MODEL_NAMES[model]);
+
+/** The best model against the others, and a chart for each of those, for what they forecast and how far ahead. */
 export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, horizon: Horizon): ForecastsCompared => {
   const headline = bestChallenger(scoresFor(forecast.scores, "applications", 1, ALL_JURISDICTIONS));
   const scores = scoresFor(forecast.scores, target, horizon, ALL_JURISDICTIONS).sort((a, b) => a.mase_vs_naive - b.mase_vs_naive);
   const challengers = scores.filter(({ model }) => model !== "naive");
   const [best] = challengers;
-  const largest = Math.max(...scores.map((row) => row.mase_vs_naive));
 
   const rateEffects = forecast.backtest
     .filter(
       (row) =>
         row.target === target && row.horizon === horizon && row.model === "rates_ridge" && row.jurisdiction === NATIONAL,
     )
-    .flatMap(({ year, rate_effect }) => (rate_effect === null ? [] : [{ year, effect: rate_effect }]))
-    .sort((a, b) => a.year - b.year);
-  const effects = rateEffects.map(({ effect }) => effect);
-  const ratesNeverHurt = effects.length > 0 && effects.every((effect) => effect > 0 || barely(effect));
+    .flatMap(({ rate_effect }) => (rate_effect === null ? [] : [rate_effect]));
+  const ratesNeverHurt = rateEffects.length > 0 && rateEffects.every((effect) => effect > 0 || barely(effect));
 
   const what = target === "applications" ? "applications" : "money lent";
   const ahead = horizon === 1 ? "one year" : "three years";
 
-  const others = challengers.slice(1).map((row) => `${inSentence(row.model)}’s ${againstRepeating(row.mase_vs_naive)}`);
+  const others = challengers.slice(1).map((row) => `${inSentence(row.model)}’s ${againstBaseline(row.mase_vs_naive)}`);
   const detail = () =>
-    `Across the states, forecasting ${what} ${ahead} ahead, ${inSentence(best.model)}’s misses were ${againstRepeating(best.mase_vs_naive)} ` +
-    `than if it had repeated the last known number` +
+    `Across the states, forecasting ${what} ${ahead} ahead, ${inSentence(best.model)}’s misses were ${againstBaseline(best.mase_vs_naive)} ` +
+    `than assuming no change` +
     `${others.length > 0 ? `, ${others.join(" and ")}` : ""}.` +
     (best.model === "rates_ridge" && ratesNeverHurt
       ? " That isn’t thanks to interest rates: it never learned to expect a fall after they rose."
@@ -130,12 +136,12 @@ export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, ho
   return {
     conclusion: {
       answer:
-        best === undefined || best.mase_vs_naive >= 1 ? "No model beat repeating the last known number."
+        best === undefined || best.mase_vs_naive >= 1 ? "No model beat assuming no change."
         : best.model === headline?.model ? "No."
         : `Yes, ${inSentence(best.model)} did.`,
       detail: best === undefined ? "" : detail(),
     },
-    charts: MODELS.flatMap(({ id, about }) => {
+    charts: MODELS.filter(({ id }) => id !== headline?.model).flatMap(({ id, about }) => {
       const points = nationalForecasts(forecast.backtest, target, horizon, id);
       if (points.length === 0) return [];
       return [{
@@ -145,26 +151,14 @@ export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, ho
         misses: describeMisses(points),
       }];
     }),
-    scores: scores.map(({ model, mase_vs_naive }) => ({
-      name: MODEL_NAMES[model],
-      text: model === "naive" ? "The yardstick" : capitalize(againstRepeating(mase_vs_naive)),
-      size: mase_vs_naive / largest,
-    })),
-    rates:
-      rateEffects.length === 0
-        ? null
-        : {
-            subtitle:
-              `For each extra point of interest rate, it expected ${what} to change by ` +
-              `${signedChange(Math.min(...effects), "percent")} to ${signedChange(Math.max(...effects), "percent")} ` +
-              `over the next ${horizon === 1 ? "year" : "three years"}.`,
-            points: rateEffects,
-          },
+    scores: scoreBars(
+      scores.map(({ model, mase_vs_naive }) => ({ name: MODEL_NAMES[model], isBaseline: model === "naive", ratio: mase_vs_naive })),
+    ),
   };
 };
 
 const FAMILY_NAMES: Record<ClassifierFamily, string> = {
-  base_rate: "Same chance for everyone",
+  base_rate: "Same chance for all",
   logistic: "Logistic regression",
   hist_gradient_boosting: "Gradient boosting",
   random_forest: "Random forest",
@@ -196,47 +190,28 @@ export const bestClassifier = (drift: ClassifierDriftRow[], selection: ModelSele
 
 export interface ClassifiersCompared {
   conclusion: Conclusion;
-  kinds: string[]; // a row each, simplest first
-  tried: { kind: string; row: number; error: number; settings: string; chosen: boolean }[]; // row: spread out, so no dot hides another
+  scores: Score[];
 }
 
 const COMES_CLOSE = 0.005; // in log loss
 
-/** 0.030760453 -> "0.0308"; whole numbers and words stay as they are. */
-const fmtSetting = (value: unknown): string =>
-  typeof value === "number" && !Number.isInteger(value) ? value.toPrecision(3) : String(value);
-
-/** Every classifier tried on 2007's applications. */
+/** The best version of each kind of classifier, by its errors (log loss) on 2007's applications. */
 export const classifiersCompared = (selection: ModelSelectionRow[]): ClassifiersCompared => {
   const best = selection.filter((row) => row.best_in_family).sort((a, b) => a.mean_log_loss - b.mean_log_loss);
-  const [winner, second, ...rest] = best.filter(({ family }) => family !== "base_rate");
-  const everyone = best.find(({ family }) => family === "base_rate");
-  const error = (row: ModelSelectionRow) => row.mean_log_loss.toFixed(3);
+  const everyone = best.find(({ family }) => family === "base_rate")!; // the baseline is always tried
+  const models = best.filter((row) => row !== everyone);
+  const [winner, second] = models;
+  const against = (row: ModelSelectionRow) => againstBaseline(row.mean_log_loss / everyone.mean_log_loss);
   const name = (row: ModelSelectionRow) => FAMILY_NAMES[row.family].toLowerCase();
-  const families = (Object.keys(FAMILY_NAMES) as ClassifierFamily[]).filter((family) => selection.some((row) => row.family === family));
-
+  const others = models.slice(1).map((row) => `${name(row)}’s ${against(row)}`);
   return {
     conclusion: {
-      answer:
-        second.mean_log_loss - winner.mean_log_loss < COMES_CLOSE ? `No, but ${name(second)} came close.` : "No.",
-      detail:
-        `On 2007’s applications, ${name(winner)}’s error (its log loss) was ${error(winner)}` +
-        `, ${[second, ...rest].map((row) => `${name(row)}’s ${error(row)}`).join(" and ")}.` +
-        (everyone ? ` Giving everyone the same chance scores ${error(everyone)}.` : ""),
+      answer: second.mean_log_loss - winner.mean_log_loss < COMES_CLOSE ? `No, but ${name(second)} came close.` : "No.",
+      detail: `On 2007’s applications, ${name(winner)}’s errors were ${against(winner)} than giving everyone the same chance, ${others.join(" and ")}.`,
     },
-    kinds: families.map((family) => FAMILY_NAMES[family]),
-    tried: selection.map(({ family, candidate, params, mean_log_loss, chosen }) => {
-      const count = selection.filter((row) => row.family === family).length;
-      const spread = count > 1 ? (candidate / (count - 1) - 0.5) * 0.6 : 0;
-      const settings = Object.entries(JSON.parse(params) as Record<string, unknown>);
-      return {
-        kind: FAMILY_NAMES[family],
-        row: families.indexOf(family) + spread,
-        error: mean_log_loss,
-        settings: settings.map(([setting, value]) => `${setting} ${fmtSetting(value)}`).join(", "),
-        chosen,
-      };
-    }),
+    scores: scoreBars(
+      best.map((row) => ({ name: FAMILY_NAMES[row.family], isBaseline: row === everyone, ratio: row.mean_log_loss / everyone.mean_log_loss })),
+    ),
   };
 };
 
@@ -277,31 +252,3 @@ export const oldRules = (drift: ClassifierDriftRow[]): OldRules | null => {
   };
 };
 
-/** 0.119 -> "11.9 points" */
-const inPoints = (value: number): string => `${Math.abs(value * 100).toFixed(1)} points`;
-
-/** Why fewer were turned down: the Pool Swap in the latest year, against 2007. null when there are no years. */
-export const denialSplit = (rows: ClassifierPoolSwapRow[]): DenialSplit | null => {
-  if (rows.length === 0) return null;
-  const row = rows.reduce((latest, other) => (other.year > latest.year ? other : latest));
-
-  if (Math.abs(row.change) < 0.01) {
-    const detail = `By ${row.year}, the share turned down had barely changed since 2007.`;
-    return { conclusion: { answer: "There is no drop to explain.", detail }, parts: [] };
-  }
-  const explained = row.who_applied / row.change;
-  const part = explained < 0.45 ? "less than half" : explained > 0.55 ? "more than half" : "about half";
-  const drop = row.change < 0 ? "drop" : "rise";
-  return {
-    conclusion: {
-      answer: `Different people applying explains ${part} of the ${drop}.`,
-      detail:
-        `The share turned down ${row.change < 0 ? "fell" : "rose"} ${inPoints(row.change)} from 2007 to ${row.year}. ` +
-        `The rest of the ${drop} comes from something the records don’t show.`,
-    },
-    parts: [
-      { name: "Different people applying", points: inPoints(row.who_applied), share: explained },
-      { name: "Not explained", points: inPoints(row.unexplained), share: 1 - explained },
-    ],
-  };
-};

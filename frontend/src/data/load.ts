@@ -3,7 +3,6 @@ import type {
   Classifier,
   ClassifierCalibrationRow,
   ClassifierDriftRow,
-  ClassifierPoolSwapRow,
   Dashboard,
   Forecast,
   ForecastBacktestRow,
@@ -93,7 +92,3 @@ export async function loadClassifier(meta: Meta): Promise<Classifier | null> {
   ]);
   return drift && calibration && selection && { drift, calibration, selection };
 }
-
-/** The split of the change in the share turned down. Not published when its check failed. */
-export const loadPoolSwap = (meta: Meta): Promise<ClassifierPoolSwapRow[] | null> =>
-  loadRows<ClassifierPoolSwapRow>(meta, "classifier_pool_swap.json");

@@ -1,8 +1,5 @@
 // The charts that compare the forecasting models.
-import { Bar, CartesianGrid, ComposedChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { BestForecast, ForecastsCompared } from "../dashboard/models";
-import { signedChange } from "../dashboard/words";
-import { axisLine, axisTick, gridStroke, tooltipItemStyle, tooltipStyle } from "./styles";
+import type { BestForecast, Score } from "../dashboard/models";
 import { YearChart } from "./YearChart";
 
 interface ForecastChartProps {
@@ -29,8 +26,8 @@ export function ForecastChart({ points, misses, ...chart }: ForecastChartProps) 
   );
 }
 
-/** How big each model's misses were. */
-export function ScoreBars({ scores }: { scores: ForecastsCompared["scores"] }) {
+/** How big each model's errors were. */
+export function ScoreBars({ scores }: { scores: Score[] }) {
   return (
     <ul className="mt-3 flex flex-1 flex-col justify-around">
       {scores.map(({ name, text, size }) => (
@@ -41,43 +38,5 @@ export function ScoreBars({ scores }: { scores: ForecastsCompared["scores"] }) {
         </li>
       ))}
     </ul>
-  );
-}
-
-const STEP = 0.05;
-const percent = (value: number) => signedChange(value, "percent");
-
-/** What the interest rate model learned, for each year it forecast. */
-export function RateEffectChart({ points }: { points: NonNullable<ForecastsCompared["rates"]>["points"] }) {
-  // A gridline every 5%, always with zero
-  const effects = points.map(({ effect }) => effect);
-  const [low, high] = [Math.floor(Math.min(...effects, 0) / STEP), Math.ceil(Math.max(...effects, 0) / STEP)];
-  const ticks = Array.from({ length: high - low + 1 }, (_, i) => (low + i) * STEP);
-  return (
-    <div className="mt-auto pt-3.5" style={{ height: 230 }}>
-      <ResponsiveContainer>
-        <ComposedChart data={points} margin={{ top: 8, right: 16, bottom: 0, left: 0 }}>
-          <CartesianGrid stroke={gridStroke} vertical={false} />
-          <XAxis dataKey="year" tick={axisTick} axisLine={axisLine} tickLine={false} />
-          <YAxis
-            tick={axisTick}
-            axisLine={false}
-            tickLine={false}
-            width={52}
-            domain={[low * STEP, high * STEP]}
-            ticks={ticks}
-            tickFormatter={percent}
-          />
-          <ReferenceLine y={0} stroke="var(--color-axis)" />
-          <Tooltip
-            contentStyle={tooltipStyle}
-            itemStyle={tooltipItemStyle}
-            cursor={{ stroke: "var(--color-ink)" }}
-            formatter={(value) => percent(Number(value))}
-          />
-          <Bar dataKey="effect" name="Per extra point" fill="var(--color-series-1)" maxBarSize={56} radius={2} isAnimationActive={false} />
-        </ComposedChart>
-      </ResponsiveContainer>
-    </div>
   );
 }

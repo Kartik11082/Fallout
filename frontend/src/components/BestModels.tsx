@@ -14,8 +14,8 @@ export function BestForecast({ forecast }: { forecast: Forecast }) {
   return (
     <Section id="forecast" question="Can a model predict next year’s applications?" conclusion={best.conclusion}>
       <Panel
-        title={`${best.name}, one year ahead`}
-        subtitle="Applications nationwide. Each forecast used only earlier years. Dotted line: the forecast."
+        title={`${best.name}: applications, one year ahead`}
+        subtitle="Applications nationwide. Each forecast used only earlier years. Solid line: what happened. Dotted line: the forecast."
         className="lg:col-span-12"
       >
         <ForecastChart points={best.points} misses={best.misses} format={fmtCount} formatTick={fmtCountTick} />
