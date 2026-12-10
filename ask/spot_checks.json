@@ -6,5 +6,370 @@
     "checked": 10,
     "what": "Ask queries over the published mart_state_loan_mix.parquet against the JSON the page reads: national trends of Applications, Denial Rate and money lent; single values for 2009, 2012 and 2015; the top 10 states; a 51-state map; a loan-type breakdown; a two-state comparison. Every value matched."
   },
-  "questions": []
+  "questions": [
+    {
+      "date": "2026-12-10",
+      "question": "Compare Texas and Florida applications and denials",
+      "result": "answer",
+      "confidence": 0.94,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:TX",
+          "item_b": "state:FL",
+          "metric_2": "denial_rate",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare Texas and Florida in 2010",
+      "result": "answer",
+      "confidence": 0.9,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:TX",
+          "item_b": "state:FL",
+          "start_year": "2010",
+          "end_year": "2010"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare FHA loans in Texas and Florida",
+      "result": "answer",
+      "confidence": 0.83,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "originations",
+          "item_a": "state:TX",
+          "item_b": "state:FL",
+          "start_year": "2007",
+          "end_year": "2017",
+          "loan_type": "fha"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare FHA and VA loans in Georgia",
+      "result": "unsure",
+      "confidence": 0.76,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "originations",
+          "item_a": "loan_type:fha",
+          "item_b": "loan_type:va",
+          "start_year": "2007",
+          "end_year": "2017",
+          "state": "GA"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "How many applications and denials were there in 2009?",
+      "result": "answer",
+      "confidence": 0.98,
+      "state": {
+        "function": "single_value",
+        "params": {
+          "metric": "applications",
+          "metric_2": "denials",
+          "year": "2009"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Were people in Texas turned down more often than people in California?",
+      "result": "answer",
+      "confidence": 0.9,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "denial_rate",
+          "item_a": "state:TX",
+          "item_b": "state:CA",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Show me loans made and money lent since 2012",
+      "result": "answer",
+      "confidence": 0.85,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "originations",
+          "metric_2": "dollars_real",
+          "start_year": "2012",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Home purchase versus refinancing applications",
+      "result": "unsure",
+      "confidence": 0.78,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "loan_purpose:home_purchase",
+          "item_b": "loan_purpose:refinancing",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Which states had the most denials in 2009?",
+      "result": "answer",
+      "confidence": 0.97,
+      "state": {
+        "function": "rank_states",
+        "params": {
+          "metric": "denials",
+          "start_year": "2009",
+          "end_year": "2009",
+          "top_n": "10",
+          "order": "highest"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "How did Pennsylvania's applications and approval rate compare with Virginia's?",
+      "result": "answer",
+      "confidence": 0.93,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:PA",
+          "item_b": "state:VA",
+          "metric_2": "approval_rate",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Denials and applications in Georgia vs North Carolina between 2009 and 2014",
+      "result": "unsure",
+      "confidence": 0.5,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "denial_rate",
+          "item_a": "state:GA",
+          "item_b": "state:NC",
+          "metric_2": "applications",
+          "start_year": "2009",
+          "end_year": "2014"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Who lent more money in 2015, Colorado or Utah?",
+      "result": "answer",
+      "confidence": 0.91,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "dollars_real",
+          "item_a": "state:CO",
+          "item_b": "state:UT",
+          "start_year": "2015",
+          "end_year": "2015"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Is refinancing more common in Oregon or Washington?",
+      "result": "unsure",
+      "confidence": 0.53,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:OR",
+          "item_b": "state:WA",
+          "start_year": "2007",
+          "end_year": "2017",
+          "loan_purpose": "refinancing"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "VA loans in Hawaii and Alaska",
+      "result": "unsure",
+      "confidence": 0.58,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "originations",
+          "item_a": "state:HI",
+          "item_b": "state:AK",
+          "start_year": "2007",
+          "end_year": "2017",
+          "loan_type": "va"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "FHA versus conventional denial rates",
+      "result": "answer",
+      "confidence": 0.82,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "denial_rate",
+          "item_a": "loan_type:fha",
+          "item_b": "loan_type:conventional",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "How did 2008 compare to 2012 in Michigan?",
+      "result": "answer",
+      "confidence": 0.98,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "year:2008",
+          "item_b": "year:2012",
+          "state": "MI"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Applications and money lent in Nevada",
+      "result": "unsure",
+      "confidence": 0.67,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "metric_2": "dollars_real",
+          "start_year": "2007",
+          "end_year": "2017",
+          "state": "NV"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Did denials drop in Florida until 2012?",
+      "result": "answer",
+      "confidence": 0.97,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "denials",
+          "start_year": "2007",
+          "end_year": "2012",
+          "state": "FL"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare lending in Californa and Texas",
+      "result": "unsure",
+      "confidence": 0.58,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:CA",
+          "item_b": "state:TX",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare Black and white applicants in Georgia",
+      "result": "cannot",
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "difference between NY and CA loans",
+      "result": "unsure",
+      "confidence": 0.5,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "originations",
+          "item_a": "state:NY",
+          "item_b": "state:CA",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Number of loans and denials in Ohio in 2014",
+      "result": "answer",
+      "confidence": 0.94,
+      "state": {
+        "function": "single_value",
+        "params": {
+          "metric": "originations",
+          "metric_2": "denials",
+          "year": "2014",
+          "state": "OH"
+        }
+      },
+      "right": true
+    }
+  ]
 }

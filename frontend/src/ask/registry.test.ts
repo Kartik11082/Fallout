@@ -98,6 +98,43 @@ describe("defaults for what a question did not state", () => {
     });
   });
 
+  it("never draws a trend of one year: 'since 2012' runs to the last", () => {
+    expect(completeState("show_trend", { metric: "applications", start_year: "2012", end_year: "2012" }).params).toMatchObject({
+      start_year: "2012",
+      end_year: "2017",
+    });
+    expect(completeState("show_trend", { metric: "applications", start_year: "2017", end_year: "2017" }).params).toMatchObject({
+      start_year: "2007",
+      end_year: "2017",
+    });
+  });
+
+  it("compares over every year", () => {
+    expect(completeState("compare", { metric: "applications", item_a: "state:TX", item_b: "state:FL" }).params).toMatchObject({
+      start_year: "2007",
+      end_year: "2017",
+    });
+  });
+
+  it("compares two states on the share turned down, as the counts mostly show which is bigger", () => {
+    const states = { item_a: "state:TX", item_b: "state:FL" };
+    expect(completeState("compare", { metric: "applications", metric_2: "denials", ...states }).params).toMatchObject({
+      metric: "applications",
+      metric_2: "denial_rate",
+    });
+    expect(completeState("compare", { metric: "denials", item_a: "loan_type:fha", item_b: "loan_type:va" }).params.metric).toBe("denials");
+  });
+
+  it("drops what means nothing: a second measure that is the first, or a filter on what is compared", () => {
+    expect(completeState("show_trend", { metric: "denials", metric_2: "denials" }).params).not.toHaveProperty("metric_2");
+    expect(
+      completeState("compare", { metric: "denials", metric_2: "denial_rate", item_a: "state:TX", item_b: "state:FL", state: "TX" }).params,
+    ).toEqual({ metric: "denial_rate", item_a: "state:TX", item_b: "state:FL", start_year: "2007", end_year: "2017" });
+    const years = completeState("compare", { metric: "denials", item_a: "year:2017", item_b: "year:2009", start_year: "2017", end_year: "2009" });
+    expect(years.params).toEqual({ metric: "denials", item_a: "year:2017", item_b: "year:2009" });
+    expect(stateProblems(years)).toEqual([]);
+  });
+
   it("drops a parameter the function does not take", () => {
     expect(completeState("show_map", { metric: "denial_rate", state: "TX" }).params).toEqual({
       metric: "denial_rate",

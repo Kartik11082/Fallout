@@ -20,7 +20,8 @@ type Answer =
   | { status: "working" }
   | { status: "message"; text: string }
   | { status: "term"; term: string; definition: string }
-  | { status: "chart"; state: ChartState; query: Query; rows: Row[] };
+  | { status: "unsure"; state: ChartState } // Jev's best guess
+  | { status: "chart"; state: ChartState; charts: { query: Query; rows: Row[] }[] }; // one per measure
 
 const MESSAGES = {
   cannot: "I can't answer that one, but you can try one of the questions above.",
@@ -56,18 +57,18 @@ export function Search({ destinationOf, goTo }: Props) {
       const definition = glossary.get(term);
       return definition === undefined ? fail("cannot", `no definition of ${term}`) : setAnswer({ status: "term", term, definition });
     }
-    const query = compileState(state);
-    if (query === null) {
+    const queries = compileState(state);
+    if (queries.length === 0) {
       setText("");
       return setAnswer({ status: "idle" }); // "start over"
     }
     setAnswer({ status: "working" });
     try {
       const { runQuery } = await import("../ask/duckdb"); // DuckDB loads on first use only
-      const rows = await runQuery(query.sql);
+      const charts = await Promise.all(queries.map(async (query) => ({ query, rows: await runQuery(query.sql) })));
       if (ticket !== latest.current) return;
-      if (rows.length === 0) fail("cannot", "the query returned no rows");
-      else setAnswer({ status: "chart", state, query, rows });
+      if (charts.some(({ rows }) => rows.length === 0)) fail("cannot", "the query returned no rows");
+      else setAnswer({ status: "chart", state, charts });
     } catch (error) {
       if (ticket === latest.current) fail("error", error);
     }
@@ -80,6 +81,7 @@ export function Search({ destinationOf, goTo }: Props) {
     const reply = await askQuestion(question);
     if (ticket !== latest.current) return;
     if (reply.status === "answer") void show(reply.state);
+    else if (reply.status === "unsure") setAnswer(reply);
     else fail(reply.status, reply.reason);
   };
 
@@ -140,6 +142,15 @@ export function Search({ destinationOf, goTo }: Props) {
       <div aria-live="polite" className={`mx-auto max-w-[1360px] ${answer.status === "idle" ? "" : "mt-6"}`}>
         {answer.status === "working" ? <p className="text-[var(--color-muted)]">Looking that up…</p> : null}
         {answer.status === "message" ? <p>{answer.text}</p> : null}
+        {answer.status === "unsure" ? (
+          <p>
+            Did you mean{" "}
+            <button type="button" onClick={() => void show(answer.state)} className="text-left text-[var(--color-accent)] underline underline-offset-4">
+              {describeState(answer.state)}
+            </button>
+            ?
+          </p>
+        ) : null}
         {answer.status === "term" ? (
           <div className="max-w-[720px]">
             <h2 className="text-lg font-semibold leading-tight">{answer.term}</h2>
@@ -150,7 +161,14 @@ export function Search({ destinationOf, goTo }: Props) {
       </div>
       {answer.status === "chart" ? (
         <div className="mx-auto mt-4 max-w-[1360px]">
-          <AnswerChart query={answer.query} rows={answer.rows} />
+          <div className={`grid grid-cols-1 gap-6 ${answer.charts.length > 1 ? "lg:grid-cols-2" : ""}`}>
+            {answer.charts.map(({ query, rows }) => (
+              <div key={query.metric.id} className="min-w-0">
+                {answer.charts.length > 1 ? <h3 className="mb-2 font-semibold">{query.metric.label}</h3> : null}
+                <AnswerChart query={query} rows={rows} />
+              </div>
+            ))}
+          </div>
           {destination ? (
             <button
               type="button"

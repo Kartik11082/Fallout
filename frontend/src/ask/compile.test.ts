@@ -74,8 +74,8 @@ afterAll(() => {
 const answer = async (fn: string, stated: Record<string, string>): Promise<Record<string, unknown>[]> => {
   const state = completeState(fn, stated);
   expect(stateProblems(state)).toEqual([]);
-  const query = compileState(state);
-  if (query === null) throw new Error(`${fn} has no SQL`);
+  const [query] = compileState(state);
+  if (query === undefined) throw new Error(`${fn} has no SQL`);
   const reader = await connection.runAndReadAll(query.sql);
   return reader
     .getRowObjectsJS()
@@ -116,7 +116,7 @@ describe("rank_states", () => {
 
 describe("compare", () => {
   it("two states, recomputing each rate from its own counts", async () => {
-    expect(await answer("compare", { metric: "denial_rate", item_a: "state:TX", item_b: "state:CA" })).toEqual([
+    expect(await answer("compare", { metric: "denial_rate", item_a: "state:TX", item_b: "state:CA", start_year: "2017" })).toEqual([
       { item: "California", value: 58 / 170 },
       { item: "Texas", value: 23 / 130 },
     ]);
@@ -130,9 +130,30 @@ describe("compare", () => {
   });
 
   it("two loan types", async () => {
-    expect(await answer("compare", { metric: "applications", item_a: "loan_type:fha", item_b: "loan_type:conventional" })).toEqual([
+    expect(await answer("compare", { metric: "applications", item_a: "loan_type:fha", item_b: "loan_type:conventional", start_year: "2017" })).toEqual([
       { item: "Conventional", value: 305 },
       { item: "FHA", value: 75 },
+    ]);
+  });
+
+  it("year by year, when the question covers more than one", async () => {
+    expect(await answer("compare", { metric: "applications", item_a: "state:TX", item_b: "state:CA" })).toEqual([
+      { year: 2016, item: "California", value: 200 },
+      { year: 2016, item: "Texas", value: 150 },
+      { year: 2017, item: "California", value: 200 },
+      { year: 2017, item: "Texas", value: 160 },
+    ]);
+  });
+
+  it("for one loan type or one state", async () => {
+    const states = { item_a: "state:TX", item_b: "state:CA", start_year: "2017" };
+    expect(await answer("compare", { metric: "applications", ...states, loan_type: "fha" })).toEqual([
+      { item: "California", value: 20 },
+      { item: "Texas", value: 40 },
+    ]);
+    expect(await answer("compare", { metric: "applications", item_a: "year:2016", item_b: "year:2017", state: "TX" })).toEqual([
+      { item: "2016", value: 150 },
+      { item: "2017", value: 160 },
     ]);
   });
 });
@@ -176,6 +197,16 @@ describe("show_map", () => {
   });
 });
 
+describe("two measures", () => {
+  it("get a query each", () => {
+    const state = completeState("compare", { metric: "applications", metric_2: "denials", item_a: "state:TX", item_b: "state:CA" });
+    expect(compileState(state).map(({ metric, shape }) => [metric.id, shape])).toEqual([
+      ["applications", "lines"],
+      ["denial_rate", "lines"],
+    ]);
+  });
+});
+
 describe("every metric in every function", () => {
   const STATED: Record<string, Record<string, string>> = {
     show_trend: {},
@@ -195,7 +226,7 @@ describe("every metric in every function", () => {
   });
 
   it("draws no data for define_term and reset_view", () => {
-    expect(compileState(completeState("define_term", { term: "denial_rate" }))).toBeNull();
-    expect(compileState(completeState("reset_view", {}))).toBeNull();
+    expect(compileState(completeState("define_term", { term: "denial_rate" }))).toEqual([]);
+    expect(compileState(completeState("reset_view", {}))).toEqual([]);
   });
 });

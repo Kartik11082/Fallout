@@ -8,7 +8,9 @@ export const optionLabel = (list: string, id: string | undefined): string | unde
 /** "Denial Rate · 2007–2017 · Texas · FHA, Refinancing loans" */
 export const describeState = (state: ChartState): string => {
   const p = state.params;
-  const metric = findMetric(p.metric)?.label ?? p.metric;
+  if (state.function === "define_term") return `What “${optionLabel("term", p.term)}” means`;
+  if (state.function === "reset_view") return "Start over";
+  const metric = [p.metric, p.metric_2].flatMap((id) => findMetric(id)?.label ?? []).join(" and ");
   const range = p.start_year === p.end_year ? p.start_year : `${p.start_year}–${p.end_year}`;
   const loans = [optionLabel("loan_type", p.loan_type), optionLabel("loan_purpose", p.loan_purpose)].filter(Boolean);
   const loanText = loans.length > 0 ? `${loans.join(", ")} loans` : "";
@@ -18,7 +20,8 @@ export const describeState = (state: ChartState): string => {
   if (state.function === "show_map") where = "map of the states";
   if (state.function === "compare") {
     const [a, b] = [splitItem(p.item_a), splitItem(p.item_b)];
-    where = `${optionLabel(a.kind, a.id)} and ${optionLabel(b.kind, b.id)}`;
+    const items = `${optionLabel(a.kind, a.id)} and ${optionLabel(b.kind, b.id)}`;
+    where = p.state === undefined ? items : `${items} · ${where}`;
     if (a.kind === "year") years = "";
   }
   if (state.function === "breakdown") where = `${where}, by ${optionLabel("split", p.split)?.toLowerCase()}`;

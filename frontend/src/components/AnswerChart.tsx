@@ -3,8 +3,9 @@ import { Bar, BarChart, CartesianGrid, LabelList, Line, LineChart, ResponsiveCon
 import type { Query } from "../ask/compile";
 import type { Row } from "../ask/duckdb";
 import type { MetricKind } from "../ask/registry";
-import { fmtDollars000s, fmtInt, fmtMillions, fmtRate } from "../data/format";
+import { fmtDollars000s, fmtInt, fmtRate } from "../data/format";
 import { axisLine, axisTick, gridStroke, tileClass, tooltipItemStyle, tooltipStyle } from "./styles";
+import { Legend } from "./Legend";
 import { StateMap } from "./StateMap";
 
 const formatValue = (kind: MetricKind, value: Row[string]): string => {
@@ -17,7 +18,7 @@ const formatValue = (kind: MetricKind, value: Row[string]): string => {
 const formatAxis = (kind: MetricKind, value: number): string => {
   if (kind === "rate") return fmtRate(value, 0);
   if (kind === "dollars") return fmtDollars000s(value);
-  return value >= 1_000_000 ? fmtMillions(value) : fmtInt(value);
+  return value >= 1_000_000 ? `${Number((value / 1_000_000).toFixed(2))}M` : fmtInt(value); // 1.35M, not a rounded 1.4M
 };
 
 function ValueTile({ label, value }: { label: string; value: string }) {
@@ -65,6 +66,42 @@ function AnswerMap({ rows, kind, label }: { rows: Row[]; kind: MetricKind; label
   );
 }
 
+const LINE_COLORS = ["var(--color-series-1)", "var(--color-neutral)"];
+
+interface LinesProps {
+  rows: Row[];
+  lines: { key: string; name: string }[]; // at most two
+  tick: (value: number) => string;
+  tooltip: (value: unknown) => string;
+}
+
+function LinesOverTime({ rows, lines, tick, tooltip }: LinesProps) {
+  return (
+    <div style={{ height: 300 }}>
+      <ResponsiveContainer>
+        <LineChart data={rows} margin={{ top: 8, right: 24, bottom: 8, left: 0 }}>
+          <CartesianGrid stroke={gridStroke} vertical={false} />
+          <XAxis dataKey="year" tick={axisTick} axisLine={axisLine} tickLine={false} />
+          <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={tick} />
+          <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} formatter={tooltip} />
+          {lines.map(({ key, name }, i) => (
+            <Line
+              key={key}
+              dataKey={key}
+              name={name}
+              stroke={LINE_COLORS[i]}
+              strokeWidth={2}
+              dot={{ r: 3 }}
+              activeDot={{ r: 4 }}
+              isAnimationActive={false}
+            />
+          ))}
+        </LineChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
+
 export function AnswerChart({ query, rows }: { query: Query; rows: Row[] }) {
   const { kind, label } = query.metric;
   const tick = (value: number) => formatAxis(kind, value);
@@ -84,27 +121,21 @@ export function AnswerChart({ query, rows }: { query: Query; rows: Row[] }) {
     case "map":
       return <AnswerMap rows={rows} kind={kind} label={label} />;
     case "line":
+      return <LinesOverTime rows={rows} lines={[{ key: "value", name: label }]} tick={tick} tooltip={tooltip} />;
+    case "lines": {
+      const names = [...new Set(rows.map((row) => String(row.item)))];
+      // One row per year, with a column for each of the two things compared
+      const years = [...new Set(rows.map((row) => row.year))].map((year) => ({
+        year,
+        ...Object.fromEntries(rows.filter((row) => row.year === year).map((row) => [String(row.item), row.value])),
+      }));
       return (
-        <div style={{ height: 300 }}>
-          <ResponsiveContainer>
-            <LineChart data={rows} margin={{ top: 8, right: 24, bottom: 8, left: 0 }}>
-              <CartesianGrid stroke={gridStroke} vertical={false} />
-              <XAxis dataKey="year" tick={axisTick} axisLine={axisLine} tickLine={false} />
-              <YAxis tick={axisTick} axisLine={false} tickLine={false} width={64} tickFormatter={tick} />
-              <Tooltip contentStyle={tooltipStyle} itemStyle={tooltipItemStyle} formatter={tooltip} />
-              <Line
-                dataKey="value"
-                name={label}
-                stroke="var(--color-series-1)"
-                strokeWidth={2}
-                dot={{ r: 3 }}
-                activeDot={{ r: 4 }}
-                isAnimationActive={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </div>
+        <>
+          <Legend items={names.map((name, i) => ({ name, color: LINE_COLORS[i] }))} />
+          <LinesOverTime rows={years} lines={names.map((name) => ({ key: name, name }))} tick={tick} tooltip={tooltip} />
+        </>
       );
+    }
     case "ranking":
     case "parts":
       return (

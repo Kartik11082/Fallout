@@ -19,7 +19,7 @@ export async function askQuestion(question: string): Promise<AskReply> {
   const body = (await response.json().catch(() => null)) as AskReply | null;
   if (body === null || !("status" in body)) return { status: "unavailable", reason: `HTTP ${response.status}` };
   // The function already checked the state; the page checks again before building SQL from it
-  if (body.status === "answer" && stateProblems(body.state).length > 0) {
+  if ((body.status === "answer" || body.status === "unsure") && stateProblems(body.state).length > 0) {
     return { status: "cannot", reason: "the answer did not pass the page's checks" };
   }
   return body;

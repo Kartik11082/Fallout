@@ -10,7 +10,7 @@
 
 import { answerQuestion, type AskReply } from "../src/ask/jev.js";
 
-const STATUS: Record<AskReply["status"], number> = { answer: 200, cannot: 200, rejected: 400, unavailable: 503 };
+const STATUS: Record<AskReply["status"], number> = { answer: 200, unsure: 200, cannot: 200, rejected: 400, unavailable: 503 };
 
 const reply = (body: AskReply): Response =>
   new Response(JSON.stringify(body), {
@@ -34,7 +34,7 @@ export async function POST(request: Request): Promise<Response> {
   console.log(JSON.stringify({
     status: body.status,
     inputTokens,
-    confidence: body.status === "answer" ? body.confidence : undefined,
+    confidence: body.status === "answer" || body.status === "unsure" ? body.confidence : undefined,
     reason: body.status === "unavailable" ? body.reason : undefined, // such as the gateway's HTTP status
   }));
   return reply(body);

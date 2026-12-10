@@ -45,6 +45,14 @@ describe("finding the states and years a question names", () => {
   });
 });
 
+describe("state abbreviations", () => {
+  it("count in capitals only, as 'in' and 'or' are words", () => {
+    expect(namedIn("Compare TX and FL").state).toEqual(["FL", "TX"]);
+    expect(namedIn("loans in Ohio or me").state).toEqual(["OH"]);
+    expect(namedIn("DC").state).toEqual(["DC"]);
+  });
+});
+
 describe("the short Jev request", () => {
   const ids = (question: string, name: string) => Object.keys(buildJevRequest(question).questions[name]?.criteria ?? {});
 
@@ -116,9 +124,33 @@ describe("reading Jev's answers", () => {
     expect(readJevAnswers({ function: choice("none") })).toMatchObject({ status: "cannot" });
   });
 
-  it("refuses below 0.8 Call Confidence", () => {
+  it("asks whether it understood between 0.5 and 0.8 Call Confidence", () => {
+    const { state } = readJevAnswers(rankAnswers()) as { state: unknown };
     const answers = { ...rankAnswers(), metric: choice("denials", 0.55) };
-    expect(readJevAnswers(answers)).toEqual({ status: "cannot", reason: "Call Confidence 0.55 is below 0.8" });
+    expect(readJevAnswers(answers)).toEqual({ status: "unsure", state, confidence: 0.55 });
+  });
+
+  it("refuses below 0.5 Call Confidence", () => {
+    const answers = { ...rankAnswers(), metric: choice("denials", 0.45) };
+    expect(readJevAnswers(answers)).toEqual({ status: "cannot", reason: "Call Confidence 0.45 is below 0.5" });
+  });
+
+  it("reads two measures for two states", () => {
+    const answers = {
+      function: choice("compare"),
+      metric: choice("applications"),
+      metric_2: choice("denial_rate"),
+      stated_metric_2: noul(0.9),
+      item_a: choice("state:TX"),
+      item_b: choice("state:FL"),
+      state: choice("TX", 0.3),
+      stated_state: noul(0.7), // it names two, so neither is a filter, and the doubt doesn't count
+    };
+    expect(readJevAnswers(answers)).toMatchObject({
+      status: "answer",
+      confidence: 0.95,
+      state: { function: "compare", params: { metric: "applications", metric_2: "denial_rate", item_a: "state:TX", item_b: "state:FL" } },
+    });
   });
 
   it("refuses a state that breaks a business rule", () => {
@@ -199,7 +231,7 @@ describe("answering a question", () => {
   });
 
   it("does not ask again when nothing fits or Jev is unsure", async () => {
-    const unsure = { function: choice("single_value", 0.5), metric: choice("denials") };
+    const unsure = { function: choice("single_value", 0.4), metric: choice("denials") };
     for (const answers of [{ ...unsure, function: choice("none") }, unsure]) {
       const { post, sent } = gatewayInTurn(answers);
       expect((await answerQuestion("Who is the president?", "token", post)).reply.status).toBe("cannot");

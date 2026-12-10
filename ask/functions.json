@@ -14,7 +14,7 @@
       "label": "Originations",
       "kind": "count",
       "sql": "SUM(originations)",
-      "description": "Originations: loans made. Use this for any question about loans (how many loans, the fewest loans, FHA loans over the years) unless it asks about applications, denials or money"
+      "description": "Originations: loans made. Use this for any question about loans (how many loans, the fewest loans, FHA loans over the years, FHA against VA loans) unless it asks about applications, denials or money"
     },
     {
       "id": "denials",
@@ -28,7 +28,7 @@
       "label": "Denial Rate",
       "kind": "rate",
       "sql": "SUM(denials) / NULLIF(SUM(decided_applications), 0)",
-      "description": "Denial Rate: share of decided applications that were denied (how often lenders said no)"
+      "description": "Denial Rate: share of decided applications that were denied (how often lenders said no, or who was turned down more often)"
     },
     {
       "id": "approval_rate",
@@ -598,7 +598,12 @@
   "parameters": {
     "metric": {
       "values": "metric",
-      "question": "Which measure does the question ask about? If it only names a loan type, loan purpose or place, with no word such as loans, money or denials, choose applications."
+      "question": "Which measure does the question ask about? If it asks about two, choose the one named first. If it only names a loan type, loan purpose or place, with no word such as loans, money or denials, choose applications."
+    },
+    "metric_2": {
+      "values": "metric",
+      "question": "The question may ask about two measures, such as applications and denials. Which one is named second?",
+      "stated": "Does the question ask about two different measures, such as applications and denials?"
     },
     "start_year": {
       "values": "year",
@@ -642,11 +647,11 @@
     },
     "item_a": {
       "values": "compare_item",
-      "question": "What is the first of the two things being compared?"
+      "question": "What is the first of the two things being compared? Both are of one kind: two states, two years, two loan types or two loan purposes."
     },
     "item_b": {
       "values": "compare_item",
-      "question": "What is the second of the two things being compared?"
+      "question": "What is the second of the two things being compared? Both are of one kind: two states, two years, two loan types or two loan purposes."
     },
     "split": {
       "values": "split",
@@ -678,6 +683,7 @@
         "metric"
       ],
       "optional": [
+        "metric_2",
         "start_year",
         "end_year",
         "state",
@@ -705,28 +711,31 @@
     },
     {
       "id": "compare",
-      "description": "A measure for exactly two states, two years, two loan types or two loan purposes, side by side",
+      "description": "One or two measures for exactly two states, two years, two loan types or two loan purposes, against each other",
       "required": [
         "metric",
         "item_a",
         "item_b"
       ],
       "optional": [
+        "metric_2",
         "start_year",
-        "end_year"
+        "end_year",
+        "state",
+        "loan_type",
+        "loan_purpose"
       ],
-      "defaults": {
-        "start_year": "2017"
-      }
+      "hint": "Use this whenever the question names two states, two years to set against each other, two loan types or two loan purposes: compare them, which of the two is higher, one versus the other, or both over time"
     },
     {
       "id": "single_value",
-      "description": "One number: a measure for one year, for the nation or one state, loan type or loan purpose",
+      "description": "One number, or one for each of two measures, for one year, for the nation or one state, loan type or loan purpose",
       "hint": "Use this for what percentage of applications were denied, approved or became loans, but not for what percentage were one loan type or purpose",
       "required": [
         "metric"
       ],
       "optional": [
+        "metric_2",
         "year",
         "state",
         "loan_type",

@@ -6,10 +6,6 @@ const MISSING = "—";
 export const fmtInt = (value: number | null): string =>
   value === null ? MISSING : value.toLocaleString("en-US");
 
-/** 12056034 -> "12.1M" */
-export const fmtMillions = (value: number | null): string =>
-  value === null ? MISSING : `${(value / 1_000_000).toFixed(1)}M`;
-
 /** A rate stored as a 0-1 fraction: 0.2059 -> "20.6%" */
 export const fmtRate = (rate: number | null, digits = 1): string =>
   rate === null || Number.isNaN(rate) ? MISSING : `${(rate * 100).toFixed(digits)}%`;

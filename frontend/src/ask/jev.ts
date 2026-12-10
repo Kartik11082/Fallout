@@ -9,12 +9,14 @@
 //
 // Relative imports end in .js so plain Node can load this file once Vercel compiles it.
 
-import { completeState, findFunction, optionsFor, registry, splitItem, stateProblems, type ChartState, type Option } from "./registry.js";
+import { completeState, findFunction, optionsFor, pointlessIn, registry, splitItem, stateProblems, type ChartState, type Option } from "./registry.js";
 
 export const GATEWAY_URL = "https://ai-gateway.vercel.sh/typesafe/v1/systemone";
 export const JEV_MODEL = "typesafe-ai/jev";
 export const MAX_QUESTION_LENGTH = 300; // spec 8.2 step 1
-export const CALL_CONFIDENCE_THRESHOLD = 0.8; // spec 8.2: a starting point, tuned in spot checks
+// spec 8.2: starting points, tuned in spot checks
+export const CALL_CONFIDENCE_THRESHOLD = 0.8; // answer from here up
+export const UNSURE_THRESHOLD = 0.5; // ask "did you mean" from here up
 
 const NO_FUNCTION_FITS = "no Ask Function fits";
 const LOW_CONFIDENCE = "Call Confidence";
@@ -39,11 +41,12 @@ export type JevAnswer =
 /** What the function sends back to the browser. */
 export type AskReply =
   | { status: "answer"; state: ChartState; confidence: number }
+  | { status: "unsure"; state: ChartState; confidence: number } // "Did you mean ...?"
   | { status: "cannot"; reason: string } // "I can't answer that"
   | { status: "rejected"; reason: string } // the question itself was not acceptable
   | { status: "unavailable"; reason: string }; // Jev, the gateway or the budget failed
 
-/** The states and years a question names, as option ids ("TX", "2010"). */
+/** The states and years a question names, as option ids ("TX", "2010"). A state's abbreviation counts only in capitals. */
 export const namedIn = (question: string): { state: string[]; year: string[] } => {
   // "Washington, D.C." is the District, not the state
   let text = question.toLowerCase().replace(/\b(washington,?\s+)?d\.?c\b/g, "district of columbia");
@@ -51,7 +54,7 @@ export const namedIn = (question: string): { state: string[]; year: string[] } =
   // Longest name first, and removed once found, so "West Virginia" is not also "Virginia"
   for (const option of [...registry.values.state].sort((a, b) => b.label!.length - a.label!.length)) {
     const name = new RegExp(`\\b${option.label!.toLowerCase()}\\b`, "g");
-    if (text.search(name) === -1) continue;
+    if (text.search(name) === -1 && !new RegExp(`\\b${option.id}\\b`).test(question)) continue;
     state.push(option.id);
     text = text.replace(name, " ");
   }
@@ -126,6 +129,7 @@ export const readJevAnswers = (answers: Record<string, JevAnswer>): AskReply => 
   const stated: Record<string, string> = {};
   const confidences = [picked.confidence];
   for (const name of [...fn.required, ...fn.optional]) {
+    if (pointlessIn(stated).includes(name)) continue;
     const optional = fn.optional.includes(name);
     const statedAnswer = answers[STATED_PREFIX + name];
     if (optional && !(statedAnswer?.type === "noul" && statedAnswer.noul > 0.5)) continue;
@@ -139,10 +143,10 @@ export const readJevAnswers = (answers: Record<string, JevAnswer>): AskReply => 
   const problems = stateProblems(state);
   if (problems.length > 0) return { status: "cannot", reason: problems.join("; ") };
   const confidence = Math.min(...confidences);
-  if (confidence < CALL_CONFIDENCE_THRESHOLD) {
-    return { status: "cannot", reason: `${LOW_CONFIDENCE} ${confidence.toFixed(2)} is below ${CALL_CONFIDENCE_THRESHOLD}` };
+  if (confidence < UNSURE_THRESHOLD) {
+    return { status: "cannot", reason: `${LOW_CONFIDENCE} ${confidence.toFixed(2)} is below ${UNSURE_THRESHOLD}` };
   }
-  return { status: "answer", state, confidence };
+  return { status: confidence < CALL_CONFIDENCE_THRESHOLD ? "unsure" : "answer", state, confidence };
 };
 
 /** Send one request to Jev and read its answers. */

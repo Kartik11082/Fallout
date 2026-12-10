@@ -14,7 +14,7 @@ export const TABLE = "mart_state_loan_mix";
 // territories ("60" and up), as the dashboard does (isStateOrDC)
 const STATES_AND_DC = "state_key BETWEEN '01' AND '56'";
 
-export type Shape = "line" | "ranking" | "pair" | "number" | "parts" | "map";
+export type Shape = "line" | "lines" | "ranking" | "pair" | "number" | "parts" | "map";
 
 export interface Query {
   sql: string;
@@ -57,40 +57,38 @@ const lines = (...parts: (string | false)[]): string => parts.filter(Boolean).jo
 
 const whereClause = (conditions: string[]): string => `WHERE ${conditions.join("\n  AND ")}`;
 
-/** What each compared kind groups by, how it filters, and how it is named. */
-const compareSql = (params: Record<string, string>, value: string): string => {
+/** How the two compared things are named in the answer, and the WHERE condition that keeps them. */
+const comparedItems = (params: Record<string, string>): { label: string; where: string } => {
   const a = splitItem(params.item_a);
   const b = splitItem(params.item_b);
-  const range = yearRange(params);
   switch (a.kind) {
     case "state":
-      return lines(
-        `SELECT state_name AS item, ${value} AS value`,
-        `FROM ${TABLE}`,
-        whereClause([range, `state_key IN (${stateKey(a.id)}, ${stateKey(b.id)})`]),
-        "GROUP BY state_name",
-        "ORDER BY item",
-      );
+      return { label: "state_name", where: `state_key IN (${stateKey(a.id)}, ${stateKey(b.id)})` };
     case "year":
-      return lines(
-        `SELECT CAST(year AS VARCHAR) AS item, ${value} AS value`,
-        `FROM ${TABLE}`,
-        whereClause([`year IN (${year(a.id)}, ${year(b.id)})`]),
-        "GROUP BY year",
-        "ORDER BY item",
-      );
+      return { label: "CAST(year AS VARCHAR)", where: `year IN (${year(a.id)}, ${year(b.id)})` };
     case "loan_type":
     case "loan_purpose":
-      return lines(
-        `SELECT ${a.kind}_label AS item, ${value} AS value`,
-        `FROM ${TABLE}`,
-        whereClause([range, `${a.kind}_code IN (${code(a.kind, a.id)}, ${code(a.kind, b.id)})`]),
-        `GROUP BY ${a.kind}_label`,
-        "ORDER BY item",
-      );
+      return { label: `${a.kind}_label`, where: `${a.kind}_code IN (${code(a.kind, a.id)}, ${code(a.kind, b.id)})` };
     default:
       throw new Error(`cannot compare ${a.kind}`);
   }
+};
+
+/** Two values side by side, or year by year when the question covers more than one year. */
+const compareQuery = (params: Record<string, string>, value: string): { shape: Shape; sql: string } => {
+  const { label, where } = comparedItems(params);
+  const betweenYears = params.start_year === undefined; // the years are what is compared
+  const byYear = params.start_year !== params.end_year;
+  return {
+    shape: byYear ? "lines" : "pair",
+    sql: lines(
+      `SELECT ${byYear ? "year, " : ""}${label} AS item, ${value} AS value`,
+      `FROM ${TABLE}`,
+      whereClause([...(betweenYears ? [] : [yearRange(params)]), where, ...filters(params)]),
+      `GROUP BY ${byYear ? "year, " : ""}${label}`,
+      `ORDER BY ${byYear ? "year, " : ""}item`,
+    ),
+  };
 };
 
 const BREAKDOWN_ITEM: Record<string, { item: string; groupBy: string }> = {
@@ -102,13 +100,16 @@ const BREAKDOWN_ITEM: Record<string, { item: string; groupBy: string }> = {
   },
 };
 
-/** The SQL for a chart, or null for the functions that draw no data (define_term, reset_view). */
-export const compileState = (state: ChartState): Query | null => {
-  const { params } = state;
-  if (state.function === "define_term" || state.function === "reset_view") return null;
+/** The SQL for each measure's chart: none for the functions that draw no data (define_term, reset_view). */
+export const compileState = (state: ChartState): Query[] => {
+  if (state.function === "define_term" || state.function === "reset_view") return [];
+  return [state.params.metric, state.params.metric_2].filter((id) => id !== undefined).map((id) => compileMetric(state, id));
+};
 
-  const metric = findMetric(params.metric);
-  if (metric === undefined) throw new Error(`no metric ${params.metric}`);
+const compileMetric = (state: ChartState, metricId: string): Query => {
+  const { params } = state;
+  const metric = findMetric(metricId);
+  if (metric === undefined) throw new Error(`no metric ${metricId}`);
   const value = metric.sql;
 
   switch (state.function) {
@@ -138,7 +139,7 @@ export const compileState = (state: ChartState): Query | null => {
         ),
       };
     case "compare":
-      return { shape: "pair", metric, sql: compareSql(params, value) };
+      return { metric, ...compareQuery(params, value) };
     case "single_value":
       return {
         shape: "number",
