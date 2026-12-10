@@ -146,3 +146,8 @@ select {
     transition: none;
   }
 }
+
+/* Pointing at a year marks it on every yearly chart, but only the chart pointed at shows its numbers */
+.year-chart:not(:hover, :focus-within) .recharts-tooltip-wrapper {
+  display: none;
+}

@@ -41,7 +41,7 @@ export const testData = (): Dashboard =>
   ({
     meta: { schema_version: 1, generated_at: "2026-12-09T00:00:00Z", years_loaded: [2007, 2008, 2009], files: {} },
     yearly: [
-      country(2007, { applications: 21_400_000, decided: 1000, denials: 325, originations: 10_400_000, dollars: 2_440_000_000 }),
+      country(2007, { applications: 21_400_000, decided: 1000, denials: 324, originations: 10_400_000, dollars: 2_440_000_000 }),
       country(2008, { applications: 10_100_000, decided: 1000, denials: 300, originations: 6_000_000, dollars: 1_440_000_000 }),
       country(2009, { applications: 12_056_034, decided: 1000, denials: 206, originations: 7_300_000, dollars: 1_924_816_887 }),
     ],

@@ -43,7 +43,15 @@ export const fmtMoney000s = (thousands: number): string => {
   return `$${Math.round(thousands / 1e3)}M`;
 };
 
-/** [2012, 2016] -> "2012 and 2016";[2012, 2015, 2016] -> "2012, 2015 and 2016" */
+/** fmtCount and fmtMoney000s for a chart's axis, without needless zeros: "10M", "$1.5T", "$0" */
+export const fmtCountTick = (value: number): string => fmtCount(value).replace(".0", "");
+export const fmtMoneyTick = (thousands: number): string => {
+  if (thousands === 0) return "$0";
+  if (thousands >= 1e9) return `$${(thousands / 1e9).toFixed(1)}T`;
+  return fmtMoney000s(thousands).replace(".0", "");
+};
+
+/** [2012, 2016] -> "2012 and 2016"; [2012, 2015, 2016] -> "2012, 2015 and 2016" */
 export const fmtList = (items: (string | number)[]): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 

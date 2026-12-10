@@ -6,6 +6,7 @@ import { buildView } from "../dashboard/view";
 import { isStateOrDC } from "../data/select";
 import type { Dashboard } from "../data/types";
 import { ControlBar } from "./ControlBar";
+import { DenialSection } from "./DenialSection";
 import { Headlines } from "./Headlines";
 import { MapSection } from "./MapSection";
 import { usePlay } from "./usePlay";
@@ -45,6 +46,7 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
     .filter((row) => row.year === lastYear && isStateOrDC(row.state_key))
     .map((row) => ({ key: row.state_key, name: row.state_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  const place = states.find(({ key }) => key === filters.state)?.name ?? null;
   const view = buildView(data, filters);
 
   return (
@@ -70,6 +72,9 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
         <Headlines headlines={view.headlines} />
         <Section question="Where did lending fall?">
           <MapSection view={view} filters={filters} changeFilters={changeFilters} />
+        </Section>
+        <Section question="Did people stop applying, or did lenders say no?">
+          <DenialSection view={view} years={filters.years} place={place} />
         </Section>
       </main>
     </>

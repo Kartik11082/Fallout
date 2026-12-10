@@ -132,3 +132,50 @@ describe("the ranking", () => {
     expect(view({ years: [2007, 2008], measure: "applications" }).ranking.top.title).toBe("Smallest falls");
   });
 });
+
+describe("applications", () => {
+  it("says how far they fell, with the highest and lowest years", () => {
+    expect(view().applications).toEqual({
+      title: "Applications fell 44%.",
+      subtitle: "Highest in 2007 at 21.4M, lowest in 2008 at 10.1M.",
+      points: [
+        { year: 2007, value: 21_400_000 },
+        { year: 2008, value: 10_100_000 },
+        { year: 2009, value: 12_056_034 },
+      ],
+    });
+  });
+
+  it("looks for the highest and lowest only within the chosen years", () => {
+    expect(view({ years: [2008, 2009] }).applications).toMatchObject({
+      title: "Applications rose 19%.",
+      subtitle: "Highest in 2009 at 12.1M, lowest in 2008 at 10.1M.",
+    });
+  });
+
+  it("names the chosen state", () => {
+    expect(view({ state: northDakota }).applications.title).toBe("Applications in North Dakota barely changed.");
+  });
+});
+
+describe("the share turned down", () => {
+  it("falls", () => {
+    expect(view().turnedDown).toEqual({
+      title: "Lenders turned down a smaller share of applications.",
+      subtitle: "32 of every 100 applications in 2007, 21 in 2009.",
+      points: [
+        { year: 2007, value: 0.324 },
+        { year: 2008, value: 0.3 },
+        { year: 2009, value: 0.206 },
+      ],
+    });
+  });
+
+  it("rises or stays about the same, next to the whole country", () => {
+    const inOhio = view({ state: ohio }).turnedDown;
+    expect(inOhio.title).toBe("Lenders in Ohio turned down a bigger share of applications.");
+    expect(inOhio.subtitle).toBe("20 of every 100 applications in 2007, 22 in 2009. Dotted line: whole country.");
+    expect(inOhio.points[2]).toEqual({ year: 2009, value: 0.22, country: 0.206 });
+    expect(view({ state: northDakota }).turnedDown.title).toBe("Lenders in North Dakota turned down about the same share of applications.");
+  });
+});
