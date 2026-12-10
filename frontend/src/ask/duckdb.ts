@@ -1,5 +1,5 @@
-// DuckDB in the browser (ADR 0011). Imported only when the Ask tab first runs a query, so
-// the other tabs never download it. The engine is served from this site (no CDN): only the
+// DuckDB in the browser (ADR 0011). Imported only when the first question runs a query, so
+// the page alone never downloads it. The engine is served from this site (no CDN): only the
 // "eh" build, which every current browser runs, to keep the deploy small.
 
 import * as duckdb from "@duckdb/duckdb-wasm";

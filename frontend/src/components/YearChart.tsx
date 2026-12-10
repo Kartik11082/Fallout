@@ -132,7 +132,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
             )}
           />
           <YAxis tick={axisTick} axisLine={false} tickLine={false} width={52} domain={[0, highest]} ticks={roundTicks(highest)} tickFormatter={formatTick} />
-          <Tooltip content={tooltip} cursor={{ stroke: "var(--color-muted)", fill: "var(--color-ink)", fillOpacity: 0.06, strokeOpacity: columns.length > 0 ? 0 : 1 }} />
+          <Tooltip content={tooltip} cursor={{ stroke: "var(--color-muted)", fill: "var(--color-ink)", fillOpacity: 0.1, strokeOpacity: columns.length > 0 ? 0 : 1 }} />
 
           {dotted.map(({ key, color }) => (
             <Line key={key} dataKey={key} stroke={color} strokeWidth={2} strokeDasharray="1 5" strokeLinecap="round" dot={false} activeDot={false} isAnimationActive={false} />

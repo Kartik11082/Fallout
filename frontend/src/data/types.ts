@@ -55,70 +55,12 @@ export interface StateLoanRow extends Pick<
   state_key: string;
 }
 
-/** story_eras: the story's turning points, computed in dbt. Shares are of the base year (2007). */
-export interface ErasRow {
-  base_year: number;
-  base_year_loaded: boolean;
-  later_years_loaded: number;
-  trough_year: number | null; // lowest Real Dollars from 2008 on
-  trough_real_000s: number | null;
-  trough_real_share: number | null;
-  dollar_recovery_threshold: number; // 0.95
-  dollar_recovery_year: number | null; // null: no year reached the threshold
-  latest_year: number | null;
-  latest_real_share: number | null;
-  volume_recovery: number | null; // Applications, latest year / base year
-}
-
 /** Every mart file has this envelope. */
 export interface MartFile<Row> {
   schema_version: number;
   table: string;
   years_loaded: number[];
   rows: Row[];
-}
-
-export type ProvenanceStatus = "verified" | "mismatch" | "pending" | "counted";
-
-export interface ProvenanceRow {
-  activity_year: number;
-  source_url: string;
-  file_variant: string | null;
-  subset: string | null;
-  sha256: string;
-  bytes: number;
-  last_modified: string | null;
-  downloaded_at: string | null;
-  published_record_count: number | null;
-  published_count_source: string | null;
-  loaded_record_count: number | null;
-  verified: boolean;
-  verified_at: string | null;
-  counted_at: string | null;
-  status: ProvenanceStatus;
-}
-
-/** A reference series (CPI, Treasury yield): pinned files, not HMDA. */
-export interface ReferenceSeries {
-  series_id: string;
-  title: string;
-  publisher: string;
-  citation: string;
-  pin_source: string;
-  downloaded_at: string | null;
-  first_date: string | null;
-  last_date: string | null;
-  bronze_row_count: number | null;
-  silver_row_count: number | null;
-  files: { source_url: string; sha256: string; expected_sha256: string; bytes: number }[];
-  status: string;
-}
-
-export interface ProvenanceFile {
-  schema_version: number;
-  lar: ProvenanceRow[];
-  panel: ProvenanceRow[];
-  reference: ReferenceSeries[];
 }
 
 /** mart_applicant_profile: one row per year x income band x loan-size band. */
@@ -135,14 +77,6 @@ export interface ApplicantProfileRow {
   denial_rate: number | null;
 }
 
-/** mart_cpi_year: the price index and the factor that restates a year in 2017 dollars. */
-export interface CpiRow {
-  year: number;
-  cpi_avg: number;
-  base_year: number;
-  factor_to_base_year: number;
-}
-
 export interface Meta {
   schema_version: number;
   generated_at: string;
@@ -150,16 +84,13 @@ export interface Meta {
   files: Record<string, { bytes: number; sha256: string }>;
 }
 
-/** Everything the pages read, loaded once. */
+/** What the page reads as it opens. */
 export interface Dashboard {
   meta: Meta;
   yearly: YearlyRow[];
   stateYear: StateYearRow[];
   loanMix: LoanMixRow[];
-  eras: ErasRow;
-  provenance: ProvenanceFile;
   applicantProfile: ApplicantProfileRow[];
-  cpi: CpiRow[];
 }
 
 // ---------- Model results (spec section 10), written by the forecast job ----------
@@ -220,42 +151,10 @@ export interface Forecast {
   scores: ForecastScoresRow[];
 }
 
-// --- The denial classifier (S4): fallout_ml/drift.py and selection.py ---
-
-export type Experiment = "A" | "B"; // A: trained on 2007 only; B: retrained on the year before
-export type ClassifierFamily = "base_rate" | "logistic" | "hist_gradient_boosting" | "random_forest";
-
-/** The stamp on every drift, calibration and Pool Swap row: which model made it. */
-export interface ClassifierStamp extends ModelStamp {
-  family: ClassifierFamily;
-}
-
-/** classifier_drift: one row per experiment and test year. */
-export interface ClassifierDriftRow extends ClassifierStamp {
-  experiment: Experiment;
-  year: number; // the year scored
-  rows: number;
-  actual_rate: number; // the Denial Rate in that year's sample
-  mean_prediction: number;
-  roc_auc: number;
-  log_loss: number;
-  baseline_log_loss: number; // always predicting the training year's Denial Rate
-}
-
-/** classifier_calibration: predictions against outcomes in fixed bins of width 0.1. */
-export interface ClassifierCalibrationRow extends ClassifierStamp {
-  experiment: Experiment;
-  year: number;
-  bin: number; // 0 to 9; empty bins have no row
-  bin_low: number;
-  bin_high: number;
-  rows: number;
-  mean_prediction: number;
-  actual_rate: number;
-}
+// --- The denial classifier (S4): fallout_ml/drift.py ---
 
 /** classifier_pool_swap: each year's change in Denial Rate since 2007, split in two. */
-export interface ClassifierPoolSwapRow extends ClassifierStamp {
+export interface ClassifierPoolSwapRow extends ModelStamp {
   year: number;
   actual_rate: number;
   expected_rate: number; // the 2007 model's average prediction for this year's applicants
@@ -265,31 +164,4 @@ export interface ClassifierPoolSwapRow extends ClassifierStamp {
   unexplained: number;
   check_mean_prediction_2007: number; // the check: within 0.5 points of the actual 2007 rate
   check_actual_rate_2007: number;
-}
-
-/** model_selection: every candidate of the 2007 search. */
-export interface ModelSelectionRow {
-  family: ClassifierFamily;
-  candidate: number;
-  fixed_params: string; // JSON
-  params: string; // JSON: the searched settings
-  mean_log_loss: number;
-  std_log_loss: number;
-  train_years: string;
-  rows: number;
-  folds: number;
-  seed: number;
-  baseline: string;
-  generated_at: string;
-  code_version: string;
-  best_in_family: boolean;
-  chosen: boolean;
-}
-
-export interface Classifier {
-  job: string;
-  drift: ClassifierDriftRow[];
-  calibration: ClassifierCalibrationRow[];
-  poolSwap: ClassifierPoolSwapRow[] | null; // null: the Pool Swap check failed, nothing published
-  selection: ModelSelectionRow[];
 }

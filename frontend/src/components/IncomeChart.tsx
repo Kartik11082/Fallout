@@ -4,7 +4,7 @@ import { fmtRate } from "../data/format";
 
 const HIGHEST = 0.5; // the end of the track: no group was ever turned down half the time
 
-const BEFORE = "#9aa0aa";
+const BEFORE = "var(--color-neutral)";
 const AFTER = "var(--color-series-2)";
 
 const pct = (rate: number) => fmtRate(rate, 0);
