@@ -27,6 +27,79 @@
     },
     {
       "date": "2026-12-10",
+      "question": "compare 2 states Ohio and Michigan, applications and denials",
+      "result": "answer",
+      "confidence": 0.96,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:OH",
+          "item_b": "state:MI",
+          "metric_2": "denial_rate",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "How did California do versus Nevada?",
+      "result": "answer",
+      "confidence": 0.97,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:CA",
+          "item_b": "state:NV",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Which had more applications, New York or New Jersey?",
+      "result": "answer",
+      "confidence": 0.98,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:NY",
+          "item_b": "state:NJ",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "TX vs FL denial rate",
+      "result": "answer",
+      "confidence": 0.92,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "denial_rate",
+          "item_a": "state:TX",
+          "item_b": "state:FL",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
       "question": "Compare Texas and Florida in 2010",
       "result": "answer",
       "confidence": 0.9,
@@ -80,6 +153,24 @@
     },
     {
       "date": "2026-12-10",
+      "question": "Applications and denials in Illinois over time",
+      "result": "answer",
+      "confidence": 0.94,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "metric_2": "denials",
+          "start_year": "2007",
+          "end_year": "2017",
+          "state": "IL"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
       "question": "How many applications and denials were there in 2009?",
       "result": "answer",
       "confidence": 0.98,
@@ -92,6 +183,59 @@
         }
       },
       "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare 2007 and 2017 applications",
+      "result": "answer",
+      "confidence": 0.98,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "year:2007",
+          "item_b": "year:2017"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Did Arizona or Nevada lend more money from 2008 to 2012?",
+      "result": "answer",
+      "confidence": 0.93,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "dollars_real",
+          "item_a": "state:AZ",
+          "item_b": "state:NV",
+          "start_year": "2008",
+          "end_year": "2012"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Refinancing in California versus New York",
+      "result": "answer",
+      "confidence": 0.9,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:CA",
+          "item_b": "state:NY",
+          "start_year": "2007",
+          "end_year": "2017",
+          "loan_purpose": "refinancing"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
     },
     {
       "date": "2026-12-10",
@@ -142,6 +286,78 @@
         }
       },
       "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Who got turned down more, Texas, Florida or Ohio?",
+      "result": "unsure",
+      "confidence": 0.51,
+      "state": {
+        "function": "rank_states",
+        "params": {
+          "metric": "denials",
+          "start_year": "2017",
+          "end_year": "2017",
+          "top_n": "10",
+          "order": "highest"
+        }
+      },
+      "right": false,
+      "note": "Three states can't be compared; it guessed a ranking of all of them."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "What happened to mortgages in Washington DC?",
+      "result": "unsure",
+      "confidence": 0.71,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "start_year": "2007",
+          "end_year": "2017",
+          "state": "DC"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Why did lending crash in Nevada?",
+      "result": "cannot",
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "Compare Houston and Miami",
+      "result": "cannot",
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "What's the weather in Texas?",
+      "result": "cannot",
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "How many loans were made in Florida in 2012?",
+      "result": "answer",
+      "confidence": 0.94,
+      "state": {
+        "function": "single_value",
+        "params": {
+          "metric": "originations",
+          "year": "2012",
+          "state": "FL"
+        }
+      },
+      "right": true,
+      "note": "Checked before the registry's last wording changes."
     },
     {
       "date": "2026-12-10",
@@ -229,7 +445,8 @@
           "loan_purpose": "refinancing"
         }
       },
-      "right": true
+      "right": false,
+      "note": "Asks for a share; it guessed the number of applications."
     },
     {
       "date": "2026-12-10",
@@ -330,7 +547,8 @@
           "end_year": "2017"
         }
       },
-      "right": true
+      "right": false,
+      "note": "Asks about lending; it guessed applications. It did read the misspelled state."
     },
     {
       "date": "2026-12-10",

@@ -44,6 +44,12 @@ describe("exploring an answer in the dashboard", () => {
     expect(compare("year:2009", "year:2014")).toBeNull();
   });
 
+  it("compares years for one state, but not for one loan purpose", () => {
+    const years = { metric: "applications", item_a: "year:2007", item_b: "year:2014" };
+    expect(from("compare", { ...years, state: "TX" })).toMatchObject({ section: "top", filters: { year: 2014, state: "48" } });
+    expect(from("compare", { ...years, loan_purpose: "refinancing" })).toBeNull();
+  });
+
   it("finds the section that shows the measure for the whole country", () => {
     expect(from("show_trend", { metric: "applications" })?.section).toBe("denials");
     expect(from("show_trend", { metric: "denial_rate" })?.section).toBe("denials");

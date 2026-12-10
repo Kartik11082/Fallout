@@ -80,7 +80,7 @@ The search bar turns a typed question into a chart. The answer is never generate
 - **Answering:** the browser builds the SQL from fixed templates and runs it with DuckDB-WASM over `mart_state_loan_mix` (year x state x loan type x purpose, published as Parquet). Rates are recomputed from summed counts. The page shows a title and a chart, and a button that opens the matching part of the dashboard.
 - **Two measures and comparisons:** a trend, a single value or a comparison can show two measures, with a chart for each ("compare Texas and Florida applications and denials"). A comparison of two states, loan types or purposes is drawn year by year unless the question names one year. Two states' denials are shown as the Denial Rate, because the counts mostly show which state is bigger.
 - **Without the function:** the three sample questions carry their own answer, so they work on any host, including CloudFront.
-- **Spot checks:** on the published file, 10 of 10 checked answers matched the dashboard's data exactly. Of 22 questions put to Jev on 2026-12-10, it read 22 as intended: 13 answered outright, 8 asked "Did you mean" with the right guess, and one, about race, refused (`ask/spot_checks.json`).
+- **Spot checks:** on the published file, 10 of 10 checked answers matched the dashboard's data exactly. Of 36 questions put to Jev on 2026-12-10, 22 were answered outright, all as intended; 10 got a "Did you mean", 7 of them with the right guess; and 4 were rightly refused (`ask/spot_checks.json`).
 
 ## Planned: fairness audit
 
@@ -174,7 +174,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint`, `npm test` (134 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
+- Dashboard: `npm run lint`, `npm test` (135 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
 
 ## Cost and lifespan
 

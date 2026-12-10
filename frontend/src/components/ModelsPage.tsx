@@ -28,7 +28,7 @@ export function ModelsPage({ meta }: { meta: Meta }) {
       {classifier ? (
         <Part
           title="Denial classification"
-          predicts="Whether an application will be turned down, from the loan amount, the income, the state, and the kind of loan and property. Never race, ethnicity or sex."
+          predicts="Whether an application will be turned down, from what the records say about the loan, the property, the income and the state. Never race, ethnicity or sex."
         >
           <BestClassifier classifier={classifier} />
           <OtherClassifiers classifier={classifier} />
