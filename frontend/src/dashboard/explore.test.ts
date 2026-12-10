@@ -12,18 +12,15 @@ const sample = (question: string) => {
 };
 
 describe("exploring an answer in the dashboard", () => {
-  it("takes each sample question to its part of the dashboard", () => {
-    expect(sample("What happened in Florida?")).toEqual({
-      section: "top",
-      filters: { year: 2017, state: "12", measure: "applications" },
-    });
-    expect(sample("When did refinancing boom?")).toEqual({
+  it("takes each sample question to its part of the dashboard, if it has one", () => {
+    expect(sample("Compare denials in Florida and California")).toBeNull(); // it can't show two states at once
+    expect(sample("How much was lent each year?")).toEqual({
       section: "money",
-      filters: { year: 2017, state: null, measure: "applications" },
+      filters: { year: 2017, state: null, measure: "dollars" },
     });
-    expect(sample("Which states turn down the most people?")).toEqual({
+    expect(sample("Which states get the most applications?")).toEqual({
       section: "map",
-      filters: { year: 2017, state: null, measure: "denialRate" },
+      filters: { year: 2017, state: null, measure: "applications" },
     });
   });
 

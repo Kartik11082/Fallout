@@ -42,9 +42,9 @@ describe("the registry file", () => {
 
   it("has exactly the three sample questions shown under the search bar", () => {
     expect(registry.examples.map((example) => example.question)).toEqual([
-      "What happened in Florida?",
-      "When did refinancing boom?",
-      "Which states turn down the most people?",
+      "Compare denials in Florida and California",
+      "How much was lent each year?",
+      "Which states get the most applications?",
     ]);
   });
 
