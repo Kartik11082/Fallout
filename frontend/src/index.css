@@ -46,7 +46,7 @@
   --font-body: "Schibsted Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
   --font-display: var(--font-body);
   color: var(--color-ink);
-  background: var(--color-page);
+  background: var(--color-sand);
   font-family: var(--font-body);
   line-height: 1.5;
   font-weight: 400;
@@ -56,7 +56,7 @@ body {
   margin: 0;
   min-width: 320px;
   min-height: 100vh;
-  background: var(--color-page);
+  background: var(--color-sand);
 }
 
 button {

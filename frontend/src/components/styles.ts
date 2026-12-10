@@ -15,3 +15,6 @@ export const tooltipItemStyle = { color: "var(--color-ink)" }; // values in the 
 /** Y ticks every 25 points (0.25) from 0 up past the highest value, for "% of a base year" axes. */
 export const quarterTicks = (highest: number): number[] =>
   Array.from({ length: Math.ceil(Math.max(1, highest) / 0.25) + 1 }, (_, i) => i * 0.25);
+
+/** A dashboard panel. Padding is left to the panel. */
+export const panelClass = "min-w-0 rounded-[10px] border border-[var(--color-border)]";

@@ -29,7 +29,21 @@ export const fmtDollars000s = (thousands: number | null): string => {
   return `$${Math.round(dollars).toLocaleString("en-US")}`;
 };
 
-/** [2012, 2016] -> "2012 and 2016"; [2012, 2015, 2016] -> "2012, 2015 and 2016" */
+/** 12056034 -> "12.1M"; 872345 -> "872K" */
+export const fmtCount = (value: number): string => {
+  if (value >= 1e6) return `${(value / 1e6).toFixed(1)}M`;
+  if (value >= 1e3) return `${Math.round(value / 1e3)}K`;
+  return String(Math.round(value));
+};
+
+/** Money in thousands of dollars, short: 1924816887 -> "$1.92T"; 120300000 -> "$120B" */
+export const fmtMoney000s = (thousands: number): string => {
+  if (thousands >= 1e9) return `$${(thousands / 1e9).toFixed(2)}T`;
+  if (thousands >= 1e6) return `$${(thousands / 1e6).toFixed(thousands < 1e7 ? 1 : 0)}B`;
+  return `$${Math.round(thousands / 1e3)}M`;
+};
+
+/** [2012, 2016] -> "2012 and 2016";[2012, 2015, 2016] -> "2012, 2015 and 2016" */
 export const fmtList = (items: (string | number)[]): string =>
   items.length <= 1 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`;
 
