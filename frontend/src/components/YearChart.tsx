@@ -19,6 +19,7 @@ interface Props {
   years: [number, number];
   format: (value: number) => string;
   formatTick: (value: number) => string;
+  note?: (year: number) => string; // one more line in the tooltip
   height?: number;
 }
 
@@ -62,7 +63,7 @@ function YearTick({ x, y, year, bold }: { x: number; y: number; year: number; bo
   );
 }
 
-export function YearChart({ points, series, years: [from, to], format, formatTick, height = 270 }: Props) {
+export function YearChart({ points, series, years: [from, to], format, formatTick, note, height = 270 }: Props) {
   const inRange = ({ year }: Point) => year >= from && year <= to;
   const isEnd = ({ year }: Point) => year === from || year === to;
   const columns = series.filter(({ kind }) => kind === "column");
@@ -79,8 +80,9 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
     function EndDot({ cx, cy, index }: { cx?: number; cy?: number | null; index?: number }) {
       const point = points[index ?? -1];
       if (cx == null || cy == null || point === undefined || !isEnd(point)) return <g key={index} />;
+      // The chart may start or end at a chosen year
       const neighbour = points[index! + (point.year === to ? -1 : 1)];
-      const dips = point[key] < neighbour[key];
+      const dips = neighbour !== undefined && point[key] < neighbour[key];
       return (
         <g key={index}>
           <circle cx={cx} cy={cy} r={6} fill={color} stroke="var(--color-surface)" strokeWidth={2} />
@@ -109,6 +111,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
           </p>
         ))}
         {columns.length > 1 ? <p>Total: {format(total(point))}</p> : null}
+        {note ? <p>{note(point.year)}</p> : null}
       </div>
     );
   };
@@ -116,7 +119,7 @@ export function YearChart({ points, series, years: [from, to], format, formatTic
   return (
     <div className="year-chart @container mt-auto box-content pt-3.5" style={{ height }}>
       <ResponsiveContainer>
-        <ComposedChart data={points} syncId="years" margin={{ top: 28, right: 16, bottom: 0, left: 0 }}>
+        <ComposedChart data={points} syncId="years" syncMethod="value" margin={{ top: 28, right: 16, bottom: 0, left: 0 }}>
           <CartesianGrid stroke={gridStroke} vertical={false} />
           <XAxis
             dataKey="year"

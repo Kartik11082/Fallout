@@ -1,7 +1,5 @@
 // The dashboard under the search bar: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
-import type { ReactNode } from "react";
-import type { SectionId } from "../dashboard/explore";
 import { defaultFilters, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
 import { isStateOrDC } from "../data/select";
@@ -11,7 +9,10 @@ import { DenialSection } from "./DenialSection";
 import { Headlines } from "./Headlines";
 import { HelpSection } from "./HelpSection";
 import { MapSection } from "./MapSection";
+import { ModelSection } from "./ModelSection";
 import { MoneySection } from "./MoneySection";
+import { Section } from "./Section";
+import { useModelResults } from "./useModelResults";
 import { usePlay } from "./usePlay";
 import { useStateLoans } from "./useStateLoans";
 
@@ -23,16 +24,6 @@ interface Props {
   setPlaying: (playing: boolean) => void;
 }
 
-/** One question and the panels that answer it, on a grid of 12 columns. */
-function Section({ id, question, children }: { id: SectionId; question: string; children: ReactNode }) {
-  return (
-    <section id={id} tabIndex={-1} className="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <h2 className="mt-4 text-balance text-[28px] font-bold leading-tight tracking-tight lg:col-span-12">{question}</h2>
-      {children}
-    </section>
-  );
-}
-
 export function DashboardPage({ data, filters, changeFilters, playing, setPlaying }: Props) {
   const start = defaultFilters(data.meta.years_loaded);
   const [firstYear, lastYear] = start.years;
@@ -40,6 +31,7 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
   usePlay(playing, setPlaying, filters.years, lastYear, changeFilters);
 
   const stateLoans = useStateLoans(data.meta, filters.state !== null);
+  const { nearby, results } = useModelResults(data.meta);
 
   const onPlay = () => {
     // At the end there is nothing left to step through, so start over
@@ -55,7 +47,7 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
     .map((row) => ({ key: row.state_key, name: row.state_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const place = states.find(({ key }) => key === filters.state)?.name ?? null;
-  const view = buildView(data, filters, stateLoans);
+  const view = buildView(data, filters, { stateLoans, ...results });
 
   return (
     <>
@@ -90,6 +82,12 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
         <Section id="money" question="What was the money for?">
           <MoneySection view={view} years={filters.years} />
         </Section>
+        {view.forecast || view.denialSplit ? (
+          <Section id="models" question="Could anyone have seen it coming?">
+            <ModelSection view={view} years={filters.years} />
+          </Section>
+        ) : null}
+        <div ref={nearby} />
       </main>
     </>
   );

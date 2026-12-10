@@ -113,6 +113,17 @@ export async function loadForecast(meta: Meta): Promise<Forecast | null> {
 const CLASSIFIER_FILES = ["data/classifier_drift.json", "data/classifier_calibration.json", "data/model_selection.json"];
 const POOL_SWAP_FILE = "data/classifier_pool_swap.json"; // absent when its check failed
 
+/** The split of the change in the share turned down, read only when the visitor scrolls near it.
+ *  null until it has been published (see loadForecast). */
+export async function loadPoolSwap(meta: Meta): Promise<ClassifierPoolSwapRow[] | null> {
+  if (!(POOL_SWAP_FILE in meta.files)) return null;
+  const file = await getJson<ModelFile<ClassifierPoolSwapRow>>(
+    `classifier_pool_swap.json?v=${encodeURIComponent(meta.generated_at)}`,
+  );
+  checkSchema("classifier_pool_swap.json", file.schema_version);
+  return file.rows;
+}
+
 /** The classifier results, read only when a tab that shows them opens. null until a
  *  classifier run has been published (see loadForecast). */
 export async function loadClassifier(meta: Meta): Promise<Classifier | null> {

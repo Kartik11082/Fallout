@@ -1,6 +1,19 @@
 // A small, made-up dashboard for the view model's tests: three years, the country and
 // a few states. The numbers are chosen so that every expected text can be worked out by hand.
-import type { ApplicantProfileRow, Dashboard, FunnelColumns, LoanMixRow, StateLoanRow, StateYearRow, YearlyRow } from "../data/types";
+import type {
+  ApplicantProfileRow,
+  ClassifierPoolSwapRow,
+  Dashboard,
+  Forecast,
+  ForecastBacktestRow,
+  ForecastModel,
+  ForecastScoresRow,
+  FunnelColumns,
+  LoanMixRow,
+  StateLoanRow,
+  StateYearRow,
+  YearlyRow,
+} from "../data/types";
 
 export const florida = "12";
 export const northDakota = "38";
@@ -59,6 +72,39 @@ export const stateLoans = (): StateLoanRow[] => [
   ].map((row) => ({ ...row, state_key: florida })),
   { ...loans(2009, 1, false, 900, 900_000_000), state_key: ohio },
 ];
+
+/** One-year-ahead national forecasts in millions, as [year, forecast, actual]: the best model's, beside a worse one's. */
+export const forecasts = (best: [number, number, number][]): Forecast => {
+  const row = (model: ForecastModel, year: number, forecast: number, actual: number) =>
+    ({
+      target: "applications",
+      horizon: 1,
+      jurisdiction: "US",
+      model,
+      year,
+      forecast: forecast * 1e6,
+      actual: actual * 1e6,
+    }) as ForecastBacktestRow;
+  const score = (model: ForecastModel, jurisdiction: string, mase: number) =>
+    ({ target: "applications", horizon: 1, jurisdiction, model, mase_vs_naive: mase }) as ForecastScoresRow;
+  return {
+    job: "test",
+    backtest: best.flatMap(([year, forecast, actual]) => [
+      row("lightgbm", year, 99, actual),
+      row("arima", year, forecast, actual),
+      { ...row("arima", year, 77, 88), horizon: 3 as const },
+      { ...row("arima", year, 55, 66), jurisdiction: "FL" },
+    ]),
+    scores: [score("naive", "US", 1), score("lightgbm", "US", 0.9), score("arima", "US", 0.6), score("lightgbm", "ALL", 0.5)],
+  };
+};
+
+/** The Denial Rate's change since 2007 (fractions), split in two. */
+export const poolSwap = (rows: [year: number, whoApplied: number, unexplained: number][]): ClassifierPoolSwapRow[] =>
+  rows.map(
+    ([year, who_applied, unexplained]) =>
+      ({ year, who_applied, unexplained, change: who_applied + unexplained }) as ClassifierPoolSwapRow,
+  );
 
 export const testData = (): Dashboard =>
   ({
