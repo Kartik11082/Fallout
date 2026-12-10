@@ -47,7 +47,7 @@ export const fmtMoney000s = (thousands: number): string => {
 export const fmtCountTick = (value: number): string => fmtCount(value).replace(".0", "");
 export const fmtMoneyTick = (thousands: number): string => {
   if (thousands === 0) return "$0";
-  if (thousands >= 1e9) return `$${(thousands / 1e9).toFixed(1)}T`;
+  if (thousands >= 1e9) return `$${(thousands / 1e9).toFixed(1)}T`.replace(".0", "");
   return fmtMoney000s(thousands).replace(".0", "");
 };
 

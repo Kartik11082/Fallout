@@ -10,6 +10,7 @@ import { DenialSection } from "./DenialSection";
 import { Headlines } from "./Headlines";
 import { HelpSection } from "./HelpSection";
 import { MapSection } from "./MapSection";
+import { MoneySection } from "./MoneySection";
 import { usePlay } from "./usePlay";
 
 interface Props {
@@ -79,6 +80,9 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
         </Section>
         <Section question="Who was turned down, and who got help?">
           <HelpSection view={view} years={filters.years} />
+        </Section>
+        <Section question="What was the money for?">
+          <MoneySection view={view} years={filters.years} />
         </Section>
       </main>
     </>

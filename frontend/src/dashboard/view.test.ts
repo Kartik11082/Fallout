@@ -220,3 +220,31 @@ describe("the share the government backed", () => {
     expect(backed.subtitle).toMatch(/ Whole country only\.$/);
   });
 });
+
+describe("the money lent by purpose", () => {
+  const explained = "Refinancing means swapping an old loan for a new one, usually when interest rates drop.";
+
+  it("says how lending to home buyers and refinancing changed, and names the lowest year", () => {
+    const { money } = view();
+    expect(money.title).toBe("Lending to home buyers rose 2%. Refinancing fell 44%.");
+    expect(money.subtitle).toBe(`Money lent per year. The lowest year was 2009, at $1.63T. ${explained}`);
+    expect(money.points[0]).toEqual({
+      year: 2007,
+      purchase: 1_000_000_000,
+      refinancing: 1_000_000_000,
+      improvement: 60_000_000,
+    });
+  });
+
+  it("follows the chosen years", () => {
+    const { money } = view({ years: [2007, 2008] });
+    expect(money.title).toBe("Lending to home buyers fell 20%. Refinancing fell 22%.");
+    expect(money.subtitle).toBe(`Money lent per year. The lowest year was 2008, at $1.68T. ${explained}`);
+  });
+
+  it("says it is for the whole country when a state is chosen", () => {
+    const { money } = view({ state: florida });
+    expect(money.title).toBe("Lending to home buyers rose 2%. Refinancing fell 44%.");
+    expect(money.subtitle).toMatch(/ Whole country only\.$/);
+  });
+});

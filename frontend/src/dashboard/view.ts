@@ -29,6 +29,7 @@ export interface View {
   turnedDown: YearPanel<{ value: number; country?: number }>; // country: only when a state is chosen
   income: IncomePanel;
   backed: YearPanel<{ value: number }>;
+  money: YearPanel<{ purchase: number; refinancing: number; improvement: number }>;
 }
 
 /** Each income group's share turned down in the "from" year and the "to" year. */
@@ -137,7 +138,10 @@ const incomePanel = (profile: ApplicantProfileRow[], { from, to, national }: Per
   };
 };
 
+// loan_purpose_code
 const HOME_PURCHASE = 1;
+const HOME_IMPROVEMENT = 2;
+const REFINANCING = 3;
 
 const backedPanel = (loans: LoanRow[], years: number[], period: Period): View["backed"] => {
   const points = years.map((year) => {
@@ -158,6 +162,35 @@ const backedPanel = (loans: LoanRow[], years: number[], period: Period): View["b
   };
 };
 
+const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["money"] => {
+  const lent = (year: number, purpose: number) =>
+    sum(
+      loans.filter((row) => row.year === year && row.loan_purpose_code === purpose),
+      (row) => row.originated_amount_real_000s ?? 0,
+    );
+  const points = years.map((year) => ({
+    year,
+    purchase: lent(year, HOME_PURCHASE),
+    refinancing: lent(year, REFINANCING),
+    improvement: lent(year, HOME_IMPROVEMENT),
+  }));
+  const totals = points.map(({ year, purchase, refinancing, improvement }) => ({
+    year,
+    value: purchase + refinancing + improvement,
+  }));
+  const { lowest } = extremes(totals, period);
+  const [before, after] = [rowOf(points, period.from), rowOf(points, period.to)];
+  const buyers = describeChange(change(before.purchase, after.purchase, "percent"), "percent");
+  const refinancing = describeChange(change(before.refinancing, after.refinancing, "percent"), "percent");
+  return {
+    title: `Lending to home buyers${period.where} ${buyers}. Refinancing ${refinancing}.`,
+    subtitle:
+      `Money lent per year. The lowest year was ${lowest.year}, at ${fmtMoney000s(lowest.value)}. ` +
+      `Refinancing means swapping an old loan for a new one, usually when interest rates drop.${period.national}`,
+    points,
+  };
+};
+
 export const buildView = (data: Dashboard, filters: DashboardFilters): View => {
   const { years: [from, to], state } = filters;
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
@@ -174,5 +207,6 @@ export const buildView = (data: Dashboard, filters: DashboardFilters): View => {
     turnedDown: turnedDownPanel(rows, state === null ? null : data.yearly, period),
     income: incomePanel(data.applicantProfile, nationalPeriod),
     backed: backedPanel(data.loanMix, years, nationalPeriod),
+    money: moneyPanel(data.loanMix, years, nationalPeriod),
   };
 };
