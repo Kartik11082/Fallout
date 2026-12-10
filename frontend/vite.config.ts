@@ -13,6 +13,9 @@ export default defineConfig({
     tailwindcss(),
   ],
   server: {
+    // The Ask box imports ask/functions.json and CONTEXT.md from the repo root. Only those
+    // are allowed: the dev server must not serve anything else outside frontend/
+    fs: { allow: ['.', '../ask', '../CONTEXT.md'] },
     proxy: {
       '/data': { target: DATA_ORIGIN, changeOrigin: true },
       '/exports': { target: DATA_ORIGIN, changeOrigin: true },

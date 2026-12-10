@@ -110,6 +110,32 @@ def _tables() -> dict[str, list[dict]]:
                 **_funnel(30, 24, 18, 15, 2, 1500),
             },
         ],
+        "mart_state_loan_mix": [
+            {
+                "year": 2017,
+                "state_key": "06",
+                "state_abbr": "CA",
+                "state_name": "California",
+                "loan_type_code": 1,
+                "loan_purpose_code": 1,
+                "loan_type_label": "Conventional",
+                "is_government_backed": False,
+                "loan_purpose_label": "Home purchase",
+                **_funnel(60, 48, 36, 30, 3, 3000),
+            },
+            {
+                "year": 2017,
+                "state_key": "NA",
+                "state_abbr": None,
+                "state_name": "Unknown",
+                "loan_type_code": 2,
+                "loan_purpose_code": 3,
+                "loan_type_label": "FHA",
+                "is_government_backed": True,
+                "loan_purpose_label": "Refinancing",
+                **_funnel(40, 32, 24, 20, 2, 2000),
+            },
+        ],
         "story_eras": [
             {
                 "trough_year": None,
@@ -223,11 +249,12 @@ def test_json_for_the_page_parquet_for_ask_csv_for_every_mart():
         "data/parquet/mart_yearly_funnel.parquet",
         "data/parquet/mart_state_year.parquet",
         "data/parquet/mart_loan_mix.parquet",
+        "data/parquet/mart_state_loan_mix.parquet",  # Ask only: no JSON
     }
     assert {p for p in files if p.endswith(".csv")} == {
         f"exports/csv/{spec.table}.csv" for spec in EXPORTS
     }
-    assert len(EXPORTS) == 9
+    assert len(EXPORTS) == 10
 
 
 def test_same_data_gives_identical_bytes():
@@ -387,6 +414,13 @@ def test_loan_mix_that_does_not_add_up_is_caught():
         export_marts(_fetch(tables))
 
 
+def test_state_loan_mix_that_does_not_add_up_is_caught():
+    tables = _tables()
+    tables["mart_state_loan_mix"][0]["denials"] = 4  # one denial too many
+    with pytest.raises(ValueError, match="state_loan_mix 2017 denials"):
+        export_marts(_fetch(tables))
+
+
 def test_real_dollars_add_up_within_float_rounding():
     tables = _tables()
     tables["mart_state_year"][0]["originated_amount_real_000s"] *= 1 + 1e-13
@@ -409,7 +443,12 @@ def test_a_year_missing_from_the_breakdown_is_caught():
 
 def test_null_dollars_count_as_zero_when_adding_up():
     tables = _tables()
-    for table in ("mart_yearly_funnel", "mart_state_year", "mart_loan_mix"):
+    for table in (
+        "mart_yearly_funnel",
+        "mart_state_year",
+        "mart_loan_mix",
+        "mart_state_loan_mix",
+    ):
         for row in tables[table]:
             row["originated_amount_000s"] = None
             row["originated_amount_real_000s"] = None

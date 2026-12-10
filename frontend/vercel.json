@@ -1,0 +1,7 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    { "source": "/data/:path*", "destination": "https://d19zrg0bl8qncx.cloudfront.net/data/:path*" },
+    { "source": "/exports/:path*", "destination": "https://d19zrg0bl8qncx.cloudfront.net/exports/:path*" }
+  ]
+}

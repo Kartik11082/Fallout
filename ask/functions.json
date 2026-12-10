@@ -1,0 +1,1176 @@
+{
+  "version": 1,
+  "about": "The Ask box's registry (spec 8.2, D38): the only questions it can answer. The Jev request, the validation, the SQL and the published catalog are all built from this file. Every value a question can produce is listed here; nothing else reaches the SQL.",
+  "metrics": [
+    {
+      "id": "applications",
+      "label": "Applications",
+      "kind": "count",
+      "related": "originations",
+      "sql": "SUM(applications)",
+      "description": "Applications: loan requests a lender received and acted on. Also use this when the question names no measure, such as refinancing over time"
+    },
+    {
+      "id": "originations",
+      "label": "Originations",
+      "kind": "count",
+      "related": "applications",
+      "sql": "SUM(originations)",
+      "description": "Originations: loans made. Use this for any question about loans (how many loans, the fewest loans, FHA loans over the years) unless it asks about applications, denials or money"
+    },
+    {
+      "id": "denials",
+      "label": "Denials",
+      "kind": "count",
+      "related": "denial_rate",
+      "sql": "SUM(denials)",
+      "description": "Denials: applications the lender turned down"
+    },
+    {
+      "id": "denial_rate",
+      "label": "Denial Rate",
+      "kind": "rate",
+      "related": "approval_rate",
+      "sql": "SUM(denials) / NULLIF(SUM(decided_applications), 0)",
+      "description": "Denial Rate: share of decided applications that were denied (how often lenders said no)"
+    },
+    {
+      "id": "approval_rate",
+      "label": "Approval Rate",
+      "kind": "rate",
+      "related": "denial_rate",
+      "sql": "SUM(approvals) / NULLIF(SUM(decided_applications), 0)",
+      "description": "Approval Rate: share of decided applications that were approved"
+    },
+    {
+      "id": "origination_rate",
+      "label": "Origination Rate",
+      "kind": "rate",
+      "related": "denial_rate",
+      "sql": "SUM(originations) / NULLIF(SUM(applications), 0)",
+      "description": "Origination Rate: share of applications that became loans"
+    },
+    {
+      "id": "dollars_real",
+      "label": "Money lent (2017 dollars)",
+      "kind": "dollars",
+      "related": "dollars_nominal",
+      "sql": "SUM(originated_amount_real_000s)",
+      "description": "Money lent: dollars of loans made, in 2017 prices. Use this for any question about money, dollars, volume in dollars or loan amounts unless it asks for nominal or unadjusted dollars"
+    },
+    {
+      "id": "dollars_nominal",
+      "label": "Money lent (dollars as reported)",
+      "kind": "dollars",
+      "related": "dollars_real",
+      "sql": "SUM(originated_amount_000s)",
+      "description": "Money lent in nominal dollars, as reported, not adjusted for inflation. Only when the question asks for nominal, unadjusted or as-reported dollars"
+    },
+    {
+      "id": "purchased_loans",
+      "label": "Purchased Loans",
+      "kind": "count",
+      "related": "originations",
+      "sql": "SUM(purchased_loans)",
+      "description": "Purchased Loans: loans a lender bought from another institution"
+    },
+    {
+      "id": "preapproval_requests",
+      "label": "Preapproval Requests",
+      "kind": "count",
+      "related": "applications",
+      "sql": "SUM(preapproval_requests_denied + preapproval_requests_approved_not_accepted)",
+      "description": "Preapproval Requests: requests to know how much a lender would lend before a home is chosen"
+    }
+  ],
+  "values": {
+    "year": [
+      {
+        "id": "2007"
+      },
+      {
+        "id": "2008"
+      },
+      {
+        "id": "2009"
+      },
+      {
+        "id": "2010"
+      },
+      {
+        "id": "2011"
+      },
+      {
+        "id": "2012"
+      },
+      {
+        "id": "2013"
+      },
+      {
+        "id": "2014"
+      },
+      {
+        "id": "2015"
+      },
+      {
+        "id": "2016"
+      },
+      {
+        "id": "2017"
+      }
+    ],
+    "state": [
+      {
+        "id": "AL",
+        "key": "01",
+        "label": "Alabama"
+      },
+      {
+        "id": "AK",
+        "key": "02",
+        "label": "Alaska"
+      },
+      {
+        "id": "AZ",
+        "key": "04",
+        "label": "Arizona"
+      },
+      {
+        "id": "AR",
+        "key": "05",
+        "label": "Arkansas"
+      },
+      {
+        "id": "CA",
+        "key": "06",
+        "label": "California"
+      },
+      {
+        "id": "CO",
+        "key": "08",
+        "label": "Colorado"
+      },
+      {
+        "id": "CT",
+        "key": "09",
+        "label": "Connecticut"
+      },
+      {
+        "id": "DE",
+        "key": "10",
+        "label": "Delaware"
+      },
+      {
+        "id": "DC",
+        "key": "11",
+        "label": "District of Columbia"
+      },
+      {
+        "id": "FL",
+        "key": "12",
+        "label": "Florida"
+      },
+      {
+        "id": "GA",
+        "key": "13",
+        "label": "Georgia"
+      },
+      {
+        "id": "HI",
+        "key": "15",
+        "label": "Hawaii"
+      },
+      {
+        "id": "ID",
+        "key": "16",
+        "label": "Idaho"
+      },
+      {
+        "id": "IL",
+        "key": "17",
+        "label": "Illinois"
+      },
+      {
+        "id": "IN",
+        "key": "18",
+        "label": "Indiana"
+      },
+      {
+        "id": "IA",
+        "key": "19",
+        "label": "Iowa"
+      },
+      {
+        "id": "KS",
+        "key": "20",
+        "label": "Kansas"
+      },
+      {
+        "id": "KY",
+        "key": "21",
+        "label": "Kentucky"
+      },
+      {
+        "id": "LA",
+        "key": "22",
+        "label": "Louisiana"
+      },
+      {
+        "id": "ME",
+        "key": "23",
+        "label": "Maine"
+      },
+      {
+        "id": "MD",
+        "key": "24",
+        "label": "Maryland"
+      },
+      {
+        "id": "MA",
+        "key": "25",
+        "label": "Massachusetts"
+      },
+      {
+        "id": "MI",
+        "key": "26",
+        "label": "Michigan"
+      },
+      {
+        "id": "MN",
+        "key": "27",
+        "label": "Minnesota"
+      },
+      {
+        "id": "MS",
+        "key": "28",
+        "label": "Mississippi"
+      },
+      {
+        "id": "MO",
+        "key": "29",
+        "label": "Missouri"
+      },
+      {
+        "id": "MT",
+        "key": "30",
+        "label": "Montana"
+      },
+      {
+        "id": "NE",
+        "key": "31",
+        "label": "Nebraska"
+      },
+      {
+        "id": "NV",
+        "key": "32",
+        "label": "Nevada"
+      },
+      {
+        "id": "NH",
+        "key": "33",
+        "label": "New Hampshire"
+      },
+      {
+        "id": "NJ",
+        "key": "34",
+        "label": "New Jersey"
+      },
+      {
+        "id": "NM",
+        "key": "35",
+        "label": "New Mexico"
+      },
+      {
+        "id": "NY",
+        "key": "36",
+        "label": "New York"
+      },
+      {
+        "id": "NC",
+        "key": "37",
+        "label": "North Carolina"
+      },
+      {
+        "id": "ND",
+        "key": "38",
+        "label": "North Dakota"
+      },
+      {
+        "id": "OH",
+        "key": "39",
+        "label": "Ohio"
+      },
+      {
+        "id": "OK",
+        "key": "40",
+        "label": "Oklahoma"
+      },
+      {
+        "id": "OR",
+        "key": "41",
+        "label": "Oregon"
+      },
+      {
+        "id": "PA",
+        "key": "42",
+        "label": "Pennsylvania"
+      },
+      {
+        "id": "RI",
+        "key": "44",
+        "label": "Rhode Island"
+      },
+      {
+        "id": "SC",
+        "key": "45",
+        "label": "South Carolina"
+      },
+      {
+        "id": "SD",
+        "key": "46",
+        "label": "South Dakota"
+      },
+      {
+        "id": "TN",
+        "key": "47",
+        "label": "Tennessee"
+      },
+      {
+        "id": "TX",
+        "key": "48",
+        "label": "Texas"
+      },
+      {
+        "id": "UT",
+        "key": "49",
+        "label": "Utah"
+      },
+      {
+        "id": "VT",
+        "key": "50",
+        "label": "Vermont"
+      },
+      {
+        "id": "VA",
+        "key": "51",
+        "label": "Virginia"
+      },
+      {
+        "id": "WA",
+        "key": "53",
+        "label": "Washington"
+      },
+      {
+        "id": "WV",
+        "key": "54",
+        "label": "West Virginia"
+      },
+      {
+        "id": "WI",
+        "key": "55",
+        "label": "Wisconsin"
+      },
+      {
+        "id": "WY",
+        "key": "56",
+        "label": "Wyoming"
+      }
+    ],
+    "loan_type": [
+      {
+        "id": "conventional",
+        "code": 1,
+        "label": "Conventional",
+        "description": "Conventional loans: no government insurance or guarantee"
+      },
+      {
+        "id": "fha",
+        "code": 2,
+        "label": "FHA",
+        "description": "FHA-insured loans (Federal Housing Administration)"
+      },
+      {
+        "id": "va",
+        "code": 3,
+        "label": "VA",
+        "description": "VA-guaranteed loans (veterans)"
+      },
+      {
+        "id": "fsa_rhs",
+        "code": 4,
+        "label": "FSA/RHS",
+        "description": "FSA/RHS loans (Farm Service Agency or Rural Housing Service, rural loans)"
+      }
+    ],
+    "loan_purpose": [
+      {
+        "id": "home_purchase",
+        "code": 1,
+        "label": "Home purchase",
+        "description": "Loans to buy a home"
+      },
+      {
+        "id": "home_improvement",
+        "code": 2,
+        "label": "Home improvement",
+        "description": "Loans to improve a home"
+      },
+      {
+        "id": "refinancing",
+        "code": 3,
+        "label": "Refinancing",
+        "description": "Loans that refinance an existing mortgage"
+      }
+    ],
+    "top_n": [
+      {
+        "id": "5"
+      },
+      {
+        "id": "10"
+      },
+      {
+        "id": "20"
+      }
+    ],
+    "order": [
+      {
+        "id": "highest",
+        "label": "Highest first",
+        "description": "The highest, largest, most or top values"
+      },
+      {
+        "id": "lowest",
+        "label": "Lowest first",
+        "description": "The lowest, smallest, fewest or bottom values"
+      }
+    ],
+    "split": [
+      {
+        "id": "loan_type",
+        "label": "Loan type",
+        "description": "By loan type: conventional, FHA, VA, FSA/RHS"
+      },
+      {
+        "id": "loan_purpose",
+        "label": "Loan purpose",
+        "description": "By loan purpose: home purchase, home improvement, refinancing"
+      },
+      {
+        "id": "government_backed",
+        "label": "Government-backed or conventional",
+        "description": "Government-backed loans against conventional loans"
+      }
+    ],
+    "term": [
+      {
+        "id": "lar_record",
+        "label": "LAR Record"
+      },
+      {
+        "id": "activity_year",
+        "label": "Activity Year"
+      },
+      {
+        "id": "verified_year",
+        "label": "Verified Year"
+      },
+      {
+        "id": "application",
+        "label": "Application"
+      },
+      {
+        "id": "purchased_loan",
+        "label": "Purchased Loan"
+      },
+      {
+        "id": "origination",
+        "label": "Origination"
+      },
+      {
+        "id": "origination_rate",
+        "label": "Origination Rate"
+      },
+      {
+        "id": "preapproval_request",
+        "label": "Preapproval Request"
+      },
+      {
+        "id": "denial",
+        "label": "Denial"
+      },
+      {
+        "id": "approval",
+        "label": "Approval"
+      },
+      {
+        "id": "decided_application",
+        "label": "Decided Application"
+      },
+      {
+        "id": "denial_rate",
+        "label": "Denial Rate"
+      },
+      {
+        "id": "approval_rate",
+        "label": "Approval Rate"
+      },
+      {
+        "id": "real_dollars",
+        "label": "Real Dollars"
+      },
+      {
+        "id": "trough_year",
+        "label": "Trough Year"
+      },
+      {
+        "id": "dollar_recovery_year",
+        "label": "Dollar Recovery Year"
+      },
+      {
+        "id": "volume_recovery",
+        "label": "Volume Recovery"
+      },
+      {
+        "id": "lender",
+        "label": "Lender"
+      },
+      {
+        "id": "parent_lender",
+        "label": "Parent Lender"
+      },
+      {
+        "id": "government_backed_loan",
+        "label": "Government-Backed Loan"
+      },
+      {
+        "id": "conventional_loan",
+        "label": "Conventional Loan"
+      },
+      {
+        "id": "forecast_origin",
+        "label": "Forecast Origin"
+      },
+      {
+        "id": "backtest_fold",
+        "label": "Backtest Fold"
+      },
+      {
+        "id": "naive_baseline",
+        "label": "Naive Baseline"
+      },
+      {
+        "id": "mase",
+        "label": "MASE"
+      },
+      {
+        "id": "wape",
+        "label": "WAPE"
+      },
+      {
+        "id": "empirical_interval",
+        "label": "Empirical Interval"
+      },
+      {
+        "id": "frozen_configuration",
+        "label": "Frozen Configuration"
+      },
+      {
+        "id": "drift",
+        "label": "Drift"
+      },
+      {
+        "id": "pool_swap",
+        "label": "Pool Swap"
+      },
+      {
+        "id": "protected_attribute",
+        "label": "Protected Attribute"
+      },
+      {
+        "id": "fairness_audit",
+        "label": "Fairness Audit"
+      },
+      {
+        "id": "ask_function",
+        "label": "Ask Function"
+      },
+      {
+        "id": "structured_chart_state",
+        "label": "Structured Chart State"
+      },
+      {
+        "id": "call_confidence",
+        "label": "Call Confidence"
+      }
+    ]
+  },
+  "parameters": {
+    "metric": {
+      "values": "metric",
+      "question": "Which measure does the question ask about? If it only names a loan type, loan purpose or place, with no word such as loans, money or denials, choose applications."
+    },
+    "start_year": {
+      "values": "year",
+      "question": "What is the first year of the period the question asks about?",
+      "stated": "Does the question give a starting year or a period of years?"
+    },
+    "end_year": {
+      "values": "year",
+      "question": "What is the last year of the period the question asks about?",
+      "stated": "Does the question give an ending year or a period of years?"
+    },
+    "year": {
+      "values": "year",
+      "question": "Which single year does the question ask about?",
+      "stated": "Does the question name a year?"
+    },
+    "state": {
+      "values": "state",
+      "question": "Which U.S. state or DC does the question ask about?",
+      "stated": "Does the question name one U.S. state or DC to look at?"
+    },
+    "loan_type": {
+      "values": "loan_type",
+      "question": "Which loan type does the question ask about?",
+      "stated": "Does the question limit itself to one loan type (conventional, FHA, VA or FSA/RHS)?"
+    },
+    "loan_purpose": {
+      "values": "loan_purpose",
+      "question": "Which loan purpose does the question ask about?",
+      "stated": "Does the question limit itself to one loan purpose (home purchase, home improvement or refinancing)?"
+    },
+    "top_n": {
+      "values": "top_n",
+      "question": "How many states should the ranking show?",
+      "stated": "Does the question say how many states to show?"
+    },
+    "order": {
+      "values": "order",
+      "question": "Does the question ask for the highest or the lowest values?",
+      "stated": "Does the question say whether it wants the highest or the lowest values?"
+    },
+    "item_a": {
+      "values": "compare_item",
+      "question": "What is the first of the two things being compared?"
+    },
+    "item_b": {
+      "values": "compare_item",
+      "question": "What is the second of the two things being compared?"
+    },
+    "split": {
+      "values": "split",
+      "question": "What should the measure be split by?"
+    },
+    "term": {
+      "values": "term",
+      "question": "Which term does the question ask to define?"
+    }
+  },
+  "neighbours": {
+    "AL": [
+      "FL",
+      "GA",
+      "MS",
+      "TN"
+    ],
+    "AK": [],
+    "AZ": [
+      "CA",
+      "NM",
+      "NV",
+      "UT"
+    ],
+    "AR": [
+      "LA",
+      "MO",
+      "MS",
+      "OK",
+      "TN",
+      "TX"
+    ],
+    "CA": [
+      "AZ",
+      "NV",
+      "OR"
+    ],
+    "CO": [
+      "KS",
+      "NE",
+      "NM",
+      "OK",
+      "UT",
+      "WY"
+    ],
+    "CT": [
+      "MA",
+      "NY",
+      "RI"
+    ],
+    "DE": [
+      "MD",
+      "NJ",
+      "PA"
+    ],
+    "DC": [
+      "MD",
+      "VA"
+    ],
+    "FL": [
+      "AL",
+      "GA"
+    ],
+    "GA": [
+      "AL",
+      "FL",
+      "NC",
+      "SC",
+      "TN"
+    ],
+    "HI": [],
+    "ID": [
+      "MT",
+      "NV",
+      "OR",
+      "UT",
+      "WA",
+      "WY"
+    ],
+    "IL": [
+      "IA",
+      "IN",
+      "KY",
+      "MO",
+      "WI"
+    ],
+    "IN": [
+      "IL",
+      "KY",
+      "MI",
+      "OH"
+    ],
+    "IA": [
+      "IL",
+      "MN",
+      "MO",
+      "NE",
+      "SD",
+      "WI"
+    ],
+    "KS": [
+      "CO",
+      "MO",
+      "NE",
+      "OK"
+    ],
+    "KY": [
+      "IL",
+      "IN",
+      "MO",
+      "OH",
+      "TN",
+      "VA",
+      "WV"
+    ],
+    "LA": [
+      "AR",
+      "MS",
+      "TX"
+    ],
+    "ME": [
+      "NH"
+    ],
+    "MD": [
+      "DC",
+      "DE",
+      "PA",
+      "VA",
+      "WV"
+    ],
+    "MA": [
+      "CT",
+      "NH",
+      "NY",
+      "RI",
+      "VT"
+    ],
+    "MI": [
+      "IN",
+      "OH",
+      "WI"
+    ],
+    "MN": [
+      "IA",
+      "ND",
+      "SD",
+      "WI"
+    ],
+    "MS": [
+      "AL",
+      "AR",
+      "LA",
+      "TN"
+    ],
+    "MO": [
+      "AR",
+      "IA",
+      "IL",
+      "KS",
+      "KY",
+      "NE",
+      "OK",
+      "TN"
+    ],
+    "MT": [
+      "ID",
+      "ND",
+      "SD",
+      "WY"
+    ],
+    "NE": [
+      "CO",
+      "IA",
+      "KS",
+      "MO",
+      "SD",
+      "WY"
+    ],
+    "NV": [
+      "AZ",
+      "CA",
+      "ID",
+      "OR",
+      "UT"
+    ],
+    "NH": [
+      "MA",
+      "ME",
+      "VT"
+    ],
+    "NJ": [
+      "DE",
+      "NY",
+      "PA"
+    ],
+    "NM": [
+      "AZ",
+      "CO",
+      "OK",
+      "TX"
+    ],
+    "NY": [
+      "CT",
+      "MA",
+      "NJ",
+      "PA",
+      "VT"
+    ],
+    "NC": [
+      "GA",
+      "SC",
+      "TN",
+      "VA"
+    ],
+    "ND": [
+      "MN",
+      "MT",
+      "SD"
+    ],
+    "OH": [
+      "IN",
+      "KY",
+      "MI",
+      "PA",
+      "WV"
+    ],
+    "OK": [
+      "AR",
+      "CO",
+      "KS",
+      "MO",
+      "NM",
+      "TX"
+    ],
+    "OR": [
+      "CA",
+      "ID",
+      "NV",
+      "WA"
+    ],
+    "PA": [
+      "DE",
+      "MD",
+      "NJ",
+      "NY",
+      "OH",
+      "WV"
+    ],
+    "RI": [
+      "CT",
+      "MA"
+    ],
+    "SC": [
+      "GA",
+      "NC"
+    ],
+    "SD": [
+      "IA",
+      "MN",
+      "MT",
+      "ND",
+      "NE",
+      "WY"
+    ],
+    "TN": [
+      "AL",
+      "AR",
+      "GA",
+      "KY",
+      "MO",
+      "MS",
+      "NC",
+      "VA"
+    ],
+    "TX": [
+      "AR",
+      "LA",
+      "NM",
+      "OK"
+    ],
+    "UT": [
+      "AZ",
+      "CO",
+      "ID",
+      "NV",
+      "WY"
+    ],
+    "VT": [
+      "MA",
+      "NH",
+      "NY"
+    ],
+    "VA": [
+      "DC",
+      "KY",
+      "MD",
+      "NC",
+      "TN",
+      "WV"
+    ],
+    "WA": [
+      "ID",
+      "OR"
+    ],
+    "WV": [
+      "KY",
+      "MD",
+      "OH",
+      "PA",
+      "VA"
+    ],
+    "WI": [
+      "IA",
+      "IL",
+      "MI",
+      "MN"
+    ],
+    "WY": [
+      "CO",
+      "ID",
+      "MT",
+      "NE",
+      "SD",
+      "UT"
+    ]
+  },
+  "compare_item": [
+    "state",
+    "year",
+    "loan_type",
+    "loan_purpose"
+  ],
+  "defaults": {
+    "start_year": "2007",
+    "end_year": "2017",
+    "year": "2017",
+    "top_n": "10",
+    "order": "highest"
+  },
+  "functions": [
+    {
+      "id": "show_trend",
+      "description": "How a measure changed, or what happened to it, over several years: a line over time",
+      "required": [
+        "metric"
+      ],
+      "optional": [
+        "start_year",
+        "end_year",
+        "state",
+        "loan_type",
+        "loan_purpose"
+      ]
+    },
+    {
+      "id": "rank_states",
+      "description": "Which states are highest or lowest on a measure: a ranking of states",
+      "required": [
+        "metric"
+      ],
+      "optional": [
+        "start_year",
+        "end_year",
+        "top_n",
+        "order",
+        "loan_type",
+        "loan_purpose"
+      ],
+      "defaults": {
+        "start_year": "2017"
+      }
+    },
+    {
+      "id": "compare",
+      "description": "A measure for exactly two states, two years, two loan types or two loan purposes, side by side",
+      "required": [
+        "metric",
+        "item_a",
+        "item_b"
+      ],
+      "optional": [
+        "start_year",
+        "end_year"
+      ],
+      "defaults": {
+        "start_year": "2017"
+      }
+    },
+    {
+      "id": "single_value",
+      "description": "One number: a measure for one year, for the nation or one state, loan type or loan purpose",
+      "hint": "Use this for what percentage of applications were denied, approved or became loans, but not for what percentage were one loan type or purpose",
+      "required": [
+        "metric"
+      ],
+      "optional": [
+        "year",
+        "state",
+        "loan_type",
+        "loan_purpose"
+      ]
+    },
+    {
+      "id": "breakdown",
+      "description": "How a measure splits across loan types, loan purposes, or government-backed against conventional loans",
+      "hint": "Use this for any share or percentage of loans or applications that were one loan type or purpose, such as what percentage were FHA or government-backed, or refinancing's share, for the nation or one state",
+      "required": [
+        "metric",
+        "split"
+      ],
+      "optional": [
+        "year",
+        "state"
+      ]
+    },
+    {
+      "id": "show_map",
+      "description": "A map of a measure across all states for one year",
+      "required": [
+        "metric"
+      ],
+      "optional": [
+        "year"
+      ]
+    },
+    {
+      "id": "define_term",
+      "description": "What a term used on this dashboard means: a definition",
+      "required": [
+        "term"
+      ],
+      "optional": []
+    },
+    {
+      "id": "reset_view",
+      "description": "Clear the current question and start over",
+      "hint": "Not a chart: the person wants to start over, reset or clear the page",
+      "required": [],
+      "optional": []
+    }
+  ],
+  "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
+  "examples": [
+    {
+      "question": "How did the Denial Rate change from 2007 to 2017?",
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "denial_rate"
+        }
+      }
+    },
+    {
+      "question": "Which 10 states lent the most money in 2017?",
+      "state": {
+        "function": "rank_states",
+        "params": {
+          "metric": "dollars_real"
+        }
+      }
+    },
+    {
+      "question": "Compare FHA and conventional applications in 2009",
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "loan_type:fha",
+          "item_b": "loan_type:conventional",
+          "start_year": "2009",
+          "end_year": "2009"
+        }
+      }
+    },
+    {
+      "question": "How many loans were made in Texas in 2010?",
+      "state": {
+        "function": "single_value",
+        "params": {
+          "metric": "originations",
+          "year": "2010",
+          "state": "TX"
+        }
+      }
+    },
+    {
+      "question": "How did refinancing's share of applications look in 2012?",
+      "state": {
+        "function": "breakdown",
+        "params": {
+          "metric": "applications",
+          "split": "loan_purpose",
+          "year": "2012"
+        }
+      }
+    },
+    {
+      "question": "Map the Origination Rate by state in 2009",
+      "state": {
+        "function": "show_map",
+        "params": {
+          "metric": "origination_rate",
+          "year": "2009"
+        }
+      }
+    },
+    {
+      "question": "What is a Purchased Loan?",
+      "state": {
+        "function": "define_term",
+        "params": {
+          "term": "purchased_loan"
+        }
+      }
+    }
+  ]
+}

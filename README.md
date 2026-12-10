@@ -6,7 +6,7 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 
 **Live dashboard:** https://d19zrg0bl8qncx.cloudfront.net
 
-**Stack:** Airflow 3 (Docker), PySpark, dbt-athena, Apache Iceberg, Amazon S3, Athena, Glue, CloudFront, Terraform, React, TypeScript, Vite, Recharts; scikit-learn, statsforecast, mlforecast, LightGBM
+**Stack:** Airflow 3 (Docker), PySpark, dbt-athena, Apache Iceberg, Amazon S3, Athena, Glue, CloudFront, Terraform, React, TypeScript, Vite, Recharts, DuckDB-WASM, Vercel Functions and AI Gateway; scikit-learn, statsforecast, mlforecast, LightGBM
 
 ## Status
 
@@ -22,7 +22,7 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Forecasting: panel, four models, backtest and scores | Done |
 | Forecasting: tests, MLflow, SageMaker job, dashboard tab | Live from a laptop run; SageMaker job not run yet |
 | Denial classifier: tuning, selection, drift, Pool Swap, dashboard tab | Live from laptop runs; model registry and Airflow jobs to do |
-| Ask box (a typed question picks a chart) | Next |
+| Ask box (a typed question picks a chart) | Built and tested; Vercel deployment to do |
 | Fairness audit | Planned, after the Ask box |
 | CI on GitHub Actions; move the site off AWS | Planned |
 
@@ -61,6 +61,16 @@ What it found:
 - The 2007 model ages. Its AUC falls from 0.70 in 2008 to 0.64-0.65 in 2009-2013, and comes back to 0.70 by 2017. Retraining each year keeps AUC at 0.68-0.75, higher than A in every year after 2008.
 - The Denial Rate was 8 to 12 points below 2007 in every year from 2009. The change in who applied explains 1.6 to 4.5 points of that, growing after 2013; the rest is not explained by anything the model sees.
 - The Pool Swap check passed: the 2007 model's average prediction was 32.45% against an actual 32.46%.
+
+## Ask box
+
+The "Ask the data" tab turns a typed question into a chart. The answer is never generated text or generated SQL.
+
+- **Registry:** `ask/functions.json` lists the eight chart actions (trend, state ranking, comparison, single value, breakdown, map, definition, start over), the ten measures and every value a question can produce: years, the 50 states and DC, loan types and purposes. Nothing outside it reaches the SQL.
+- **Reading the question:** a Vercel function (`frontend/api/ask.ts`) sends the question and the registry's options to TypeSafe's Jev model through Vercel AI Gateway in one request (about 3,600 input tokens, or $0.00015). It offers only the states and years the question names, and asks again with the full lists if that left something out. Jev picks the action and a value for each parameter, with probabilities. The function fills unstated parameters with defaults, checks the business rules, and answers only when the lowest confidence it used (Call Confidence) is at least 0.8. It authenticates with the project's Vercel OIDC token, so no key is stored. A Vercel WAF rule limits each visitor, and an AI Gateway daily budget caps spending.
+- **Answering:** the browser builds the SQL from fixed templates and runs it with DuckDB-WASM over `mart_state_loan_mix` (year x state x loan type x purpose, published as Parquet). The chart, its exact numbers and the SQL come from that one query. Rates are recomputed from summed counts.
+- **Next questions:** the answer's parameters can be changed one by one, clicking a bar, point or state proposes a follow-up, and three suggested questions come from fixed rules: the related measure, the next year, a neighbouring state.
+- **Checks:** 62 frontend tests (`npm test` in `frontend/`) cover the registry against the dbt seeds, the SQL against a Parquet fixture, the reading of Jev's answers, and the suggestions; no test calls Jev. On the published file, 10 of 10 spot-checked answers matched the story tabs exactly.
 
 ## Planned: fairness audit
 
@@ -125,6 +135,7 @@ dbt/                  dbt-athena project: seeds, staging, facts, dimensions, mar
 infra/terraform/      S3, Glue, Athena, IAM, site bucket and CloudFront
 frontend/             React + Vite dashboard (src/data reads and shapes the JSON)
 ml/                   forecasting and the denial classifier: its own Python 3.12 uv project
+ask/                  the Ask box's registry (functions.json) and spot-check log
 scripts/              deploy_site.ps1 builds and publishes the dashboard; promote_ml_run.py publishes a laptop run's results
 tests/                pytest for the pipeline code (Spark tests run in the container)
 ```
@@ -144,14 +155,16 @@ You need an AWS account, an AWS CLI profile named `hmda`, Docker, Terraform 1.7 
    - Drift and the Pool Swap: `uv run --directory ml python -m fallout_ml.drift --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>`
    - Publish: `uv run python scripts/promote_ml_run.py classifier --run-name <name> data/ml/classifier/drift/<name> data/ml/classifier/selection` (add `--dry-run` first to see what it would upload; the same script takes `forecast` and a forecast output folder). Then republish the site data from `airflow/` with `docker compose exec airflow-scheduler python -c "from hmda.site_export import export_site; print(export_site())"`.
 
-To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. The dev server forwards `/data` to the live CloudFront site; set `DATA_ORIGIN` to use another one.
+7. **Ask box on Vercel.** Create a Vercel project from this repository with Root Directory `frontend` and "Include files outside the Root Directory" on (the build reads `ask/` and `CONTEXT.md`). In the AI Gateway, buy a few dollars of credits (Jev is not on the free tier) and set a daily budget. In the Firewall, add one rate-limiting rule for the path `/api/ask`, keyed by IP. `frontend/vercel.json` sends `/data/*` and `/exports/*` to CloudFront.
+
+To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. Typed questions need the Vercel function: run `vercel link`, `vercel env pull` and `vercel dev` instead (the OIDC token lasts 12 hours). The dev server forwards `/data` to the live CloudFront site; set `DATA_ORIGIN` to use another one.
 
 ### Tests
 
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint` and `npm run build` in `frontend/`.
+- Dashboard: `npm run lint`, `npm test` and `npm run build` in `frontend/`.
 
 ## Cost and lifespan
 

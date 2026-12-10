@@ -108,6 +108,23 @@ LOAN_MIX = MartExport(
     json_name="loan_mix.json",
     parquet=True,
 )
+STATE_LOAN_MIX = MartExport(  # Ask only: no chart reads it, so no JSON
+    "mart_state_loan_mix",
+    "year, state_key, loan_type_code, loan_purpose_code",
+    (
+        "year",
+        "state_key",
+        "state_abbr",
+        "state_name",
+        "loan_type_code",
+        "loan_purpose_code",
+        "loan_type_label",
+        "is_government_backed",
+        "loan_purpose_label",
+        *FUNNEL_COLUMNS,
+    ),
+    parquet=True,
+)
 ERAS = MartExport(
     "story_eras",
     "1",  # a single row
@@ -177,6 +194,7 @@ EXPORTS = (
     YEARLY,
     STATE_YEAR,
     LOAN_MIX,
+    STATE_LOAN_MIX,
     ERAS,
     RATES,
     CPI,
@@ -384,6 +402,7 @@ def export_marts(fetch) -> dict[str, bytes]:
     yearly = results[YEARLY.table].rows
     check_totals(yearly, results[STATE_YEAR.table].rows, "state_year")
     check_totals(yearly, results[LOAN_MIX.table].rows, "loan_mix")
+    check_totals(yearly, results[STATE_LOAN_MIX.table].rows, "state_loan_mix")
     years_loaded = sorted(row["year"] for row in yearly)
 
     files: dict[str, bytes] = {}

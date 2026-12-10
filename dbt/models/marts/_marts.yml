@@ -50,6 +50,27 @@ models:
       - name: loan_purpose_code
         data_tests: [not_null]
 
+  - name: mart_state_loan_mix
+    description: "One row per Activity Year x state x loan type x loan purpose: the funnel at the finest grain the Ask box needs (S5). Includes the 'NA' / Unknown state. Rates are null in cells with no decided applications; the Ask SQL recomputes rates from summed counts. Totals checked by assert_state_loan_mix_totals_match_yearly_funnel."
+    columns:
+      - name: year
+        data_tests: [not_null]
+      - name: state_key
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_state'), field: state_key}
+      - name: loan_type_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_loan_type'), field: loan_type_code}
+      - name: loan_purpose_code
+        data_tests:
+          - not_null
+          - relationships:
+              arguments: {to: ref('dim_loan_purpose'), field: loan_purpose_code}
+
   - name: mart_rates_year
     description: "One row per Activity Year loaded: the 10-year Treasury par yield in percent (D18, ADR 0012). Average and year-end over trading days with a value; year-over-year change in percentage points. Same-year values: forecasts lag them (D17). Checked by assert_rates_year_in_range and assert_reference_marts_years_match_yearly_funnel."
     columns:
