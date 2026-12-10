@@ -24,18 +24,8 @@ output "lar_codes_table" {
 }
 
 output "site_bucket" {
-  description = "Private S3 bucket holding the dashboard files (read only by CloudFront)"
+  description = "Private S3 bucket the pipeline exports the dashboard's data to"
   value       = aws_s3_bucket.site.bucket
-}
-
-output "distribution_id" {
-  description = "CloudFront distribution id, needed to invalidate the cache after an export"
-  value       = aws_cloudfront_distribution.site.id
-}
-
-output "site_url" {
-  description = "Public dashboard address"
-  value       = "https://${aws_cloudfront_distribution.site.domain_name}"
 }
 
 output "sagemaker_role_arn" {

@@ -1,10 +1,10 @@
-"""Publish the site data: validate everything, then upload, then clear CloudFront.
+"""Publish the site data to the site bucket: validate everything, then upload.
 
-Pure orchestration. The S3 and CloudFront clients are parameters, so tests pass fakes.
+Pure orchestration. The S3 client is a parameter, so tests pass a fake.
 Order matters and is the whole point of this module:
   1. collect_files   reads Athena + S3 and runs every guard. Uploads NOTHING.
-  2. publish         data files first, meta.json last, then one CloudFront invalidation.
-A failing guard therefore leaves the previously published site untouched.
+  2. publish         data files first, meta.json last.
+A failing guard therefore leaves the previously published files untouched.
 
 Files are {site_path: bytes}: data/*.json for the page, data/parquet/*.parquet for
 DuckDB, exports/csv/*.csv for download.
@@ -30,9 +30,8 @@ CONTENT_TYPES = {
     ".parquet": "application/vnd.apache.parquet",
 }
 
-# Every prefix publish() writes under. One wildcard path counts as one of
-# CloudFront's 1,000 free invalidations a month, so two per run
-INVALIDATION_PATHS = ("/data/*", "/exports/*")
+# Every prefix publish() writes under
+PREFIXES = ("data/", "exports/")
 
 
 def collect_files(fetch, s3, lake_bucket: str) -> dict[str, bytes]:
@@ -93,34 +92,17 @@ def publish(
     meta: str,
     s3_client,
     bucket: str,
-    cloudfront_client,
-    distribution_id: str,
-    caller_reference: str,
 ) -> list[str]:
-    """Upload data files, then meta.json, then invalidate. Returns the keys written."""
-    # Checked before anything is uploaded: an unknown file type, or a key CloudFront
-    # would keep serving stale because no invalidation path covers it
-    covered = tuple(path.strip("/*") + "/" for path in INVALIDATION_PATHS)
+    """Upload data files, then meta.json. Returns the keys written."""
+    # Checked before anything is uploaded: an unknown file type or an unexpected path
     for path in files:
         content_type(path)
-        if not path.startswith(covered) or path == META_KEY:
-            raise ValueError(f"{path} is outside {covered} or is meta.json")
+        if not path.startswith(PREFIXES) or path == META_KEY:
+            raise ValueError(f"{path} is outside {PREFIXES} or is meta.json")
     keys = [
         _put(s3_client, bucket, path, body, DATA_CACHE)
         for path, body in sorted(files.items())
     ]
     # meta.json goes last: it is the "everything above is ready" marker
     keys.append(_put(s3_client, bucket, META_KEY, meta.encode("utf-8"), META_CACHE))
-
-    # The call returns at once; CloudFront finishes in a minute or two.
-    cloudfront_client.create_invalidation(
-        DistributionId=distribution_id,
-        InvalidationBatch={
-            "Paths": {
-                "Quantity": len(INVALIDATION_PATHS),
-                "Items": list(INVALIDATION_PATHS),
-            },
-            "CallerReference": caller_reference,  # unique per run, so a retry is safe
-        },
-    )
     return keys

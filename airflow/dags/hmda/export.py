@@ -26,7 +26,7 @@ GOLD_DATABASE = "hmda_gold"
 
 # Site paths (keys in the site bucket)
 DATA_PREFIX = "data/"
-PARQUET_PREFIX = "data/parquet/"  # under data/, so the /data/* invalidation covers it
+PARQUET_PREFIX = "data/parquet/"
 CSV_PREFIX = "exports/csv/"
 
 # Columns that macros/funnel.sql puts on every funnel mart
