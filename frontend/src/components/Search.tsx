@@ -118,8 +118,9 @@ export function Search({ destinationOf, goTo }: Props) {
             Search
           </button>
         </form>
+        <p className="mt-1.5 text-xs text-[var(--color-muted)]">Powered by Jev</p>
 
-        <div className="mt-2 flex flex-wrap items-center gap-x-5 text-sm">
+        <div className="mt-1 flex flex-wrap items-center gap-x-5 text-sm">
           {registry.examples.map(({ question, state }) => (
             <button
               key={question}
