@@ -8,6 +8,7 @@ import type { Dashboard } from "../data/types";
 import { ControlBar } from "./ControlBar";
 import { DenialSection } from "./DenialSection";
 import { Headlines } from "./Headlines";
+import { HelpSection } from "./HelpSection";
 import { MapSection } from "./MapSection";
 import { usePlay } from "./usePlay";
 
@@ -75,6 +76,9 @@ export function DashboardPage({ data, filters, changeFilters }: Props) {
         </Section>
         <Section question="Did people stop applying, or did lenders say no?">
           <DenialSection view={view} years={filters.years} place={place} />
+        </Section>
+        <Section question="Who was turned down, and who got help?">
+          <HelpSection view={view} years={filters.years} />
         </Section>
       </main>
     </>

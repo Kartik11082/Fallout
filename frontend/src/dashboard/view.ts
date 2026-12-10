@@ -2,7 +2,7 @@
 // shows out (titles, numbers, chart series). Pure, so components only draw what it returns.
 
 import { fmtCount, fmtMoney000s, fmtRate } from "../data/format";
-import type { Dashboard } from "../data/types";
+import type { ApplicantProfileRow, Dashboard, LoanMixRow } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
 import type { DashboardFilters } from "./filters";
 import { buildStateChanges, type MapPanel, type Ranking } from "./stateChanges";
@@ -27,7 +27,22 @@ export interface View {
   ranking: { bottom: Ranking; top: Ranking };
   applications: YearPanel<{ value: number }>;
   turnedDown: YearPanel<{ value: number; country?: number }>; // country: only when a state is chosen
+  income: IncomePanel;
+  backed: YearPanel<{ value: number }>;
 }
+
+/** Each income group's share turned down in the "from" year and the "to" year. */
+export interface IncomePanel {
+  title: string;
+  subtitle: string;
+  bands: { name: string; before: number; after: number }[]; // lowest income first
+}
+
+/** What the loan panels read, summed over every row of a year. */
+export type LoanRow = Pick<
+  LoanMixRow,
+  "year" | "loan_purpose_code" | "is_government_backed" | "originations" | "originated_amount_real_000s"
+>;
 
 type YearRow = Counts & { year: number };
 
@@ -36,6 +51,7 @@ interface Period {
   from: number;
   to: number;
   where: string; // " in Florida", or nothing for the whole country
+  national: string; // " Whole country only." when a state is chosen but the panel can't show it
 }
 
 const pct = (rate: number): string => fmtRate(rate, 0);
@@ -91,16 +107,72 @@ const turnedDownPanel = (rows: YearRow[], country: YearRow[] | null, { from, to,
   };
 };
 
+// The mart's order; its 0 is "Not reported", which is left out
+const INCOME_BANDS = [
+  { order: 1, name: "Under $50,000" },
+  { order: 2, name: "$50,000 to $75,000" },
+  { order: 3, name: "$75,000 to $100,000" },
+  { order: 4, name: "$100,000 to $150,000" },
+  { order: 5, name: "Over $150,000" },
+];
+
+const sum = <Row>(rows: Row[], value: (row: Row) => number): number =>
+  rows.reduce((total, row) => total + value(row), 0);
+
+const incomePanel = (profile: ApplicantProfileRow[], { from, to, national }: Period): IncomePanel => {
+  const rate = (order: number, year: number) => {
+    const rows = profile.filter((row) => row.year === year && row.income_band_order === order);
+    return sum(rows, (row) => row.denials) / sum(rows, (row) => row.decided_applications);
+  };
+  const bands = INCOME_BANDS.filter(({ order }) => profile.some((row) => row.income_band_order === order)).map(
+    ({ order, name }) => ({ name, before: rate(order, from), after: rate(order, to) }),
+  );
+  const [lowest, highest] = [bands[0], bands[bands.length - 1]];
+  return {
+    title: `Low earners were turned down ${(lowest.after / highest.after).toFixed(1)} times as often as high earners.`,
+    subtitle:
+      `Under $50,000 a year against over $150,000, in ${to}. ` +
+      `In ${from} it was ${(lowest.before / highest.before).toFixed(1)} times.${national}`,
+    bands,
+  };
+};
+
+const HOME_PURCHASE = 1;
+
+const backedPanel = (loans: LoanRow[], years: number[], period: Period): View["backed"] => {
+  const points = years.map((year) => {
+    const purchases = loans.filter((row) => row.year === year && row.loan_purpose_code === HOME_PURCHASE);
+    const backed = purchases.filter((row) => row.is_government_backed);
+    return { year, value: sum(backed, (row) => row.originations) / sum(purchases, (row) => row.originations) };
+  });
+  const { from, to, where, national } = period;
+  const { highest } = extremes(points, period);
+  const peak =
+    highest.year === from || highest.year === to ? "" : `, and peaked at ${pct(highest.value)} in ${highest.year}`;
+  return {
+    title: `The government backed ${pct(rowOf(points, to).value)} of home purchase loans${where} in ${to}.`,
+    subtitle:
+      `It was ${pct(rowOf(points, from).value)} in ${from}${peak}. ` +
+      `Backed loans protect the lender if the buyer stops paying.${national}`,
+    points,
+  };
+};
+
 export const buildView = (data: Dashboard, filters: DashboardFilters): View => {
   const { years: [from, to], state } = filters;
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
   const rows: YearRow[] = state === null ? data.yearly : stateRows;
-  const period = { from, to, where: inPlace(stateRows[0]?.state_name) };
+  const years = rows.map(({ year }) => year);
+  const period: Period = { from, to, where: inPlace(stateRows[0]?.state_name), national: "" };
+  // For the panels whose data has no states
+  const nationalPeriod: Period = { from, to, where: "", national: state === null ? "" : " Whole country only." };
 
   return {
     headlines: headlineNumbers(rows, period),
     ...buildStateChanges(data, filters),
     applications: applicationsPanel(rows, period),
     turnedDown: turnedDownPanel(rows, state === null ? null : data.yearly, period),
+    income: incomePanel(data.applicantProfile, nationalPeriod),
+    backed: backedPanel(data.loanMix, years, nationalPeriod),
   };
 };

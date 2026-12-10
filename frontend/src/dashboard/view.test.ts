@@ -179,3 +179,44 @@ describe("the share turned down", () => {
     expect(view({ state: northDakota }).turnedDown.title).toBe("Lenders in North Dakota turned down about the same share of applications.");
   });
 });
+
+describe("the share turned down by income", () => {
+  it("compares the lowest income group with the highest, in both years", () => {
+    const { income } = view();
+    expect(income.title).toBe("Low earners were turned down 2.4 times as often as high earners.");
+    expect(income.subtitle).toBe("Under $50,000 a year against over $150,000, in 2009. In 2007 it was 1.7 times.");
+  });
+
+  it("adds up the loan sizes, lowest income first, without those not reported", () => {
+    const { bands } = view().income;
+    expect(bands.map(({ name }) => name)).toEqual(["Under $50,000", "Over $150,000"]);
+    expect(bands[0].before).toBe(0.43);
+    expect(bands[0].after).toBeCloseTo(38 / 120);
+  });
+
+  it("says it is for the whole country when a state is chosen", () => {
+    expect(view({ state: florida }).income.subtitle).toMatch(/ Whole country only\.$/);
+  });
+});
+
+describe("the share the government backed", () => {
+  it("covers home purchase loans, with the peak between the chosen years", () => {
+    const { backed } = view();
+    expect(backed.title).toBe("The government backed 31% of home purchase loans in 2009.");
+    expect(backed.subtitle).toBe(
+      "It was 9% in 2007, and peaked at 47% in 2008. Backed loans protect the lender if the buyer stops paying.",
+    );
+    expect(backed.points.map(({ value }) => value)).toEqual([0.09, 0.47, 0.31]);
+  });
+
+  it("leaves out the peak when it is the first or last chosen year", () => {
+    expect(view({ years: [2007, 2008] }).backed.subtitle).toMatch(/^It was 9% in 2007\. Backed/);
+    expect(view({ years: [2008, 2009] }).backed.subtitle).toMatch(/^It was 47% in 2008\. Backed/);
+  });
+
+  it("says it is for the whole country when a state is chosen", () => {
+    const { backed } = view({ state: florida });
+    expect(backed.title).toBe("The government backed 31% of home purchase loans in 2009.");
+    expect(backed.subtitle).toMatch(/ Whole country only\.$/);
+  });
+});

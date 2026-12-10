@@ -1,6 +1,6 @@
 // A small, made-up dashboard for the view model's tests: three years, the country and
 // a few states. The numbers are chosen so that every expected text can be worked out by hand.
-import type { Dashboard, FunnelColumns, StateYearRow, YearlyRow } from "../data/types";
+import type { ApplicantProfileRow, Dashboard, FunnelColumns, LoanMixRow, StateYearRow, YearlyRow } from "../data/types";
 
 export const florida = "12";
 export const northDakota = "38";
@@ -37,6 +37,18 @@ const state = (year: number, key: string, name: string, values: Funnel): StateYe
   ...funnel(values),
 });
 
+const incomeBand = (year: number, order: number, name: string, denials: number, decided: number): ApplicantProfileRow =>
+  ({ year, income_band_order: order, income_band: name, denials, decided_applications: decided }) as ApplicantProfileRow;
+
+const loans = (year: number, purpose: number, backed: boolean, originations: number, dollars: number): LoanMixRow =>
+  ({
+    year,
+    loan_purpose_code: purpose,
+    is_government_backed: backed,
+    originations,
+    originated_amount_real_000s: dollars,
+  }) as LoanMixRow;
+
 export const testData = (): Dashboard =>
   ({
     meta: { schema_version: 1, generated_at: "2026-12-09T00:00:00Z", years_loaded: [2007, 2008, 2009], files: {} },
@@ -66,6 +78,24 @@ export const testData = (): Dashboard =>
       state(2007, "NA", "Unknown", { applications: 1000, decided: 100, denials: 90, originations: 100, dollars: 100_000 }),
       state(2009, "NA", "Unknown", { applications: 9000, decided: 100, denials: 10, originations: 900, dollars: 9_000_000 }),
     ],
-    loanMix: [],
-    applicantProfile: [],
+    loanMix: [
+      // Home purchase (1): 9% government-backed, then 47%, then 31%. A purpose has several rows a year
+      loans(2007, 1, false, 91, 910_000_000), loans(2007, 1, true, 4, 40_000_000), loans(2007, 1, true, 5, 50_000_000),
+      loans(2008, 1, false, 53, 500_000_000), loans(2008, 1, true, 47, 300_000_000),
+      loans(2009, 1, false, 69, 700_000_000), loans(2009, 1, true, 31, 320_000_000),
+      // Home improvement (2)
+      loans(2007, 2, false, 10, 60_000_000), loans(2008, 2, false, 10, 100_000_000), loans(2009, 2, false, 10, 50_000_000),
+      // Refinancing (3): its government backing is not a home purchase's
+      loans(2007, 3, false, 80, 1_000_000_000), loans(2008, 3, false, 70, 780_000_000), loans(2009, 3, true, 60, 560_000_000),
+    ],
+    applicantProfile: [
+      incomeBand(2007, 0, "Not reported", 90, 100),
+      incomeBand(2007, 1, "Under $50k", 43, 100),
+      incomeBand(2007, 5, "$150k and over", 25, 100),
+      incomeBand(2009, 0, "Not reported", 90, 100),
+      // Two loan sizes: 38 of 120 turned down, not the average of 50% and 28%
+      incomeBand(2009, 1, "Under $50k", 10, 20),
+      incomeBand(2009, 1, "Under $50k", 28, 100),
+      incomeBand(2009, 5, "$150k and over", 132, 1000),
+    ],
   }) as unknown as Dashboard;
