@@ -2,10 +2,9 @@
 // shows out (titles, numbers, chart series). Pure, so components only draw what it returns.
 
 import { fmtCount, fmtMoney000s, fmtPercent } from "../data/format";
-import type { ApplicantProfileRow, ClassifierPoolSwapRow, Dashboard, Forecast, StateLoanRow } from "../data/types";
+import type { ApplicantProfileRow, Dashboard, StateLoanRow } from "../data/types";
 import { denialRate, dollars, rowOf, type Counts } from "./counts";
 import { firstYear, type DashboardFilters } from "./filters";
-import { denialSplitPanel, forecastPanel, type DenialSplit, type ForecastPanel } from "./models";
 import { buildStateChanges, type MapPanel, type Ranking } from "./stateChanges";
 import { barely, capitalize, change, describeChange, inPlace, type Unit } from "./words";
 
@@ -31,15 +30,6 @@ export interface View {
   income: IncomePanel;
   backed: YearPanel<{ value: number }>;
   money: YearPanel<{ purchase: number; refinancing: number; improvement: number }>;
-  forecast: ForecastPanel | null; // the last two: null until their results are loaded
-  denialSplit: DenialSplit | null;
-}
-
-/** The files the page loads only when they are needed: null until then, or while they aren't published. */
-export interface LaterData {
-  stateLoans: StateLoanRow[] | null;
-  forecast: Forecast | null;
-  poolSwap: ClassifierPoolSwapRow[] | null;
 }
 
 /** Each income group's share turned down in the first year and the chosen one. */
@@ -196,7 +186,8 @@ const moneyPanel = (loans: LoanRow[], years: number[], period: Period): View["mo
   };
 };
 
-export const buildView = (data: Dashboard, filters: DashboardFilters, later: LaterData): View => {
+/** `stateLoans`: null until a state is chosen and they are loaded, or while they aren't published. */
+export const buildView = (data: Dashboard, filters: DashboardFilters, stateLoans: StateLoanRow[] | null): View => {
   const { year: to, state } = filters;
   const from = firstYear(data.meta.years_loaded);
   const stateRows = data.stateYear.filter((row) => row.state_key === state).sort((a, b) => a.year - b.year);
@@ -208,8 +199,8 @@ export const buildView = (data: Dashboard, filters: DashboardFilters, later: Lat
 
   // The loan panels follow the state once the states' loans are there
   const [loans, loansPeriod] =
-    state !== null && later.stateLoans !== null
-      ? [later.stateLoans.filter((row) => row.state_key === state), period]
+    state !== null && stateLoans !== null
+      ? [stateLoans.filter((row) => row.state_key === state), period]
       : [data.loanMix, nationalPeriod];
 
   return {
@@ -220,7 +211,5 @@ export const buildView = (data: Dashboard, filters: DashboardFilters, later: Lat
     income: incomePanel(data.applicantProfile, nationalPeriod),
     backed: backedPanel(loans, years, loansPeriod),
     money: moneyPanel(loans, years, loansPeriod),
-    forecast: later.forecast && forecastPanel(later.forecast, nationalPeriod.nationalNote),
-    denialSplit: later.poolSwap && denialSplitPanel(later.poolSwap, to, nationalPeriod.nationalNote),
   };
 };

@@ -93,7 +93,7 @@ export function Search({ destinationOf, goTo }: Props) {
   const destination = answer.status === "chart" ? destinationOf(answer.state) : null;
 
   return (
-    <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-10 pt-10 md:pb-14 md:pt-20">
+    <section aria-label="Search" className="bg-[var(--color-surface)] px-4 pb-8 pt-10 md:pb-10 md:pt-20">
       <h1 className="mb-6 text-center text-5xl font-bold leading-none tracking-tight md:text-6xl">Fallout</h1>
 
       <form role="search" onSubmit={onSubmit} className="relative mx-auto max-w-[640px]">

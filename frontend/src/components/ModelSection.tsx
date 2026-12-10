@@ -1,7 +1,6 @@
-// "Could anyone have seen it coming?": the forecast against what happened, and the drop in
-// denials in two parts. A panel without results is left out.
-import type { DenialSplit } from "../dashboard/models";
-import type { View } from "../dashboard/view";
+// The forecast against what happened, and the drop in denials in two parts. A panel
+// without results is left out.
+import type { DenialSplit, ForecastPanel } from "../dashboard/models";
 import { fmtCount, fmtCountTick } from "../data/format";
 import { Panel } from "./Panel";
 import { YearChart } from "./YearChart";
@@ -32,8 +31,7 @@ function SplitBar({ parts }: { parts: DenialSplit["parts"] }) {
   );
 }
 
-export function ModelSection({ view, years }: { view: View; years: [number, number] }) {
-  const { forecast, denialSplit } = view;
+export function ModelSection({ forecast, denialSplit }: { forecast: ForecastPanel | null; denialSplit: DenialSplit | null }) {
   return (
     <>
       {forecast ? (
@@ -44,7 +42,7 @@ export function ModelSection({ view, years }: { view: View; years: [number, numb
               { key: "forecast", name: "Our forecast", color: "var(--color-later)", kind: "dotted" },
               { key: "actual", name: "What happened", color: "var(--color-series-1)", kind: "line" },
             ]}
-            years={years}
+            years={[forecast.points[0].year, forecast.points[forecast.points.length - 1].year]}
             format={fmtCount}
             formatTick={fmtCountTick}
             note={(year) => `Our forecast was ${forecast.misses.get(year)}`}

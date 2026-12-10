@@ -1,4 +1,4 @@
-// The dashboard under the search bar: the control bar, then every panel, all drawn from
+// The story tab: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
 import { defaultFilters, firstYear, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
@@ -9,10 +9,8 @@ import { DenialSection } from "./DenialSection";
 import { Headlines } from "./Headlines";
 import { HelpSection } from "./HelpSection";
 import { MapSection } from "./MapSection";
-import { ModelSection } from "./ModelSection";
 import { MoneySection } from "./MoneySection";
 import { Section } from "./Section";
-import { useModelResults } from "./useModelResults";
 import { usePlay } from "./usePlay";
 import { useStateLoans } from "./useStateLoans";
 
@@ -31,7 +29,6 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
   usePlay(playing, setPlaying, filters.year, last, changeFilters);
 
   const stateLoans = useStateLoans(data.meta, filters.state !== null);
-  const { nearby, results } = useModelResults(data.meta);
 
   const onPlay = () => {
     // At the end there is nothing left to step through, so start over
@@ -44,7 +41,7 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
     .map((row) => ({ key: row.state_key, name: row.state_name }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const place = states.find(({ key }) => key === filters.state)?.name ?? null;
-  const view = buildView(data, filters, { stateLoans, ...results });
+  const view = buildView(data, filters, stateLoans);
 
   return (
     <>
@@ -79,12 +76,6 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
         <Section id="money" question="What was the money for?">
           <MoneySection view={view} years={years} />
         </Section>
-        {view.forecast || view.denialSplit ? (
-          <Section id="models" question="Could anyone have seen it coming?">
-            <ModelSection view={view} years={years} />
-          </Section>
-        ) : null}
-        <div ref={nearby} />
       </main>
     </>
   );

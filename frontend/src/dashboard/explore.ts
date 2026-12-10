@@ -4,7 +4,7 @@ import { findOption, splitItem, type ChartState } from "../ask/registry";
 import { defaultFilters, firstYear, type DashboardFilters, type Measure } from "./filters";
 
 /** The id of a part of the page: "top" is the headline numbers, the others are sections. */
-export type SectionId = "top" | "map" | "denials" | "help" | "money" | "models";
+export type SectionId = "top" | "map" | "denials" | "help" | "money";
 
 export interface Destination {
   filters: DashboardFilters;

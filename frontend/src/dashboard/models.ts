@@ -1,5 +1,5 @@
-// The two findings from the models, in plain words: how close the forecast came, and how
-// much of the drop in denials comes from different people applying.
+// What the models found, in plain words: how close the forecast came, and how much of the
+// drop in denials comes from different people applying.
 
 import { fmtCount, fmtPercent } from "../data/format";
 import { bestChallenger, NATIONAL, nationalForecasts, scoresFor } from "../data/forecast";
@@ -28,7 +28,7 @@ const forecastTitle = (missed: number[], years: number): string => {
 };
 
 /** The best-scoring model's one-year-ahead forecasts of Applications. null when none are published. */
-export const forecastPanel = (forecast: Forecast, nationalNote: string): ForecastPanel | null => {
+export const forecastPanel = (forecast: Forecast): ForecastPanel | null => {
   const best = bestChallenger(scoresFor(forecast.scores, "applications", 1, NATIONAL));
   const points = best ? nationalForecasts(forecast.backtest, "applications", 1, best.model) : [];
   if (points.length === 0) return null;
@@ -39,7 +39,7 @@ export const forecastPanel = (forecast: Forecast, nationalNote: string): Forecas
     title: forecastTitle(missed, points.length),
     subtitle:
       `Each forecast used only earlier years. In ${worst.year} it guessed ${fmtCount(worst.forecast)} applications, ` +
-      `and ${fmtCount(worst.actual)} came in. Dotted line: our forecast.${nationalNote}`,
+      `and ${fmtCount(worst.actual)} came in. Dotted line: our forecast.`,
     points: points.map(({ year, forecast, actual }) => ({ year, forecast, actual })),
     misses: new Map(
       points.map(({ year, miss }) => [
@@ -53,15 +53,15 @@ export const forecastPanel = (forecast: Forecast, nationalNote: string): Forecas
 /** 0.119 -> "11.9 points" */
 const inPoints = (value: number): string => `${Math.abs(value * 100).toFixed(1)} points`;
 
-/** The Pool Swap in the chosen year, always against 2007. null when that year has none. */
-export const denialSplitPanel = (rows: ClassifierPoolSwapRow[], to: number, nationalNote: string): DenialSplit | null => {
-  const row = rows.find(({ year }) => year === to);
-  if (row === undefined) return null;
+/** The Pool Swap in the latest year, against 2007. null when there are no years. */
+export const denialSplitPanel = (rows: ClassifierPoolSwapRow[]): DenialSplit | null => {
+  if (rows.length === 0) return null;
+  const row = rows.reduce((latest, other) => (other.year > latest.year ? other : latest));
 
   if (Math.abs(row.change) < 0.01) {
     return {
-      title: `By ${to}, the share turned down had barely changed.`,
-      subtitle: `Compared with 2007, so there is no drop to explain yet.${nationalNote}`,
+      title: `By ${row.year}, the share turned down had barely changed.`,
+      subtitle: `Compared with 2007, so there is no drop to explain yet.`,
       parts: [],
     };
   }
@@ -71,8 +71,8 @@ export const denialSplitPanel = (rows: ClassifierPoolSwapRow[], to: number, nati
   return {
     title: `Different applicants explain ${part} of the ${drop} in denials.`,
     subtitle:
-      `Compared with 2007, the share turned down ${row.change < 0 ? "fell" : "rose"} ${inPoints(row.change)} by ${to}. ` +
-      `The rest of the ${drop} comes from something the records don’t show.${nationalNote}`,
+      `Compared with 2007, the share turned down ${row.change < 0 ? "fell" : "rose"} ${inPoints(row.change)} by ${row.year}. ` +
+      `The rest of the ${drop} comes from something the records don’t show.`,
     parts: [
       { name: "Different people applying", points: inPoints(row.who_applied), share: explained },
       { name: "Not explained", points: inPoints(row.unexplained), share: 1 - explained },

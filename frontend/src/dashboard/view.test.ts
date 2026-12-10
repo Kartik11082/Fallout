@@ -1,11 +1,12 @@
 import { describe, expect, it } from "vitest";
+import type { StateLoanRow } from "../data/types";
 import { defaultFilters, type DashboardFilters } from "./filters";
-import { dc, florida, forecasts, northDakota, ohio, poolSwap, puertoRico, stateLoans, testData } from "./fixture";
-import { buildView, type LaterData } from "./view";
+import { dc, florida, northDakota, ohio, puertoRico, stateLoans, testData } from "./fixture";
+import { buildView } from "./view";
 
 const data = testData();
-const view = (changes: Partial<DashboardFilters> = {}, later: Partial<LaterData> = {}, loaded = data) =>
-  buildView(loaded, { ...defaultFilters(data.meta.years_loaded), ...changes }, { stateLoans: null, forecast: null, poolSwap: null, ...later });
+const view = (changes: Partial<DashboardFilters> = {}, loans: StateLoanRow[] | null = null, loaded = data) =>
+  buildView(loaded, { ...defaultFilters(data.meta.years_loaded), ...changes }, loans);
 // The same data if 2008 were the first year loaded, so the year everything is compared with
 const since2008 = { ...data, meta: { ...data.meta, years_loaded: [2008, 2009] } };
 
@@ -65,7 +66,7 @@ describe("the map", () => {
       title: "Applications fell in every state.",
       subtitle: "From 2007 to 2008. Biggest fall: Florida, −64%. Smallest fall: North Dakota, −10%. Click a state to see its story.",
     });
-    expect(view({}, {}, since2008).map).toMatchObject({
+    expect(view({}, null, since2008).map).toMatchObject({
       title: "Lending fell in no state.",
       subtitle: "From 2008 to 2009. Smallest rise: Ohio, +8%. Biggest rise: Florida, +141%. Click a state to see its story.",
     });
@@ -135,7 +136,7 @@ describe("the ranking", () => {
   });
 
   it("is titled by the signs when every state moved the same way", () => {
-    expect(view({}, {}, since2008).ranking.bottom.title).toBe("Smallest rises");
+    expect(view({}, null, since2008).ranking.bottom.title).toBe("Smallest rises");
     expect(view({ year: 2008, measure: "applications" }).ranking.top.title).toBe("Smallest falls");
   });
 });
@@ -154,7 +155,7 @@ describe("applications", () => {
   });
 
   it("looks for the highest and lowest only from the first year to the chosen one", () => {
-    expect(view({}, {}, since2008).applications).toMatchObject({
+    expect(view({}, null, since2008).applications).toMatchObject({
       title: "Applications rose 19%.",
       subtitle: "Highest in 2009 at 12.1M, lowest in 2008 at 10.1M.",
     });
@@ -218,7 +219,7 @@ describe("the share the government backed", () => {
 
   it("leaves out the peak when it is the first or the chosen year", () => {
     expect(view({ year: 2008 }).backed.subtitle).toMatch(/^It was 9% in 2007\. Backed/);
-    expect(view({}, {}, since2008).backed.subtitle).toMatch(/^It was 47% in 2008\. Backed/);
+    expect(view({}, null, since2008).backed.subtitle).toMatch(/^It was 47% in 2008\. Backed/);
   });
 
   it("says it is for the whole country when a state is chosen", () => {
@@ -257,7 +258,7 @@ describe("the money lent by purpose", () => {
 });
 
 describe("the loan panels, once the states' loans are loaded", () => {
-  const inFlorida = view({ state: florida }, { stateLoans: stateLoans() });
+  const inFlorida = view({ state: florida }, stateLoans());
 
   it("show the chosen state, adding up its rows", () => {
     expect(inFlorida.backed.title).toBe("The government backed 34% of home purchase loans in Florida in 2009.");
@@ -273,89 +274,8 @@ describe("the loan panels, once the states' loans are loaded", () => {
   });
 
   it("stay on the whole country when no state is chosen", () => {
-    const { backed, money } = view({}, { stateLoans: stateLoans() });
+    const { backed, money } = view({}, stateLoans());
     expect(backed).toEqual(view().backed);
     expect(money).toEqual(view().money);
-  });
-});
-
-describe("the forecast", () => {
-  const oneMiss = forecasts([[2012, 14.9, 15.3], [2013, 15.0, 14.0], [2014, 14.8, 10.06]]);
-
-  it("names the year it missed by more than 15%", () => {
-    const { forecast } = view({}, { forecast: oneMiss });
-    expect(forecast?.title).toBe("Our forecast came close every year except 2014.");
-    expect(forecast?.subtitle).toBe(
-      "Each forecast used only earlier years. In 2014 it guessed 14.8M applications, and 10.1M came in. Dotted line: our forecast.",
-    );
-  });
-
-  it("gives the forecast, what happened and the miss for each year", () => {
-    const { forecast } = view({}, { forecast: oneMiss });
-    expect(forecast?.points[2]).toEqual({ year: 2014, forecast: 14_800_000, actual: 10_060_000 });
-    expect([...forecast!.misses]).toEqual([[2012, "3% too low"], [2013, "7% too high"], [2014, "47% too high"]]);
-  });
-
-  it("counts the years when it missed several, or none", () => {
-    const several = forecasts([[2012, 10, 15], [2013, 14, 14], [2014, 14.8, 10]]);
-    const none = forecasts([[2012, 15, 15], [2013, 14, 13]]);
-    expect(view({}, { forecast: several }).forecast?.title).toBe("Our forecast came close in 1 of 3 years.");
-    expect(view({}, { forecast: none }).forecast?.title).toBe("Our forecast came close every year.");
-  });
-
-  it("is about the whole country and every year, whatever is chosen", () => {
-    const { forecast } = view({ state: florida, year: 2008 }, { forecast: oneMiss });
-    expect(forecast?.title).toBe("Our forecast came close every year except 2014.");
-    expect(forecast?.subtitle).toMatch(/ Whole country only\.$/);
-  });
-
-  it("is left out until its results are there", () => {
-    expect(view().forecast).toBeNull();
-    expect(view({}, { forecast: { backtest: [], scores: [] } }).forecast).toBeNull();
-  });
-});
-
-describe("why fewer were turned down", () => {
-  const results = poolSwap([[2008, -0.008, 0.006], [2009, -0.0446, -0.074]]);
-
-  it("splits the change since 2007 into who applied and the rest", () => {
-    expect(view({}, { poolSwap: results }).denialSplit).toEqual({
-      title: "Different applicants explain less than half of the drop in denials.",
-      subtitle:
-        "Compared with 2007, the share turned down fell 11.9 points by 2009. " +
-        "The rest of the drop comes from something the records don’t show.",
-      parts: [
-        { name: "Different people applying", points: "4.5 points", share: expect.closeTo(0.376, 2) },
-        { name: "Not explained", points: "7.4 points", share: expect.closeTo(0.624, 2) },
-      ],
-    });
-  });
-
-  it("says about half, or more than half", () => {
-    const title = (whoApplied: number) =>
-      view({}, { poolSwap: poolSwap([[2009, -whoApplied, whoApplied - 0.1]]) }).denialSplit?.title;
-    expect(title(0.044)).toMatch(/explain less than half of/);
-    expect(title(0.046)).toMatch(/explain about half of/);
-    expect(title(0.054)).toMatch(/explain about half of/);
-    expect(title(0.056)).toMatch(/explain more than half of/);
-  });
-
-  it("claims no split when the share turned down changed by less than a point", () => {
-    expect(view({ year: 2008 }, { poolSwap: results }).denialSplit).toMatchObject({
-      title: "By 2008, the share turned down had barely changed.",
-      subtitle: "Compared with 2007, so there is no drop to explain yet.",
-      parts: [],
-    });
-  });
-
-  it("always compares with 2007, for the whole country", () => {
-    const { denialSplit } = view({}, { poolSwap: results }, since2008);
-    expect(denialSplit).toEqual(view({}, { poolSwap: results }).denialSplit);
-    expect(view({ state: florida }, { poolSwap: results }).denialSplit?.subtitle).toMatch(/ Whole country only\.$/);
-  });
-
-  it("is left out until its results are there", () => {
-    expect(view().denialSplit).toBeNull();
-    expect(view({}, { poolSwap: poolSwap([[2008, -0.05, -0.05]]) }).denialSplit).toBeNull();
   });
 });
