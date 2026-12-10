@@ -40,6 +40,14 @@ describe("the registry file", () => {
     expect(missing).toEqual([]);
   });
 
+  it("has exactly the three sample questions shown under the search bar", () => {
+    expect(registry.examples.map((example) => example.question)).toEqual([
+      "What happened in Florida?",
+      "When did refinancing boom?",
+      "Which states turn down the most people?",
+    ]);
+  });
+
   it("has the eight Ask Functions of spec 8.2", () => {
     expect(registry.functions.map((fn) => fn.id)).toEqual([
       "show_trend",

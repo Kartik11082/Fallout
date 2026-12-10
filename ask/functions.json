@@ -1101,74 +1101,31 @@
   "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
   "examples": [
     {
-      "question": "How did the Denial Rate change from 2007 to 2017?",
+      "question": "What happened in Florida?",
       "state": {
         "function": "show_trend",
         "params": {
-          "metric": "denial_rate"
+          "metric": "applications",
+          "state": "FL"
         }
       }
     },
     {
-      "question": "Which 10 states lent the most money in 2017?",
+      "question": "When did refinancing boom?",
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "loan_purpose": "refinancing"
+        }
+      }
+    },
+    {
+      "question": "Which states turn down the most people?",
       "state": {
         "function": "rank_states",
         "params": {
-          "metric": "dollars_real"
-        }
-      }
-    },
-    {
-      "question": "Compare FHA and conventional applications in 2009",
-      "state": {
-        "function": "compare",
-        "params": {
-          "metric": "applications",
-          "item_a": "loan_type:fha",
-          "item_b": "loan_type:conventional",
-          "start_year": "2009",
-          "end_year": "2009"
-        }
-      }
-    },
-    {
-      "question": "How many loans were made in Texas in 2010?",
-      "state": {
-        "function": "single_value",
-        "params": {
-          "metric": "originations",
-          "year": "2010",
-          "state": "TX"
-        }
-      }
-    },
-    {
-      "question": "How did refinancing's share of applications look in 2012?",
-      "state": {
-        "function": "breakdown",
-        "params": {
-          "metric": "applications",
-          "split": "loan_purpose",
-          "year": "2012"
-        }
-      }
-    },
-    {
-      "question": "Map the Origination Rate by state in 2009",
-      "state": {
-        "function": "show_map",
-        "params": {
-          "metric": "origination_rate",
-          "year": "2009"
-        }
-      }
-    },
-    {
-      "question": "What is a Purchased Loan?",
-      "state": {
-        "function": "define_term",
-        "params": {
-          "term": "purchased_loan"
+          "metric": "denial_rate"
         }
       }
     }
