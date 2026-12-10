@@ -65,7 +65,7 @@ export const bestForecast = (forecast: Forecast): BestForecast | null => {
         : missed.length === 1 ? `Mostly, but not in ${missed[0].year}.`
         : "Only in some years.",
       detail:
-        `The best forecaster was ${MODEL_NAMES[best.model]}. One year ahead, it came within ${fmtPercent(CLOSE)} in ` +
+        `${MODEL_NAMES[best.model]} scored best across the states. Its forecasts of the national total, one year ahead, came within ${fmtPercent(CLOSE)} in ` +
         `${points.length - missed.length} of ${points.length} years. ` +
         `In ${worst.year} it guessed ${fmtCount(worst.forecast)} applications, and ${fmtCount(worst.actual)} came in. ` +
         `The first forecast is for ${points[0].year}, so this doesn’t test the crash itself.`,
@@ -120,7 +120,7 @@ export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, ho
 
   const others = challengers.slice(1).map((row) => `${inSentence(row.model)}’s ${againstRepeating(row.mase_vs_naive)}`);
   const detail = () =>
-    `Forecasting ${what} ${ahead} ahead, ${inSentence(best.model)}’s misses were ${againstRepeating(best.mase_vs_naive)} ` +
+    `Across the states, forecasting ${what} ${ahead} ahead, ${inSentence(best.model)}’s misses were ${againstRepeating(best.mase_vs_naive)} ` +
     `than if it had repeated the last known number` +
     `${others.length > 0 ? `, ${others.join(" and ")}` : ""}.` +
     (best.model === "rates_ridge" && ratesNeverHurt
@@ -186,7 +186,7 @@ export const bestClassifier = (drift: ClassifierDriftRow[], selection: ModelSele
     conclusion: {
       answer: "Partly.",
       detail:
-        `The best model was ${name.toLowerCase()}. Given one application that was turned down and one that was approved, ` +
+        `${name} scored best. Given one application that was turned down and one that was approved, ` +
         `it picked out the turned-down one ${fmtPercent(latest.value)} of the time in ${latest.year}, where guessing gets 50%. ` +
         "It can’t see credit scores, which the records leave out.",
     },

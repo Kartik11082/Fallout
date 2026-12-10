@@ -10,7 +10,7 @@ describe("the best forecast", () => {
     expect(bestForecast(oneMiss)?.conclusion).toEqual({
       answer: "Mostly, but not in 2014.",
       detail:
-        "The best forecaster was ARIMA. One year ahead, it came within 15% in 2 of 3 years. " +
+        "ARIMA scored best across the states. Its forecasts of the national total, one year ahead, came within 15% in 2 of 3 years. " +
         "In 2014 it guessed 14.8M applications, and 10.1M came in. " +
         "The first forecast is for 2012, so this doesn’t test the crash itself.",
     });
@@ -44,7 +44,7 @@ describe("the best classifier", () => {
       conclusion: {
         answer: "Partly.",
         detail:
-          "The best model was gradient boosting. Given one application that was turned down and one that was approved, " +
+          "Gradient boosting scored best. Given one application that was turned down and one that was approved, " +
           "it picked out the turned-down one 75% of the time in 2010, where guessing gets 50%. " +
           "It can’t see credit scores, which the records leave out.",
       },
@@ -78,7 +78,7 @@ describe("the forecast experiments", () => {
     expect(compare(published({ arima: 0.891, rates_ridge: 0.94, lightgbm: 0.996 })).conclusion).toEqual({
       answer: "No.",
       detail:
-        "Forecasting applications three years ahead, ARIMA’s misses were 11% smaller than if it had repeated the last known number, " +
+        "Across the states, forecasting applications three years ahead, ARIMA’s misses were 11% smaller than if it had repeated the last known number, " +
         "the interest rate model’s 6% smaller and LightGBM’s about the same size.",
     });
   });
@@ -88,7 +88,7 @@ describe("the forecast experiments", () => {
     expect(compare(published(better, [0, 0.06])).conclusion).toEqual({
       answer: "Yes, the interest rate model did.",
       detail:
-        "Forecasting applications three years ahead, the interest rate model’s misses were 25% smaller than if it had repeated the last known number, " +
+        "Across the states, forecasting applications three years ahead, the interest rate model’s misses were 25% smaller than if it had repeated the last known number, " +
         "LightGBM’s 9% bigger and ARIMA’s 43% bigger. " +
         "That isn’t thanks to interest rates: it never learned to expect a fall after they rose.",
     });
@@ -124,7 +124,7 @@ describe("the forecast experiments", () => {
       "originated_amount_real_000s",
       1,
     );
-    expect(money.conclusion.detail).toMatch(/^Forecasting money lent one year ahead, ARIMA’s misses/);
+    expect(money.conclusion.detail).toMatch(/^Across the states, forecasting money lent one year ahead, ARIMA’s misses/);
     expect(money.rates).toBeNull();
   });
 });
