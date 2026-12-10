@@ -2,6 +2,7 @@
 // measure means, and the files behind every chart.
 import { fmtBytes, fmtDate, fmtInt } from "../data/format";
 import type { Dashboard, ProvenanceRow, ProvenanceStatus } from "../data/types";
+import { AskCatalog } from "./AskCatalog";
 import { cardClass } from "./styles";
 
 interface ProvenanceProps {
@@ -223,6 +224,10 @@ export function Provenance({ data }: ProvenanceProps) {
               </li>
             ))}
         </ul>
+      </section>
+
+      <section className={cardClass}>
+        <AskCatalog />
       </section>
     </div>
   );

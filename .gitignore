@@ -15,7 +15,6 @@ Envision_Hackathon_2026.pdf
 venv
 kartik_accessKeys.csv
 platform/*
-CONTEXT.md
 scratchpad/*
 
 
@@ -36,3 +35,5 @@ dbt/dbt_packages/
 dbt/.user.yml
 .claude/*
 csv_exports/
+.vercel
+.env*

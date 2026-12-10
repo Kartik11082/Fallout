@@ -1,0 +1,10 @@
+{
+  "about": "The Ask box's spot-check log (spec 8.2 'Checking accuracy', D43), shown on the How we know tab. `questions`: typed questions, the Structured Chart State Jev produced, and whether it was right. Add rows as real questions are checked.",
+  "agreement": {
+    "date": "2026-12-08",
+    "passed": 10,
+    "checked": 10,
+    "what": "Ask queries over the published mart_state_loan_mix.parquet against the JSON the story tabs read: national trends of Applications, Denial Rate and money lent; single values for 2009, 2012 and 2015; the top 10 states; a 51-state map; a loan-type breakdown; a two-state comparison. Every value matched."
+  },
+  "questions": []
+}

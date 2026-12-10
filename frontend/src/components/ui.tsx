@@ -34,8 +34,18 @@ export function CoverageBanner({ loaded }: { loaded: number[] }) {
   );
 }
 
-/** A US map. `fills` maps a 2-digit state FIPS code to a CSS color. */
-export function StateMap({ fills, titles, height }: { fills: Map<string, string>; titles: Map<string, string>; height: number }) {
+/** A US map. `fills` maps a 2-digit state FIPS code to a CSS color; `onSelect` gets a clicked state's code. */
+export function StateMap({
+  fills,
+  titles,
+  height,
+  onSelect,
+}: {
+  fills: Map<string, string>;
+  titles: Map<string, string>;
+  height: number;
+  onSelect?: (stateKey: string) => void;
+}) {
   return (
     <ComposableMap projection="geoAlbersUsa" className="w-full" style={{ height }}>
       <Geographies geography={GEO_URL}>
@@ -49,6 +59,7 @@ export function StateMap({ fills, titles, height }: { fills: Map<string, string>
                 fill={fills.get(key) ?? NO_DATA_FILL}
                 stroke="#ffffff"
                 strokeWidth={0.8}
+                onClick={onSelect ? () => onSelect(key) : undefined}
                 style={{
                   default: { outline: "none" },
                   hover: { outline: "none", stroke: "var(--color-ink)", strokeWidth: 2 },
