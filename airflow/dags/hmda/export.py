@@ -75,6 +75,7 @@ class MartExport:
     order_by: str  # Athena doesn't promise row order: fix it, so output is repeatable
     required_columns: tuple[str, ...]  # the page, workbooks and Ask rely on these
     json_name: str | None = None  # data/<name> for the React page; None = no JSON
+    json_columns: tuple[str, ...] | None = None  # None = every column of the mart
     parquet: bool = False  # data/parquet/<table>.parquet for the Ask box (D44)
     # Every mart gets exports/csv/<table>.csv
 
@@ -108,7 +109,7 @@ LOAN_MIX = MartExport(
     json_name="loan_mix.json",
     parquet=True,
 )
-STATE_LOAN_MIX = MartExport(  # Ask only: no chart reads it, so no JSON
+STATE_LOAN_MIX = MartExport(
     "mart_state_loan_mix",
     "year, state_key, loan_type_code, loan_purpose_code",
     (
@@ -122,6 +123,15 @@ STATE_LOAN_MIX = MartExport(  # Ask only: no chart reads it, so no JSON
         "is_government_backed",
         "loan_purpose_label",
         *FUNNEL_COLUMNS,
+    ),
+    json_name="state_loan_mix.json",
+    json_columns=(  # what the page reads, so visitors don't download the rest
+        "year",
+        "state_key",
+        "loan_purpose_code",
+        "is_government_backed",
+        "originations",
+        "originated_amount_real_000s",
     ),
     parquet=True,
 )
@@ -275,6 +285,8 @@ def check_totals(
 
 
 def build_document(spec: MartExport, rows: list[dict], years_loaded: list[int]) -> dict:
+    if spec.json_columns is not None:
+        rows = [{name: row[name] for name in spec.json_columns} for row in rows]
     # No timestamp here: same data in, same bytes out. meta.json carries generated_at
     return {
         "schema_version": SCHEMA_VERSION,

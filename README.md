@@ -15,22 +15,22 @@ A data platform on AWS that turns the public Home Mortgage Disclosure Act (HMDA)
 | Download CFPB files to Bronze, fingerprint them, check the record count | Done |
 | Spark: Bronze to typed Silver Parquet | Done |
 | dbt: Silver to Gold Iceberg facts, dimensions and marts, with tests | Done |
-| Dashboard on S3 + CloudFront, including a Provenance page | Done |
+| Dashboard on S3 + CloudFront | Done |
 | All years, 2007-2017, loaded and verified | Done |
 | Treasury 10-year yield, consumer price index, dollars in 2017 prices | Done |
-| Rebuild the dashboard as a story | Done |
+| One-page dashboard, search first | Built and tested; not published yet |
 | Forecasting: panel, four models, backtest and scores | Done |
-| Forecasting: tests, MLflow, SageMaker job, dashboard tab | Live from a laptop run; SageMaker job not run yet |
-| Denial classifier: tuning, selection, drift, Pool Swap, dashboard tab | Live from laptop runs; model registry and Airflow jobs to do |
-| Ask box (a typed question picks a chart) | Built and tested; Vercel deployment to do |
-| Fairness audit | Planned, after the Ask box |
+| Forecasting: tests, MLflow, SageMaker job, dashboard chart | Live from a laptop run; SageMaker job not run yet |
+| Denial classifier: tuning, selection, drift, Pool Swap, dashboard chart | Live from laptop runs; model registry and Airflow jobs to do |
+| Search (a typed question picks a chart) | Built and tested; Vercel deployment to do |
+| Fairness audit | Planned |
 | CI on GitHub Actions; move the site off AWS | Planned |
 
 All eleven years are loaded: 187,462,446 records, each year matching the count the CFPB publishes.
 
 ## Forecasting
 
-Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; chapter 6 of the dashboard shows the results.
+Applications and Real Dollars originated, forecast for each state, DC and one "other" row and added up to the national total. The code is in `ml/`; the dashboard's machine learning tab shows every model's national forecasts.
 
 - **Data:** `mart_ml_state_year`, 52 rows a year for 2007-2017, with the 10-year Treasury rate. The `hmda_ml` Airflow DAG writes it to the lake's `ml/` folder as Parquet, after the same checks the site export runs.
 - **Models:** "same as last year" (the baseline); AutoARIMA for each state; one LightGBM for all states on growth rates, tuned with Optuna on earlier years only; and a rates model, one ridge regression of growth on the latest growth and the change in the year-end 10-year rate.
@@ -41,12 +41,12 @@ Applications and Real Dollars originated, forecast for each state, DC and one "o
 What it found:
 
 - One year ahead, every model beats the baseline. ARIMA scores best, mostly because it predicts the average of the earlier years, which happened to suit the rebound.
-- No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 11-14% fewer applications the next year.
-- Three years ahead, rates add nothing, and "same as last year" is hard to beat.
+- No model that learns only from past lending saw the 2014 drop. The rates model came closest: rates jumped in late 2013, and in every fold a one-point rise was followed by about 8-14% fewer applications the next year.
+- Three years ahead, "same as last year" is hard to beat. Only the rates model does it (25% smaller errors for applications, 4% for money lent), and not because of rates: their effect in it is about zero or slightly positive.
 
 ## Denial classifier
 
-Predicts whether a decided application was denied, then asks two questions: do the rules learned in 2007 still work in later years, and how much of the fall in the Denial Rate after 2008 comes from who applied? Chapter 7 of the dashboard shows the first answer; chapter 4 shows the second.
+Predicts whether a decided application was denied, then asks two questions: do the rules learned in 2007 still work in later years, and how much of the fall in the Denial Rate after 2008 comes from who applied? The dashboard's machine learning tab shows both answers.
 
 - **Data:** the `hmda_ml` DAG unloads a sample of 500,000 decided applications a year, 2007-2017, drawn in proportion within each state and outcome. Each year's sample Denial Rate is within 0.1 points of the full year's.
 - **Inputs:** loan amount and income in 2017 dollars, loan-to-income, the state, and six loan and property codes. Race, ethnicity and sex are never inputs.
@@ -62,15 +62,24 @@ What it found:
 - The Denial Rate was 8 to 12 points below 2007 in every year from 2009. The change in who applied explains 1.6 to 4.5 points of that, growing after 2013; the rest is not explained by anything the model sees.
 - The Pool Swap check passed: the 2007 model's average prediction was 32.45% against an actual 32.46%.
 
-## Ask box
+## The dashboard
 
-The "Ask the data" tab turns a typed question into a chart. The answer is never generated text or generated SQL.
+One page for readers with no finance background. A search bar comes first, and below it two tabs. Every section on them asks a question, answers it in a sentence or two, and then shows the charts behind the answer.
+
+- **The story:** where lending fell (a map and a state ranking); whether people stopped applying or lenders said no; who was turned down and who got help; what the money was for. Everything compares 2007 with the year on the slider, and follows the chosen state where the data has states.
+- **Machine learning:** the best forecast (ARIMA) and the best classifier (gradient boosting) first, then the experiments: the other forecasting models one and three years ahead, every classifier tried, the 2007 rules against a model retrained each year, and the Pool Swap.
+- **How it works:** `frontend/src/dashboard/` turns the data and the visitor's choices into every answer, title, number and chart series. It is plain functions with no React in them, so the tests check the words a visitor reads. The components only draw the result.
+- **Data it loads:** `meta.json`, the yearly funnel, states by year, loan mix and applicant profile when the page opens. Loans by state load the first time a state is picked, and the six model result files when the machine learning tab opens.
+
+## Search
+
+The search bar turns a typed question into a chart. The answer is never generated text or generated SQL.
 
 - **Registry:** `ask/functions.json` lists the eight chart actions (trend, state ranking, comparison, single value, breakdown, map, definition, start over), the ten measures and every value a question can produce: years, the 50 states and DC, loan types and purposes. Nothing outside it reaches the SQL.
 - **Reading the question:** a Vercel function (`frontend/api/ask.ts`) sends the question and the registry's options to TypeSafe's Jev model through Vercel AI Gateway in one request (about 3,600 input tokens, or $0.00015). It offers only the states and years the question names, and asks again with the full lists if that left something out. Jev picks the action and a value for each parameter, with probabilities. The function fills unstated parameters with defaults, checks the business rules, and answers only when the lowest confidence it used (Call Confidence) is at least 0.8. It authenticates with the project's Vercel OIDC token, so no key is stored. A Vercel WAF rule limits each visitor, and an AI Gateway daily budget caps spending.
-- **Answering:** the browser builds the SQL from fixed templates and runs it with DuckDB-WASM over `mart_state_loan_mix` (year x state x loan type x purpose, published as Parquet). The chart, its exact numbers and the SQL come from that one query. Rates are recomputed from summed counts.
-- **Next questions:** the answer's parameters can be changed one by one, clicking a bar, point or state proposes a follow-up, and three suggested questions come from fixed rules: the related measure, the next year, a neighbouring state.
-- **Checks:** 62 frontend tests (`npm test` in `frontend/`) cover the registry against the dbt seeds, the SQL against a Parquet fixture, the reading of Jev's answers, and the suggestions; no test calls Jev. On the published file, 10 of 10 spot-checked answers matched the story tabs exactly.
+- **Answering:** the browser builds the SQL from fixed templates and runs it with DuckDB-WASM over `mart_state_loan_mix` (year x state x loan type x purpose, published as Parquet). Rates are recomputed from summed counts. The page shows a title and a chart, and a button that opens the matching part of the dashboard.
+- **Without the function:** the three sample questions carry their own answer, so they work on any host, including CloudFront.
+- **Spot checks:** on the published file, 10 of 10 checked answers matched the dashboard's data exactly (`ask/spot_checks.json`).
 
 ## Planned: fairness audit
 
@@ -104,7 +113,7 @@ One Airflow DAG, `hmda_pipeline`, runs it all. Its `years` setting picks the yea
 
 Two reference series, the 10-year Treasury yield (U.S. Treasury) and the consumer price index (BLS), follow the same path in plain Python instead of Spark. The index restates dollars in 2017 prices.
 
-The dashboard has no server and runs no queries. It is a static React build that reads ten JSON files from the same CloudFront address: `meta.json`, plus the yearly funnel, states by year, loan mix, story eras, provenance, applicant profile, lender concentration, denial breakdown and price index. It also reads the model results that `meta.json` lists: two forecast files and four classifier files. The export also writes `rates.json`, which no chart uses yet, plus Parquet and CSV copies of the marts.
+The dashboard is a static React build that reads JSON files from the same address. Only a typed question needs a server, the Vercel function. `meta.json` lists every published file, so the page can tell which model results exist. The export publishes more than the page reads: the story eras, the file provenance, the lender, denial, interest rate and price index marts, and Parquet and CSV copies of the marts.
 
 ### Definitions
 
@@ -121,7 +130,7 @@ The dashboard has no server and runs no queries. It is a static React build that
 
 ### What is checked
 
-- **Provenance:** a year is a *Verified Year* only when the records loaded equal the count the CFPB publishes. Each file's SHA-256 and the result are on the dashboard's Provenance page.
+- **Provenance:** a year is a *Verified Year* only when the records loaded equal the count the CFPB publishes. Each file's SHA-256 and the result are published in `data/provenance.json`.
 - **Silver:** row count and per-column nulls must match Bronze.
 - **Gold:** dbt tests for keys, relationships, accepted codes, rates between 0 and 1, and state and loan-mix totals adding up to the yearly totals.
 - **Reference series:** each series is pinned by SHA-256, so changed data fails the run.
@@ -133,9 +142,9 @@ The dashboard has no server and runs no queries. It is a static React build that
 airflow/              docker-compose, Airflow image with Spark and dbt, DAG and task code (dags/hmda/)
 dbt/                  dbt-athena project: seeds, staging, facts, dimensions, marts, tests
 infra/terraform/      S3, Glue, Athena, IAM, site bucket and CloudFront
-frontend/             React + Vite dashboard (src/data reads and shapes the JSON)
+frontend/             React + Vite dashboard (src/dashboard holds its logic, src/ask the search's)
 ml/                   forecasting and the denial classifier: its own Python 3.12 uv project
-ask/                  the Ask box's registry (functions.json) and spot-check log
+ask/                  the search's registry (functions.json) and spot-check log
 scripts/              deploy_site.ps1 builds and publishes the dashboard; promote_ml_run.py publishes a laptop run's results
 tests/                pytest for the pipeline code (Spark tests run in the container)
 ```
@@ -155,7 +164,7 @@ You need an AWS account, an AWS CLI profile named `hmda`, Docker, Terraform 1.7 
    - Drift and the Pool Swap: `uv run --directory ml python -m fallout_ml.drift --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>`
    - Publish: `uv run python scripts/promote_ml_run.py classifier --run-name <name> data/ml/classifier/drift/<name> data/ml/classifier/selection` (add `--dry-run` first to see what it would upload; the same script takes `forecast` and a forecast output folder). Then republish the site data from `airflow/` with `docker compose exec airflow-scheduler python -c "from hmda.site_export import export_site; print(export_site())"`.
 
-7. **Ask box on Vercel.** Create a Vercel project from this repository with Root Directory `frontend` and "Include files outside the Root Directory" on (the build reads `ask/` and `CONTEXT.md`). In the AI Gateway, buy a few dollars of credits (Jev is not on the free tier) and set a daily budget. In the Firewall, add one rate-limiting rule for the path `/api/ask`, keyed by IP. `frontend/vercel.json` sends `/data/*` and `/exports/*` to CloudFront.
+7. **Search on Vercel.** Create a Vercel project from this repository with Root Directory `frontend` and "Include files outside the Root Directory" on (the build reads `ask/` and `CONTEXT.md`). In the AI Gateway, buy a few dollars of credits (Jev is not on the free tier) and set a daily budget. In the Firewall, add one rate-limiting rule for the path `/api/ask`, keyed by IP. `frontend/vercel.json` sends `/data/*` and `/exports/*` to CloudFront.
 
 To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. Typed questions need the Vercel function: run `vercel link`, `vercel env pull` and `vercel dev` instead (the OIDC token lasts 12 hours). The dev server forwards `/data` to the live CloudFront site; set `DATA_ORIGIN` to use another one.
 
@@ -164,7 +173,7 @@ To work on the dashboard locally: `cd frontend`, `npm install`, `npm run dev`. T
 - Pipeline code: `uv run python -m pytest` (Spark tests are skipped on Windows).
 - Model code: `uv run --directory ml python -m pytest` (Python 3.12, its own environment).
 - Spark tests, in the container: `docker compose run --rm airflow-cli bash -c "PYTHONPATH=/opt/airflow/dags pytest -p no:cacheprovider /opt/airflow/tests/test_silver.py"`
-- Dashboard: `npm run lint`, `npm test` and `npm run build` in `frontend/`.
+- Dashboard: `npm run lint`, `npm test` (125 tests) and `npm run build` in `frontend/`. They cover the words and numbers the page shows, the search registry against the dbt seeds, the SQL against a Parquet fixture and the reading of Jev's answers; no test calls Jev.
 
 ## Cost and lifespan
 

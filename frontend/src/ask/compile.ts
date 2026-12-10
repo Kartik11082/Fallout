@@ -11,7 +11,7 @@ import { findMetric, findOption, splitItem, type ChartState, type Metric } from 
 export const TABLE = "mart_state_loan_mix";
 
 // The 50 states and DC: keys "01" to "56". Leaves out "NA" (no state reported) and the
-// territories ("60" and up), as the story tabs do (isStateOrDC)
+// territories ("60" and up), as the dashboard does (isStateOrDC)
 const STATES_AND_DC = "state_key BETWEEN '01' AND '56'";
 
 export type Shape = "line" | "ranking" | "pair" | "number" | "parts" | "map";

@@ -238,6 +238,7 @@ def test_json_for_the_page_parquet_for_ask_csv_for_every_mart():
         "data/yearly.json",
         "data/state_year.json",
         "data/loan_mix.json",
+        "data/state_loan_mix.json",
         "data/eras.json",
         "data/rates.json",
         "data/cpi.json",
@@ -249,7 +250,7 @@ def test_json_for_the_page_parquet_for_ask_csv_for_every_mart():
         "data/parquet/mart_yearly_funnel.parquet",
         "data/parquet/mart_state_year.parquet",
         "data/parquet/mart_loan_mix.parquet",
-        "data/parquet/mart_state_loan_mix.parquet",  # Ask only: no JSON
+        "data/parquet/mart_state_loan_mix.parquet",
     }
     assert {p for p in files if p.endswith(".csv")} == {
         f"exports/csv/{spec.table}.csv" for spec in EXPORTS
@@ -290,6 +291,25 @@ def test_null_becomes_json_null_and_keeps_column_names():
 def test_eras_keeps_its_nulls():
     doc = _json(export_marts(_fetch(_tables())), "eras.json")
     assert doc["rows"] == _tables()["story_eras"]
+
+
+def test_state_loan_mix_json_holds_only_the_columns_the_page_reads():
+    doc = _json(export_marts(_fetch(_tables())), "state_loan_mix.json")
+    assert doc["rows"][0] == {
+        "year": 2017,
+        "state_key": "06",
+        "loan_purpose_code": 1,
+        "is_government_backed": False,
+        "originations": 30,
+        "originated_amount_real_000s": pytest.approx(3300),
+    }
+
+
+def test_state_loan_mix_parquet_and_csv_keep_every_column():
+    files = export_marts(_fetch(_tables()))
+    mart = _tables()["mart_state_loan_mix"]
+    assert _parquet(files, "mart_state_loan_mix").to_pylist() == mart
+    assert _csv(files, "mart_state_loan_mix")[0] == list(mart[0])
 
 
 # ---------- CSV ----------

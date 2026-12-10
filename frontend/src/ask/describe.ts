@@ -1,4 +1,4 @@
-// A Structured Chart State in words: the chart's title and the text of suggested questions.
+// A Structured Chart State in words: the title of its chart.
 
 import { findMetric, findOption, splitItem, type ChartState } from "./registry";
 
@@ -8,8 +8,6 @@ export const optionLabel = (list: string, id: string | undefined): string | unde
 /** "Denial Rate · 2007–2017 · Texas · FHA, Refinancing loans" */
 export const describeState = (state: ChartState): string => {
   const p = state.params;
-  if (state.function === "define_term") return `What is ${optionLabel("term", p.term)}?`;
-  if (state.function === "reset_view") return "Start over";
   const metric = findMetric(p.metric)?.label ?? p.metric;
   const range = p.start_year === p.end_year ? p.start_year : `${p.start_year}–${p.end_year}`;
   const loans = [optionLabel("loan_type", p.loan_type), optionLabel("loan_purpose", p.loan_purpose)].filter(Boolean);

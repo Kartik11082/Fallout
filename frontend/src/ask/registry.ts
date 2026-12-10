@@ -13,7 +13,6 @@ export interface Metric {
   kind: MetricKind;
   sql: string; // an aggregate over mart_state_loan_mix rows; written by us, never by a visitor
   description: string;
-  related: string; // the measure a suggested question moves to (spec 8.1 "related measure")
 }
 
 export interface Option {
@@ -32,7 +31,7 @@ export interface Parameter {
 
 export interface AskFunction {
   id: string;
-  description: string; // shown in the catalog, and sent to Jev
+  description: string; // sent to Jev
   hint?: string; // extra guidance for Jev only
   required: string[];
   optional: string[];
@@ -49,7 +48,6 @@ export interface Registry {
   version: number;
   metrics: Metric[];
   values: Record<string, Option[]>;
-  neighbours: Record<string, string[]>; // states sharing a land border, for suggested questions
   parameters: Record<string, Parameter>;
   compare_item: string[];
   defaults: Record<string, string>;
@@ -144,17 +142,6 @@ export const registryProblems = (): string[] => {
   const kinds: MetricKind[] = ["count", "rate", "dollars"];
   for (const metric of registry.metrics) {
     if (!kinds.includes(metric.kind)) problems.push(`metric ${metric.id}: unknown kind ${metric.kind}`);
-  }
-  for (const metric of registry.metrics) {
-    if (findMetric(metric.related) === undefined) problems.push(`metric ${metric.id}: unknown related ${metric.related}`);
-  }
-  for (const [state, neighbours] of Object.entries(registry.neighbours)) {
-    for (const other of neighbours) {
-      if (!registry.neighbours[other]?.includes(state)) problems.push(`neighbours: ${state} lists ${other}, but not the reverse`);
-    }
-  }
-  if (Object.keys(registry.neighbours).sort().join() !== registry.values.state.map((s) => s.id).sort().join()) {
-    problems.push("neighbours: not one entry per state");
   }
   for (const kind of registry.compare_item) {
     if (registry.values[kind] === undefined) problems.push(`compare_item: no value list ${kind}`);

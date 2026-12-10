@@ -4,18 +4,15 @@ import type {
   ClassifierCalibrationRow,
   ClassifierDriftRow,
   ClassifierPoolSwapRow,
-  CpiRow,
   Dashboard,
-  ErasRow,
   Forecast,
   ForecastBacktestRow,
   ForecastScoresRow,
   LoanMixRow,
   MartFile,
   Meta,
-  ModelFile,
   ModelSelectionRow,
-  ProvenanceFile,
+  StateLoanRow,
   StateYearRow,
   YearlyRow,
 } from "./types";
@@ -47,23 +44,14 @@ export async function loadDashboard(): Promise<Dashboard> {
   // The data files may sit in the browser cache for 5 minutes. Adding the export's
   // timestamp to the URL means a new export can never be read with old data files.
   const version = `?v=${encodeURIComponent(meta.generated_at)}`;
-  const [yearly, stateYear, loanMix, eras, provenance, applicantProfile, cpi] =
-    await Promise.all([
-      getJson<MartFile<YearlyRow>>(`yearly.json${version}`),
-      getJson<MartFile<StateYearRow>>(`state_year.json${version}`),
-      getJson<MartFile<LoanMixRow>>(`loan_mix.json${version}`),
-      getJson<MartFile<ErasRow>>(`eras.json${version}`),
-      getJson<ProvenanceFile>(`provenance.json${version}`),
-      getJson<MartFile<ApplicantProfileRow>>(`applicant_profile.json${version}`),
-      getJson<MartFile<CpiRow>>(`cpi.json${version}`),
-    ]);
-
-  const files = { yearly, stateYear, loanMix, eras, provenance, applicantProfile, cpi };
-  for (const [name, file] of Object.entries(files)) {
+  const [yearly, stateYear, loanMix, applicantProfile] = await Promise.all([
+    getJson<MartFile<YearlyRow>>(`yearly.json${version}`),
+    getJson<MartFile<StateYearRow>>(`state_year.json${version}`),
+    getJson<MartFile<LoanMixRow>>(`loan_mix.json${version}`),
+    getJson<MartFile<ApplicantProfileRow>>(`applicant_profile.json${version}`),
+  ]);
+  for (const [name, file] of Object.entries({ yearly, stateYear, loanMix, applicantProfile })) {
     checkSchema(name, file.schema_version);
-  }
-  if (eras.rows.length !== 1) {
-    throw new Error(`eras.json must hold exactly one row, found ${eras.rows.length}`);
   }
 
   return {
@@ -71,54 +59,41 @@ export async function loadDashboard(): Promise<Dashboard> {
     yearly: [...yearly.rows].sort((a, b) => a.year - b.year),
     stateYear: stateYear.rows,
     loanMix: loanMix.rows,
-    eras: eras.rows[0],
-    provenance,
     applicantProfile: applicantProfile.rows,
-    cpi: [...cpi.rows].sort((a, b) => a.year - b.year),
   };
 }
 
-const FORECAST_FILES = ["data/forecast_backtest.json", "data/forecast_scores.json"];
+/** A file's rows, or null until the export has published it: meta.json lists every
+ *  published file, so the page can tell without asking for one that isn't there. */
+async function loadRows<Row>(meta: Meta, name: string): Promise<Row[] | null> {
+  if (!(`data/${name}` in meta.files)) return null;
+  const file = await getJson<MartFile<Row>>(`${name}?v=${encodeURIComponent(meta.generated_at)}`);
+  checkSchema(name, file.schema_version);
+  return file.rows;
+}
 
-/** The forecast results, read only when the forecast tab opens. null until a forecast
- *  run has been published: meta.json lists every published file, so the page can
- *  tell without asking for a file that isn't there. */
+/** The loans by state, read the first time a state is chosen. */
+export const loadStateLoans = (meta: Meta): Promise<StateLoanRow[] | null> =>
+  loadRows<StateLoanRow>(meta, "state_loan_mix.json");
+
+/** The models' results, read only when the machine learning tab opens. */
 export async function loadForecast(meta: Meta): Promise<Forecast | null> {
-  if (!FORECAST_FILES.every((path) => path in meta.files)) return null;
-  const version = `?v=${encodeURIComponent(meta.generated_at)}`;
   const [backtest, scores] = await Promise.all([
-    getJson<ModelFile<ForecastBacktestRow>>(`forecast_backtest.json${version}`),
-    getJson<ModelFile<ForecastScoresRow>>(`forecast_scores.json${version}`),
+    loadRows<ForecastBacktestRow>(meta, "forecast_backtest.json"),
+    loadRows<ForecastScoresRow>(meta, "forecast_scores.json"),
   ]);
-  checkSchema("forecast_backtest.json", backtest.schema_version);
-  checkSchema("forecast_scores.json", scores.schema_version);
-  return { job: backtest.job, backtest: backtest.rows, scores: scores.rows };
+  return backtest && scores && { backtest, scores };
 }
 
-const CLASSIFIER_FILES = ["data/classifier_drift.json", "data/classifier_calibration.json", "data/model_selection.json"];
-const POOL_SWAP_FILE = "data/classifier_pool_swap.json"; // absent when its check failed
-
-/** The classifier results, read only when a tab that shows them opens. null until a
- *  classifier run has been published (see loadForecast). */
 export async function loadClassifier(meta: Meta): Promise<Classifier | null> {
-  if (!CLASSIFIER_FILES.every((path) => path in meta.files)) return null;
-  const version = `?v=${encodeURIComponent(meta.generated_at)}`;
-  const [drift, calibration, selection, poolSwap] = await Promise.all([
-    getJson<ModelFile<ClassifierDriftRow>>(`classifier_drift.json${version}`),
-    getJson<ModelFile<ClassifierCalibrationRow>>(`classifier_calibration.json${version}`),
-    getJson<ModelFile<ModelSelectionRow>>(`model_selection.json${version}`),
-    POOL_SWAP_FILE in meta.files
-      ? getJson<ModelFile<ClassifierPoolSwapRow>>(`classifier_pool_swap.json${version}`)
-      : Promise.resolve(null),
+  const [drift, calibration, selection] = await Promise.all([
+    loadRows<ClassifierDriftRow>(meta, "classifier_drift.json"),
+    loadRows<ClassifierCalibrationRow>(meta, "classifier_calibration.json"),
+    loadRows<ModelSelectionRow>(meta, "model_selection.json"),
   ]);
-  for (const [name, file] of Object.entries({ drift, calibration, selection, poolSwap })) {
-    if (file) checkSchema(name, file.schema_version);
-  }
-  return {
-    job: drift.job,
-    drift: drift.rows,
-    calibration: calibration.rows,
-    poolSwap: poolSwap ? poolSwap.rows : null,
-    selection: selection.rows,
-  };
+  return drift && calibration && selection && { drift, calibration, selection };
 }
+
+/** The split of the change in the share turned down. Not published when its check failed. */
+export const loadPoolSwap = (meta: Meta): Promise<ClassifierPoolSwapRow[] | null> =>
+  loadRows<ClassifierPoolSwapRow>(meta, "classifier_pool_swap.json");

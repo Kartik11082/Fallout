@@ -1,12 +1,11 @@
 {
   "version": 1,
-  "about": "The Ask box's registry (spec 8.2, D38): the only questions it can answer. The Jev request, the validation, the SQL and the published catalog are all built from this file. Every value a question can produce is listed here; nothing else reaches the SQL.",
+  "about": "The Ask box's registry (spec 8.2, D38): the only questions it can answer. The Jev request, the validation and the SQL are all built from this file. Every value a question can produce is listed here; nothing else reaches the SQL.",
   "metrics": [
     {
       "id": "applications",
       "label": "Applications",
       "kind": "count",
-      "related": "originations",
       "sql": "SUM(applications)",
       "description": "Applications: loan requests a lender received and acted on. Also use this when the question names no measure, such as refinancing over time"
     },
@@ -14,7 +13,6 @@
       "id": "originations",
       "label": "Originations",
       "kind": "count",
-      "related": "applications",
       "sql": "SUM(originations)",
       "description": "Originations: loans made. Use this for any question about loans (how many loans, the fewest loans, FHA loans over the years) unless it asks about applications, denials or money"
     },
@@ -22,7 +20,6 @@
       "id": "denials",
       "label": "Denials",
       "kind": "count",
-      "related": "denial_rate",
       "sql": "SUM(denials)",
       "description": "Denials: applications the lender turned down"
     },
@@ -30,7 +27,6 @@
       "id": "denial_rate",
       "label": "Denial Rate",
       "kind": "rate",
-      "related": "approval_rate",
       "sql": "SUM(denials) / NULLIF(SUM(decided_applications), 0)",
       "description": "Denial Rate: share of decided applications that were denied (how often lenders said no)"
     },
@@ -38,7 +34,6 @@
       "id": "approval_rate",
       "label": "Approval Rate",
       "kind": "rate",
-      "related": "denial_rate",
       "sql": "SUM(approvals) / NULLIF(SUM(decided_applications), 0)",
       "description": "Approval Rate: share of decided applications that were approved"
     },
@@ -46,7 +41,6 @@
       "id": "origination_rate",
       "label": "Origination Rate",
       "kind": "rate",
-      "related": "denial_rate",
       "sql": "SUM(originations) / NULLIF(SUM(applications), 0)",
       "description": "Origination Rate: share of applications that became loans"
     },
@@ -54,7 +48,6 @@
       "id": "dollars_real",
       "label": "Money lent (2017 dollars)",
       "kind": "dollars",
-      "related": "dollars_nominal",
       "sql": "SUM(originated_amount_real_000s)",
       "description": "Money lent: dollars of loans made, in 2017 prices. Use this for any question about money, dollars, volume in dollars or loan amounts unless it asks for nominal or unadjusted dollars"
     },
@@ -62,7 +55,6 @@
       "id": "dollars_nominal",
       "label": "Money lent (dollars as reported)",
       "kind": "dollars",
-      "related": "dollars_real",
       "sql": "SUM(originated_amount_000s)",
       "description": "Money lent in nominal dollars, as reported, not adjusted for inflation. Only when the question asks for nominal, unadjusted or as-reported dollars"
     },
@@ -70,7 +62,6 @@
       "id": "purchased_loans",
       "label": "Purchased Loans",
       "kind": "count",
-      "related": "originations",
       "sql": "SUM(purchased_loans)",
       "description": "Purchased Loans: loans a lender bought from another institution"
     },
@@ -78,7 +69,6 @@
       "id": "preapproval_requests",
       "label": "Preapproval Requests",
       "kind": "count",
-      "related": "applications",
       "sql": "SUM(preapproval_requests_denied + preapproval_requests_approved_not_accepted)",
       "description": "Preapproval Requests: requests to know how much a lender would lend before a home is chosen"
     }
@@ -667,322 +657,6 @@
       "question": "Which term does the question ask to define?"
     }
   },
-  "neighbours": {
-    "AL": [
-      "FL",
-      "GA",
-      "MS",
-      "TN"
-    ],
-    "AK": [],
-    "AZ": [
-      "CA",
-      "NM",
-      "NV",
-      "UT"
-    ],
-    "AR": [
-      "LA",
-      "MO",
-      "MS",
-      "OK",
-      "TN",
-      "TX"
-    ],
-    "CA": [
-      "AZ",
-      "NV",
-      "OR"
-    ],
-    "CO": [
-      "KS",
-      "NE",
-      "NM",
-      "OK",
-      "UT",
-      "WY"
-    ],
-    "CT": [
-      "MA",
-      "NY",
-      "RI"
-    ],
-    "DE": [
-      "MD",
-      "NJ",
-      "PA"
-    ],
-    "DC": [
-      "MD",
-      "VA"
-    ],
-    "FL": [
-      "AL",
-      "GA"
-    ],
-    "GA": [
-      "AL",
-      "FL",
-      "NC",
-      "SC",
-      "TN"
-    ],
-    "HI": [],
-    "ID": [
-      "MT",
-      "NV",
-      "OR",
-      "UT",
-      "WA",
-      "WY"
-    ],
-    "IL": [
-      "IA",
-      "IN",
-      "KY",
-      "MO",
-      "WI"
-    ],
-    "IN": [
-      "IL",
-      "KY",
-      "MI",
-      "OH"
-    ],
-    "IA": [
-      "IL",
-      "MN",
-      "MO",
-      "NE",
-      "SD",
-      "WI"
-    ],
-    "KS": [
-      "CO",
-      "MO",
-      "NE",
-      "OK"
-    ],
-    "KY": [
-      "IL",
-      "IN",
-      "MO",
-      "OH",
-      "TN",
-      "VA",
-      "WV"
-    ],
-    "LA": [
-      "AR",
-      "MS",
-      "TX"
-    ],
-    "ME": [
-      "NH"
-    ],
-    "MD": [
-      "DC",
-      "DE",
-      "PA",
-      "VA",
-      "WV"
-    ],
-    "MA": [
-      "CT",
-      "NH",
-      "NY",
-      "RI",
-      "VT"
-    ],
-    "MI": [
-      "IN",
-      "OH",
-      "WI"
-    ],
-    "MN": [
-      "IA",
-      "ND",
-      "SD",
-      "WI"
-    ],
-    "MS": [
-      "AL",
-      "AR",
-      "LA",
-      "TN"
-    ],
-    "MO": [
-      "AR",
-      "IA",
-      "IL",
-      "KS",
-      "KY",
-      "NE",
-      "OK",
-      "TN"
-    ],
-    "MT": [
-      "ID",
-      "ND",
-      "SD",
-      "WY"
-    ],
-    "NE": [
-      "CO",
-      "IA",
-      "KS",
-      "MO",
-      "SD",
-      "WY"
-    ],
-    "NV": [
-      "AZ",
-      "CA",
-      "ID",
-      "OR",
-      "UT"
-    ],
-    "NH": [
-      "MA",
-      "ME",
-      "VT"
-    ],
-    "NJ": [
-      "DE",
-      "NY",
-      "PA"
-    ],
-    "NM": [
-      "AZ",
-      "CO",
-      "OK",
-      "TX"
-    ],
-    "NY": [
-      "CT",
-      "MA",
-      "NJ",
-      "PA",
-      "VT"
-    ],
-    "NC": [
-      "GA",
-      "SC",
-      "TN",
-      "VA"
-    ],
-    "ND": [
-      "MN",
-      "MT",
-      "SD"
-    ],
-    "OH": [
-      "IN",
-      "KY",
-      "MI",
-      "PA",
-      "WV"
-    ],
-    "OK": [
-      "AR",
-      "CO",
-      "KS",
-      "MO",
-      "NM",
-      "TX"
-    ],
-    "OR": [
-      "CA",
-      "ID",
-      "NV",
-      "WA"
-    ],
-    "PA": [
-      "DE",
-      "MD",
-      "NJ",
-      "NY",
-      "OH",
-      "WV"
-    ],
-    "RI": [
-      "CT",
-      "MA"
-    ],
-    "SC": [
-      "GA",
-      "NC"
-    ],
-    "SD": [
-      "IA",
-      "MN",
-      "MT",
-      "ND",
-      "NE",
-      "WY"
-    ],
-    "TN": [
-      "AL",
-      "AR",
-      "GA",
-      "KY",
-      "MO",
-      "MS",
-      "NC",
-      "VA"
-    ],
-    "TX": [
-      "AR",
-      "LA",
-      "NM",
-      "OK"
-    ],
-    "UT": [
-      "AZ",
-      "CO",
-      "ID",
-      "NV",
-      "WY"
-    ],
-    "VT": [
-      "MA",
-      "NH",
-      "NY"
-    ],
-    "VA": [
-      "DC",
-      "KY",
-      "MD",
-      "NC",
-      "TN",
-      "WV"
-    ],
-    "WA": [
-      "ID",
-      "OR"
-    ],
-    "WV": [
-      "KY",
-      "MD",
-      "OH",
-      "PA",
-      "VA"
-    ],
-    "WI": [
-      "IA",
-      "IL",
-      "MI",
-      "MN"
-    ],
-    "WY": [
-      "CO",
-      "ID",
-      "MT",
-      "NE",
-      "SD",
-      "UT"
-    ]
-  },
   "compare_item": [
     "state",
     "year",
@@ -1101,74 +775,31 @@
   "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
   "examples": [
     {
-      "question": "How did the Denial Rate change from 2007 to 2017?",
+      "question": "What happened in Florida?",
       "state": {
         "function": "show_trend",
         "params": {
-          "metric": "denial_rate"
+          "metric": "applications",
+          "state": "FL"
         }
       }
     },
     {
-      "question": "Which 10 states lent the most money in 2017?",
+      "question": "When did refinancing boom?",
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "loan_purpose": "refinancing"
+        }
+      }
+    },
+    {
+      "question": "Which states turn down the most people?",
       "state": {
         "function": "rank_states",
         "params": {
-          "metric": "dollars_real"
-        }
-      }
-    },
-    {
-      "question": "Compare FHA and conventional applications in 2009",
-      "state": {
-        "function": "compare",
-        "params": {
-          "metric": "applications",
-          "item_a": "loan_type:fha",
-          "item_b": "loan_type:conventional",
-          "start_year": "2009",
-          "end_year": "2009"
-        }
-      }
-    },
-    {
-      "question": "How many loans were made in Texas in 2010?",
-      "state": {
-        "function": "single_value",
-        "params": {
-          "metric": "originations",
-          "year": "2010",
-          "state": "TX"
-        }
-      }
-    },
-    {
-      "question": "How did refinancing's share of applications look in 2012?",
-      "state": {
-        "function": "breakdown",
-        "params": {
-          "metric": "applications",
-          "split": "loan_purpose",
-          "year": "2012"
-        }
-      }
-    },
-    {
-      "question": "Map the Origination Rate by state in 2009",
-      "state": {
-        "function": "show_map",
-        "params": {
-          "metric": "origination_rate",
-          "year": "2009"
-        }
-      }
-    },
-    {
-      "question": "What is a Purchased Loan?",
-      "state": {
-        "function": "define_term",
-        "params": {
-          "term": "purchased_loan"
+          "metric": "denial_rate"
         }
       }
     }
