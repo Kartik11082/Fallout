@@ -21,7 +21,7 @@ function SplitBar({ parts }: { parts: DenialSplit["parts"] }) {
         {parts.map(({ name, points }, i) => (
           <li key={name}>
             <p className="text-[22px] font-bold leading-tight">{points}</p>
-            <p className="mt-0.5 flex items-center gap-2 text-[15px] text-[var(--color-muted)]">
+            <p className="mt-0.5 flex items-baseline gap-2 text-[15px] text-[var(--color-muted)]">
               <span className="h-3 w-3 flex-none rounded-[3px]" style={{ background: PART_COLORS[i] }} />
               {name}
             </p>

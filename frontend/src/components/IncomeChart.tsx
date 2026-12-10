@@ -32,7 +32,7 @@ export function IncomeChart({ bands, years: [from, to] }: { bands: IncomePanel["
       </ul>
       <ul className="mt-2 flex flex-1 flex-col justify-around">
         {bands.map(({ name, before, after }) => (
-          <li key={name} className="grid min-h-10 grid-cols-[9.5em_minmax(0,1fr)_5.5em] items-center gap-3 text-[15px]">
+          <li key={name} className="grid min-h-10 grid-cols-[7em_minmax(0,1fr)_5.5em] sm:grid-cols-[9.5em_minmax(0,1fr)_5.5em] items-center gap-3 text-[15px]">
             <span className="leading-tight">{name}</span>
             <span className="relative h-5" aria-hidden="true">
               <span
