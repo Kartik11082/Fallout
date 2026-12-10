@@ -136,7 +136,7 @@
     {
       "date": "2026-12-10",
       "question": "Compare FHA and VA loans in Georgia",
-      "result": "unsure",
+      "result": "answer",
       "confidence": 0.76,
       "state": {
         "function": "compare",
@@ -273,7 +273,7 @@
     {
       "date": "2026-12-10",
       "question": "Home purchase versus refinancing applications",
-      "result": "unsure",
+      "result": "answer",
       "confidence": 0.78,
       "state": {
         "function": "compare",
@@ -291,7 +291,7 @@
       "date": "2026-12-10",
       "question": "Who got turned down more, Texas, Florida or Ohio?",
       "result": "unsure",
-      "confidence": 0.51,
+      "confidence": 0.58,
       "state": {
         "function": "rank_states",
         "params": {
@@ -308,7 +308,7 @@
     {
       "date": "2026-12-10",
       "question": "What happened to mortgages in Washington DC?",
-      "result": "unsure",
+      "result": "answer",
       "confidence": 0.71,
       "state": {
         "function": "show_trend",
@@ -397,8 +397,8 @@
     {
       "date": "2026-12-10",
       "question": "Denials and applications in Georgia vs North Carolina between 2009 and 2014",
-      "result": "unsure",
-      "confidence": 0.5,
+      "result": "answer",
+      "confidence": 0.94,
       "state": {
         "function": "compare",
         "params": {
@@ -433,7 +433,7 @@
       "date": "2026-12-10",
       "question": "Is refinancing more common in Oregon or Washington?",
       "result": "unsure",
-      "confidence": 0.53,
+      "confidence": 0.5,
       "state": {
         "function": "compare",
         "params": {
@@ -452,7 +452,7 @@
       "date": "2026-12-10",
       "question": "VA loans in Hawaii and Alaska",
       "result": "unsure",
-      "confidence": 0.58,
+      "confidence": 0.66,
       "state": {
         "function": "compare",
         "params": {
@@ -585,6 +585,162 @@
           "metric_2": "denials",
           "year": "2014",
           "state": "OH"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "texas and california applications and denials from 2009 to 2014",
+      "result": "answer",
+      "confidence": 0.89,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:TX",
+          "item_b": "state:CA",
+          "metric_2": "denial_rate",
+          "start_year": "2009",
+          "end_year": "2014"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "denial rate in new york and ohio",
+      "result": "answer",
+      "confidence": 0.98,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "denial_rate",
+          "item_a": "state:NY",
+          "item_b": "state:OH",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "What share of loans were FHA in Texas and Florida?",
+      "result": "answer",
+      "confidence": 0.92,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "originations",
+          "item_a": "state:TX",
+          "item_b": "state:FL",
+          "start_year": "2007",
+          "end_year": "2017",
+          "loan_type": "fha"
+        }
+      },
+      "right": false,
+      "note": "Asks for a share; it shows the number of loans made."
+    },
+    {
+      "date": "2026-12-10",
+      "question": "What happened in Florida and texas?",
+      "result": "answer",
+      "confidence": 0.86,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:FL",
+          "item_b": "state:TX",
+          "start_year": "2007",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "applications in texas and california between 2009 and 2014",
+      "result": "answer",
+      "confidence": 0.9,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:TX",
+          "item_b": "state:CA",
+          "start_year": "2009",
+          "end_year": "2014"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "applications in texas between 2009 and 2014",
+      "result": "answer",
+      "confidence": 0.72,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "start_year": "2009",
+          "end_year": "2014",
+          "state": "TX"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "approval rate and money lent in utah and idaho since 2010",
+      "result": "answer",
+      "confidence": 0.92,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "approval_rate",
+          "item_a": "state:UT",
+          "item_b": "state:ID",
+          "metric_2": "dollars_real",
+          "start_year": "2010",
+          "end_year": "2017"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "refinancing in ohio and indiana in 2012",
+      "result": "answer",
+      "confidence": 0.88,
+      "state": {
+        "function": "compare",
+        "params": {
+          "metric": "applications",
+          "item_a": "state:OH",
+          "item_b": "state:IN",
+          "start_year": "2012",
+          "end_year": "2012",
+          "loan_purpose": "refinancing"
+        }
+      },
+      "right": true
+    },
+    {
+      "date": "2026-12-10",
+      "question": "applications in Texas since 2012",
+      "result": "answer",
+      "confidence": 0.75,
+      "state": {
+        "function": "show_trend",
+        "params": {
+          "metric": "applications",
+          "start_year": "2012",
+          "end_year": "2017",
+          "state": "TX"
         }
       },
       "right": true

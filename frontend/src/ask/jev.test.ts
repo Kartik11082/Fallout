@@ -50,6 +50,7 @@ describe("state abbreviations", () => {
     expect(namedIn("Compare TX and FL").state).toEqual(["FL", "TX"]);
     expect(namedIn("loans in Ohio or me").state).toEqual(["OH"]);
     expect(namedIn("DC").state).toEqual(["DC"]);
+    expect(namedIn("VA loans in Hawaii").state).toEqual(["HI"]); // a loan type, not Virginia
   });
 });
 
@@ -57,11 +58,21 @@ describe("the short Jev request", () => {
   const ids = (question: string, name: string) => Object.keys(buildJevRequest(question).questions[name]?.criteria ?? {});
 
   it("offers only the states and years the question names", () => {
-    const question = "Compare Florida and California in 2009";
-    expect(ids(question, "state")).toEqual(["CA", "FL"]);
+    const question = "Compare FHA and VA loans in Florida in 2009";
+    expect(ids(question, "state")).toEqual(["FL"]);
     expect(ids(question, "year")).toEqual(["2009"]);
-    expect(ids(question, "item_a")).toEqual(expect.arrayContaining(["state:FL", "state:CA", "year:2009", "loan_type:fha"]));
+    expect(ids(question, "item_a")).toEqual(expect.arrayContaining(["state:FL", "year:2009", "loan_type:fha"]));
     expect(ids(question, "item_a")).not.toContain("state:TX");
+  });
+
+  it("compares two named states, and nothing else: not the years, and no chart of one place", () => {
+    const question = "applications in texas and florida between 2009 and 2014";
+    const two = ids(question, "function");
+    expect(ids(question, "item_a")).toEqual(["state:FL", "state:TX"]);
+    expect(two).toContain("compare");
+    for (const chart of ["show_trend", "single_value", "breakdown"]) expect(two).not.toContain(chart);
+    expect(ids("What happened in Florida?", "function")).toContain("show_trend");
+    expect(ids("Florida, Texas and Ohio", "function")).toContain("show_trend"); // compare takes exactly two
   });
 
   it("leaves out a list with nothing named, but still asks whether the question stated one", () => {
@@ -73,6 +84,11 @@ describe("the short Jev request", () => {
   it("always offers every start and end year, for questions such as 'until 2012'", () => {
     expect(ids("denials until 2012", "start_year")).toHaveLength(11);
     expect(ids("denials until 2012", "end_year")).toHaveLength(11);
+  });
+
+  it("ends 'since 2010' in the last year", () => {
+    expect(ids("Texas and Florida since 2010", "end_year")).toEqual(["2017"]);
+    expect(ids("since 2010 until 2014", "end_year")).toHaveLength(11);
   });
 });
 
@@ -124,7 +140,7 @@ describe("reading Jev's answers", () => {
     expect(readJevAnswers({ function: choice("none") })).toMatchObject({ status: "cannot" });
   });
 
-  it("asks whether it understood between 0.5 and 0.8 Call Confidence", () => {
+  it("asks whether it understood between 0.5 and 0.7 Call Confidence", () => {
     const { state } = readJevAnswers(rankAnswers()) as { state: unknown };
     const answers = { ...rankAnswers(), metric: choice("denials", 0.55) };
     expect(readJevAnswers(answers)).toEqual({ status: "unsure", state, confidence: 0.55 });
@@ -133,6 +149,22 @@ describe("reading Jev's answers", () => {
   it("refuses below 0.5 Call Confidence", () => {
     const answers = { ...rankAnswers(), metric: choice("denials", 0.45) };
     expect(readJevAnswers(answers)).toEqual({ status: "cannot", reason: "Call Confidence 0.45 is below 0.5" });
+  });
+
+  it("never doubts a second measure only because it might be the first", () => {
+    const answers: Record<string, JevAnswer> = {
+      function: choice("show_trend"),
+      metric: choice("denials"),
+      metric_2: { type: "choice", choice: "denials", confidence: 0.1, probabilities: { denials: 0.5, applications: 0.48, originations: 0.02 } },
+      stated_metric_2: noul(0.97),
+    };
+    expect(readJevAnswers(answers)).toMatchObject({
+      status: "answer",
+      confidence: 0.95,
+      state: { params: { metric: "denials", metric_2: "applications" } },
+    });
+    const same: JevAnswer = { type: "choice", choice: "denials", confidence: 0.95, probabilities: { denials: 1, applications: 0 } };
+    expect(readJevAnswers({ ...answers, metric_2: same })).toMatchObject({ status: "answer", state: { params: { metric: "denials" } } });
   });
 
   it("reads two measures for two states", () => {
