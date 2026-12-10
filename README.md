@@ -112,7 +112,6 @@ Create `airflow/.env` with `AIRFLOW_UID`, a `FERNET_KEY`, and these values from 
 | `AIRFLOW_VAR_HMDA_ATHENA_WORKGROUP` | `athena_workgroup` |
 | `AIRFLOW_VAR_HMDA_BRONZE_DATABASE` | `bronze_database` |
 | `AIRFLOW_VAR_HMDA_SITE_BUCKET` | `site_bucket` |
-| `AIRFLOW_VAR_HMDA_DISTRIBUTION_ID` | `distribution_id` |
 | `AIRFLOW_VAR_HMDA_SAGEMAKER_ROLE_ARN` | `sagemaker_role_arn` |
 | `AIRFLOW_VAR_HMDA_MLFLOW_APP_ARN` (optional) | `mlflow_app_arn` |
 

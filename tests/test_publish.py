@@ -16,35 +16,30 @@ FILES = {
 
 
 class Recorder:
-    """One shared call log, so a test can check the ORDER of S3 and CloudFront calls."""
+    """A call log, so a test can check the ORDER of the S3 calls."""
 
     def __init__(self, fail_on_key: str | None = None):
-        self.calls: list[tuple] = []
+        self.calls: list[dict] = []
         self.fail_on_key = fail_on_key
 
     def put_object(self, **kwargs):
         if kwargs["Key"] == self.fail_on_key:
             raise RuntimeError("S3 refused the upload")
-        self.calls.append(("put", kwargs))
-
-    def create_invalidation(self, **kwargs):
-        self.calls.append(("invalidate", kwargs))
+        self.calls.append(kwargs)
 
 
 def _publish(rec: Recorder, files=FILES, meta="{meta}"):
-    return publish(files, meta, rec, "site-bucket", rec, "DIST123", "run-1")
+    return publish(files, meta, rec, "site-bucket")
 
 
 def _puts(rec: Recorder) -> dict:
-    return {c[1]["Key"]: c[1] for c in rec.calls if c[0] == "put"}
+    return {call["Key"]: call for call in rec.calls}
 
 
-def test_data_files_first_then_meta_then_invalidation():
+def test_data_files_first_then_meta():
     rec = Recorder()
     _publish(rec)
-    kinds = [c[0] for c in rec.calls]
-    assert kinds == ["put"] * (len(FILES) + 1) + ["invalidate"]
-    keys = [c[1]["Key"] for c in rec.calls if c[0] == "put"]
+    keys = [call["Key"] for call in rec.calls]
     assert keys[-1] == "data/meta.json"
     assert keys[:-1] == sorted(FILES)
 
@@ -53,7 +48,7 @@ def test_everything_lands_in_the_site_bucket_at_its_path():
     rec = Recorder()
     keys = _publish(rec)
     assert set(keys) == {*FILES, "data/meta.json"}
-    assert {c[1]["Bucket"] for c in rec.calls if c[0] == "put"} == {"site-bucket"}
+    assert {call["Bucket"] for call in rec.calls} == {"site-bucket"}
 
 
 def test_each_file_type_gets_its_content_type():
@@ -90,24 +85,12 @@ def test_body_is_sent_as_given_and_meta_as_utf8():
     assert puts["data/meta.json"]["Body"] == '{"n":"Curaçao"}'.encode()
 
 
-def test_invalidation_covers_data_and_exports_with_a_unique_reference():
-    rec = Recorder()
-    _publish(rec)
-    (_, args) = rec.calls[-1]
-    assert args["DistributionId"] == "DIST123"
-    assert args["InvalidationBatch"]["Paths"] == {
-        "Quantity": 2,
-        "Items": ["/data/*", "/exports/*"],
-    }
-    assert args["InvalidationBatch"]["CallerReference"] == "run-1"
-
-
 @pytest.mark.parametrize(
     ("path", "message"),
     [
         ("data/notes.txt", "no content type"),
         ("index.html", "no content type"),
-        ("csv/x.csv", "outside"),  # no invalidation would clear it
+        ("csv/x.csv", "outside"),
         ("data/meta.json", "meta.json"),  # only publish() writes it, and last
     ],
 )
@@ -118,12 +101,11 @@ def test_a_bad_path_fails_before_anything_is_uploaded(path, message):
     assert rec.calls == []
 
 
-def test_a_failed_upload_means_no_meta_and_no_invalidation():
+def test_a_failed_upload_means_no_meta():
     rec = Recorder(fail_on_key="data/state_year.json")
     with pytest.raises(RuntimeError, match="refused"):
         _publish(rec)
     assert "data/meta.json" not in _puts(rec)
-    assert all(c[0] != "invalidate" for c in rec.calls)
 
 
 def test_content_type_by_extension():

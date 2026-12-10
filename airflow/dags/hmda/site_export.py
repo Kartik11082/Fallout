@@ -1,6 +1,6 @@
 """The site export as one call, shared by two DAGs: hmda_pipeline runs it after
 dbt builds the marts, and hmda_ml after a forecast run is promoted, so new model
-results reach the site without rebuilding the data.
+results reach the site bucket without rebuilding the data.
 
 This is the impure edge: it reads Airflow Variables and makes the AWS clients.
 Everything it calls (publish.py, export.py, model_export.py) takes them as
@@ -15,10 +15,9 @@ log = logging.getLogger(__name__)
 
 
 def export_site() -> dict:
-    """Check every file, then upload them with meta.json last and clear CloudFront.
-    A failed check uploads nothing, so the last published site stays as it was.
+    """Check every file, then upload them with meta.json last. A failed check uploads
+    nothing, so the last published files stay as they were.
     Uses the same `hmda` AWS profile as every task."""
-    import boto3
     from airflow.providers.amazon.aws.hooks.s3 import S3Hook
     from airflow.sdk import Variable
 
@@ -39,9 +38,6 @@ def export_site() -> dict:
         meta,
         s3.get_conn(),  # the plain boto3 S3 client: put_object lets us set headers
         Variable.get("hmda_site_bucket"),
-        boto3.client("cloudfront"),
-        Variable.get("hmda_distribution_id"),
-        caller_reference=generated_at,
     )
     sizes = {path: len(body) for path, body in files.items()}
     log.info("published keys=%s bytes=%s", keys, sizes)
