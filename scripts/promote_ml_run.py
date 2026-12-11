@@ -43,9 +43,11 @@ KINDS = {
         ml_jobs.CLASSIFIER_RUNS_PREFIX,
         ml_jobs.CLASSIFIER_LATEST_PREFIX,
         ml_jobs.CLASSIFIER_FILES,
-        # The Pool Swap is absent when its check failed
+        # The Pool Swap is absent when its check failed; the families file is optional
         tuple(
-            f for f in ml_jobs.CLASSIFIER_FILES if f != "classifier_pool_swap.parquet"
+            f
+            for f in ml_jobs.CLASSIFIER_FILES
+            if f not in ("classifier_pool_swap.parquet", "classifier_families.parquet")
         ),
     ),
 }

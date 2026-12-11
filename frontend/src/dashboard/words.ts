@@ -13,7 +13,7 @@ export const change = (before: number, after: number, unit: Unit): number =>
 
 export const barely = (value: number): boolean => Math.abs(value) < BARELY;
 
-const points = (value: number): string => {
+export const points = (value: number): string => {
   const rounded = Math.round(Math.abs(value) * 100);
   return `${rounded} ${rounded === 1 ? "point" : "points"}`;
 };

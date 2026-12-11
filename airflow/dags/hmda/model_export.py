@@ -108,6 +108,16 @@ CLASSIFIER_POOL_SWAP = ModelExport(
     ),
     optional=True,
 )  # fmt: skip
+# Experiment B for the families that lost the search (fallout_ml/families.py). The
+# family column is each row's own model. Optional: runs made before it have none
+CLASSIFIER_FAMILIES = ModelExport(
+    "classifier_families",
+    (
+        "year", "train_years", "rows", "actual_rate", "mean_prediction",
+        "roc_auc", "log_loss", "baseline_log_loss", *CLASSIFIER_STAMP,
+    ),
+    optional=True,
+)  # fmt: skip
 # Every candidate of the 2007 search. It comes before any model, so it has no
 # model_version: the winner it marks is what the other files' version names
 MODEL_SELECTION = ModelExport(
@@ -123,6 +133,7 @@ CLASSIFIER_EXPORTS = (
     CLASSIFIER_CALIBRATION,
     CLASSIFIER_POOL_SWAP,
     MODEL_SELECTION,
+    CLASSIFIER_FAMILIES,
 )
 
 # Where each promoted run lives, and the files it holds

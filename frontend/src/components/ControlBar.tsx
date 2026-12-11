@@ -1,4 +1,4 @@
-// The bar that stays at the top of the screen: the year, Play, the state and Reset.
+// The bar that stays at the top of the screen: the year, Play and Reset. A state is chosen on the map.
 import * as Slider from "@radix-ui/react-slider";
 import { Pause, Play, RotateCcw } from "lucide-react";
 import type { DashboardFilters } from "../dashboard/filters";
@@ -12,15 +12,13 @@ interface Props {
   filters: DashboardFilters;
   firstYear: number;
   lastYear: number;
-  states: { key: string; name: string }[];
   playing: boolean;
   onYear: (year: number) => void;
-  onState: (state: string | null) => void;
   onPlay: () => void;
   onReset: () => void;
 }
 
-export function ControlBar({ filters, firstYear, lastYear, states, playing, onYear, onState, onPlay, onReset }: Props) {
+export function ControlBar({ filters, firstYear, lastYear, playing, onYear, onPlay, onReset }: Props) {
   const years = Array.from({ length: lastYear - firstYear + 1 }, (_, i) => firstYear + i);
 
   return (
@@ -66,19 +64,6 @@ export function ControlBar({ filters, firstYear, lastYear, states, playing, onYe
           </div>
         </div>
 
-        <select
-          aria-label="State"
-          value={filters.state ?? ""}
-          onChange={(event) => onState(event.target.value || null)}
-          className={`${buttonClass} max-sm:w-auto max-sm:min-w-0 max-sm:flex-1`}
-        >
-          <option value="">All states</option>
-          {states.map(({ key, name }) => (
-            <option key={key} value={key}>
-              {name}
-            </option>
-          ))}
-        </select>
         <button type="button" onClick={onReset} className={buttonClass}>
           <RotateCcw aria-hidden="true" size={16} className="sm:hidden" />
           <span className="max-sm:sr-only">Reset</span>

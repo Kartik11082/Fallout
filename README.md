@@ -164,6 +164,7 @@ aws s3 sync s3://<lake bucket>/ml/classifier/sample/ data/ml/classifier/sample -
 uv run --directory ml python -m fallout_ml.tune --input ../data/ml/classifier/sample --output ../data/ml/classifier/tuning/<name> --families <family>
 uv run --directory ml python -m fallout_ml.selection --input ../data/ml/classifier/tuning --output ../data/ml/classifier/selection
 uv run --directory ml python -m fallout_ml.drift --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>
+uv run --directory ml python -m fallout_ml.families --sample ../data/ml/classifier/sample --frozen ../data/ml/classifier/selection/frozen_configuration.json --output ../data/ml/classifier/drift/<name>
 uv run --with boto3 python scripts/promote_ml_run.py classifier --run-name <name> data/ml/classifier/drift/<name> data/ml/classifier/selection
 ```
 
@@ -184,8 +185,8 @@ Each model predicts applications and money lent for every state, using only the 
 | Model | One year ahead | Three years ahead |
 | --- | --- | --- |
 | ARIMA | 11% smaller | 43% larger |
-| Interest rate regression | 6% smaller | 25% smaller |
-| LightGBM | About the same | 9% larger |
+| Ridge regression (interest rates) | 6% smaller | 25% smaller |
+| Gradient boosting (LightGBM) | About the same | 9% larger |
 
 ### Denial classification
 

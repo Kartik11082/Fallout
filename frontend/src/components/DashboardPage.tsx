@@ -1,4 +1,4 @@
-// The story tab: the control bar, then every panel, all drawn from
+// The Analysis tab: the control bar, then every panel, all drawn from
 // one view of the data for the chosen filters.
 import { defaultFilters, firstYear, type DashboardFilters } from "../dashboard/filters";
 import { buildView } from "../dashboard/view";
@@ -49,13 +49,11 @@ export function DashboardPage({ data, filters, changeFilters, playing, setPlayin
         filters={filters}
         firstYear={first}
         lastYear={last}
-        states={states}
         playing={playing}
         onYear={(year) => {
           setPlaying(false);
           changeFilters({ year });
         }}
-        onState={(state) => changeFilters({ state })}
         onPlay={onPlay}
         onReset={() => {
           setPlaying(false);

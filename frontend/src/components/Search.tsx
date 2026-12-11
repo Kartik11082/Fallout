@@ -17,11 +17,24 @@ import { AnswerChart } from "./AnswerChart";
 
 type Answer =
   | { status: "idle" }
-  | { status: "working" }
+  | { status: "working"; text: string } // which step is running
   | { status: "message"; text: string }
   | { status: "term"; term: string; definition: string }
   | { status: "unsure"; state: ChartState } // Jev's best guess
-  | { status: "chart"; state: ChartState; charts: { query: Query; rows: Row[] }[] }; // one per measure
+  | { status: "chart"; state: ChartState; source: Source; charts: { query: Query; rows: Row[] }[] }; // one per measure
+
+type Source = "typed" | "sample"; // typed: Jev chose the state; sample: it came with the question
+
+const WORKING = {
+  reading: "Jev is reading your question…",
+  building: "Building the chart from the HMDA records…",
+};
+
+// Under the chart's title: where the chart came from. A sample never reaches Jev, so it doesn't say Jev read it
+const SOURCES: Record<Source, string> = {
+  typed: "Jev turned your question into this chart. The numbers are queried live from the HMDA records, in your browser.",
+  sample: "A ready-made question, in the same form Jev turns questions into. The numbers are queried live from the HMDA records, in your browser.",
+};
 
 const MESSAGES = {
   cannot: "I can't answer that one, but you can try one of the questions above.",
@@ -47,7 +60,7 @@ export function Search({ destinationOf, goTo }: Props) {
   };
 
   /** Draw the chart for a state. */
-  const show = async (stated: ChartState) => {
+  const show = async (stated: ChartState, source: Source) => {
     const ticket = ++latest.current;
     const state = completeState(stated.function, stated.params);
     const problems = stateProblems(state);
@@ -62,13 +75,13 @@ export function Search({ destinationOf, goTo }: Props) {
       setText("");
       return setAnswer({ status: "idle" }); // "start over"
     }
-    setAnswer({ status: "working" });
+    setAnswer({ status: "working", text: WORKING.building });
     try {
       const { runQuery } = await import("../ask/duckdb"); // DuckDB loads on first use only
       const charts = await Promise.all(queries.map(async (query) => ({ query, rows: await runQuery(query.sql) })));
       if (ticket !== latest.current) return;
       if (charts.some(({ rows }) => rows.length === 0)) fail("cannot", "the query returned no rows");
-      else setAnswer({ status: "chart", state, charts });
+      else setAnswer({ status: "chart", state, source, charts });
     } catch (error) {
       if (ticket === latest.current) fail("error", error);
     }
@@ -77,10 +90,10 @@ export function Search({ destinationOf, goTo }: Props) {
   const ask = async (question: string) => {
     if (question === "") return;
     const ticket = ++latest.current;
-    setAnswer({ status: "working" });
+    setAnswer({ status: "working", text: WORKING.reading });
     const reply = await askQuestion(question);
     if (ticket !== latest.current) return;
-    if (reply.status === "answer") void show(reply.state);
+    if (reply.status === "answer") void show(reply.state, "typed");
     else if (reply.status === "unsure") setAnswer(reply);
     else fail(reply.status, reply.reason);
   };
@@ -89,7 +102,7 @@ export function Search({ destinationOf, goTo }: Props) {
     event.preventDefault();
     const question = text.trim();
     const sample = registry.examples.find((example) => example.question.toLowerCase() === question.toLowerCase());
-    void (sample ? show(sample.state) : ask(question));
+    void (sample ? show(sample.state, "sample") : ask(question));
   };
 
   const destination = answer.status === "chart" ? destinationOf(answer.state) : null;
@@ -127,7 +140,7 @@ export function Search({ destinationOf, goTo }: Props) {
               type="button"
               onClick={() => {
                 setText(question);
-                void show(state);
+                void show(state, "sample");
               }}
               className="min-h-10 text-[var(--color-accent)] underline decoration-[var(--color-axis)] underline-offset-4 hover:decoration-current"
             >
@@ -138,12 +151,12 @@ export function Search({ destinationOf, goTo }: Props) {
       </div>
 
       <div aria-live="polite" className={`mx-auto max-w-[1360px] ${answer.status === "idle" ? "" : "mt-6"}`}>
-        {answer.status === "working" ? <p className="text-center text-[var(--color-muted)]">Looking that up…</p> : null}
+        {answer.status === "working" ? <p className="text-center text-[var(--color-muted)]">{answer.text}</p> : null}
         {answer.status === "message" ? <p className="text-center">{answer.text}</p> : null}
         {answer.status === "unsure" ? (
           <p className="text-center">
             Did you mean{" "}
-            <button type="button" onClick={() => void show(answer.state)} className="text-[var(--color-accent)] underline underline-offset-4">
+            <button type="button" onClick={() => void show(answer.state, "typed")} className="text-[var(--color-accent)] underline underline-offset-4">
               {describeState(answer.state)}
             </button>
             ?
@@ -155,7 +168,12 @@ export function Search({ destinationOf, goTo }: Props) {
             <p className="mt-2">{answer.definition}</p>
           </div>
         ) : null}
-        {answer.status === "chart" ? <h2 className="text-lg font-semibold leading-tight">{describeState(answer.state)}</h2> : null}
+        {answer.status === "chart" ? (
+          <>
+            <h2 className="text-lg font-semibold leading-tight">{describeState(answer.state)}</h2>
+            <p className="mt-1 text-sm text-[var(--color-muted)]">{SOURCES[answer.source]}</p>
+          </>
+        ) : null}
       </div>
       {answer.status === "chart" ? (
         <div className="mx-auto mt-4 max-w-[1360px]">

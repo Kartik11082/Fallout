@@ -42,9 +42,9 @@ describe("the registry file", () => {
 
   it("has exactly the three sample questions shown under the search bar", () => {
     expect(registry.examples.map((example) => example.question)).toEqual([
-      "Compare denials in Florida and California",
-      "How much was lent each year?",
-      "Which states get the most applications?",
+      "What were loans in 2012 used for?",
+      "How did denial rates look across the country in 2008?",
+      "How have FHA applications and denials in Ohio changed since 2010?",
     ]);
   });
 

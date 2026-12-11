@@ -784,31 +784,36 @@
   "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
   "examples": [
     {
-      "question": "Compare denials in Florida and California",
+      "question": "What were loans in 2012 used for?",
       "state": {
-        "function": "compare",
+        "function": "breakdown",
         "params": {
-          "metric": "denial_rate",
-          "item_a": "state:FL",
-          "item_b": "state:CA"
+          "metric": "originations",
+          "split": "loan_purpose",
+          "year": "2012"
         }
       }
     },
     {
-      "question": "How much was lent each year?",
+      "question": "How did denial rates look across the country in 2008?",
+      "state": {
+        "function": "show_map",
+        "params": {
+          "metric": "denial_rate",
+          "year": "2008"
+        }
+      }
+    },
+    {
+      "question": "How have FHA applications and denials in Ohio changed since 2010?",
       "state": {
         "function": "show_trend",
         "params": {
-          "metric": "dollars_real"
-        }
-      }
-    },
-    {
-      "question": "Which states get the most applications?",
-      "state": {
-        "function": "rank_states",
-        "params": {
-          "metric": "applications"
+          "metric": "applications",
+          "metric_2": "denials",
+          "start_year": "2010",
+          "state": "OH",
+          "loan_type": "fha"
         }
       }
     }

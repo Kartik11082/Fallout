@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { drift, forecasts, selection } from "./fixture";
-import type { Forecast, ForecastBacktestRow, ForecastModel, ForecastScoresRow } from "../data/types";
+import type { ClassifierFamily, ClassifierFamilyRow, Forecast, ForecastBacktestRow, ForecastModel, ForecastScoresRow } from "../data/types";
 import { bestClassifier, bestForecast, classifiersCompared, forecastsCompared, oldRules } from "./models";
 
 describe("the best forecast", () => {
@@ -37,9 +37,10 @@ describe("the best forecast", () => {
 });
 
 describe("the best classifier", () => {
+  const tried = selection([["hist_gradient_boosting", 0.575], ["random_forest", 0.578]]);
+
   it("is the one chosen on 2007, with how often it is right in the latest year", () => {
-    const tried = selection([["hist_gradient_boosting", 0.575], ["random_forest", 0.578]]);
-    expect(bestClassifier(drift([[2009, 0.65, 0.7], [2008, 0.7, 0.7], [2010, 0.7, 0.748]]), tried)).toEqual({
+    expect(bestClassifier(drift([[2009, 0.65, 0.7], [2008, 0.7, 0.7], [2010, 0.7, 0.748]]), tried)).toMatchObject({
       name: "Gradient boosting",
       conclusion: {
         answer: "Partly.",
@@ -50,6 +51,14 @@ describe("the best classifier", () => {
       },
       points: [{ year: 2008, value: 0.7 }, { year: 2009, value: 0.7 }, { year: 2010, value: 0.748 }],
     });
+  });
+
+  it("gives the share it expected to be turned down, what happened and the miss in points, by year", () => {
+    const expected: Record<number, number> = { 2008: 0.317, 2009: 0.308, 2010: 0.2 }; // 2010: what happened
+    const rows = drift([[2009, 0.65, 0.7], [2008, 0.7, 0.7], [2010, 0.7, 0.75]]).map((row) => ({ ...row, mean_prediction: expected[row.year] }));
+    const best = bestClassifier(rows, tried);
+    expect(best?.rates[1]).toEqual({ year: 2009, predicted: 0.308, actual: 0.2 });
+    expect([...best!.misses]).toEqual([[2008, "12 points too high"], [2009, "11 points too high"], [2010, "almost exactly right"]]);
   });
 
   it("is left out until its results are there", () => {
@@ -79,17 +88,17 @@ describe("the forecast experiments", () => {
       answer: "No.",
       detail:
         "Across the states, forecasting applications three years ahead, ARIMA’s misses were 11% smaller than assuming no change, " +
-        "the interest rate regression’s 6% smaller and LightGBM’s about the same size.",
+        "the ridge regression’s 6% smaller and gradient boosting (LightGBM)’s about the same size.",
     });
   });
 
   it("name the model that did better, and what it learned from interest rates", () => {
     const better = { arima: 1.428, rates_ridge: 0.754, lightgbm: 1.09 };
     expect(compare(published(better, [0, 0.06])).conclusion).toEqual({
-      answer: "Yes, the interest rate regression did.",
+      answer: "Yes, the ridge regression did.",
       detail:
-        "Across the states, forecasting applications three years ahead, the interest rate regression’s misses were 25% smaller than assuming no change, " +
-        "LightGBM’s 9% bigger and ARIMA’s 43% bigger. " +
+        "Across the states, forecasting applications three years ahead, the ridge regression’s misses were 25% smaller than assuming no change, " +
+        "gradient boosting (LightGBM)’s 9% bigger and ARIMA’s 43% bigger. " +
         "That isn’t thanks to interest rates: it never learned to expect a fall after they rose.",
     });
     expect(compare(published(better, [-0.1, 0.06])).conclusion.detail).toMatch(/43% bigger\.$/);
@@ -99,19 +108,11 @@ describe("the forecast experiments", () => {
     expect(compare(published({ arima: 1.2, lightgbm: 1.1 })).conclusion.answer).toBe("No model beat assuming no change.");
   });
 
-  it("score every model against assuming no change, best first", () => {
-    expect(compare(published({ arima: 0.8, lightgbm: 1.25 })).scores).toEqual([
-      { name: "ARIMA", text: "20% smaller", size: 0.64 },
-      { name: "No change", text: "The baseline", size: 0.8 },
-      { name: "LightGBM", text: "25% bigger", size: 1 },
-    ]);
-  });
-
-  it("chart every model but the best one, which has a chart of its own", () => {
+  it("chart every model but the best one, which has a chart of its own, and the no-change baseline", () => {
     const row = (model: ForecastModel) =>
       ({ target: "applications", horizon: 3, jurisdiction: "US", model, year: 2014, forecast: 10, actual: 8 }) as ForecastBacktestRow;
     const { charts } = compare({ ...published({}), backtest: [row("naive"), row("arima"), row("rates_ridge")] });
-    expect(charts.map(({ name }) => name)).toEqual(["Interest rate regression", "No change"]);
+    expect(charts.map(({ name }) => name)).toEqual(["Ridge regression"]);
     expect(charts[0].points[0]).toEqual({ year: 2014, forecast: 10, actual: 8 });
     expect(charts[0].misses.get(2014)).toBe("25% too high");
   });
@@ -135,24 +136,28 @@ describe("the other classifiers", () => {
   ]);
 
   it("are compared with giving everyone the same chance", () => {
-    expect(classifiersCompared(tried).conclusion).toEqual({
+    expect(classifiersCompared(tried, []).conclusion).toEqual({
       answer: "No, but random forest came close.",
       detail:
         "On 2007’s applications, gradient boosting’s errors were 9% smaller than giving everyone the same chance, " +
         "random forest’s 8% smaller and logistic regression’s 6% smaller.",
     });
     const apart = selection([["random_forest", 0.5], ["logistic", 0.6], ["base_rate", 0.7]]);
-    expect(classifiersCompared(apart).conclusion.answer).toBe("No.");
+    expect(classifiersCompared(apart, []).conclusion.answer).toBe("No.");
   });
 
-  it("are scored best first, from the best version of each", () => {
-    const worse = { ...tried[1], mean_log_loss: 0.9, best_in_family: false };
-    expect(classifiersCompared([...tried, worse]).scores).toEqual([
-      { name: "Gradient boosting", text: "9% smaller", size: expect.closeTo(0.912, 3) },
-      { name: "Random forest", text: "8% smaller", size: expect.closeTo(0.916, 3) },
-      { name: "Logistic regression", text: "6% smaller", size: expect.closeTo(0.941, 3) },
-      { name: "Same chance for all", text: "The baseline", size: 1 },
-    ]);
+  it("chart each model that lost, best first, with what it expected", () => {
+    const row = (family: ClassifierFamily, year: number, mean_prediction: number) =>
+      ({ family, year, mean_prediction, actual_rate: 0.2 }) as ClassifierFamilyRow;
+    const families = [row("logistic", 2009, 0.25), row("random_forest", 2009, 0.2), row("logistic", 2008, 0.3)];
+    const { charts } = classifiersCompared(tried, families);
+    expect(charts.map(({ name }) => name)).toEqual(["Random forest", "Logistic regression"]);
+    expect(charts[1].rates).toEqual([{ year: 2008, predicted: 0.3, actual: 0.2 }, { year: 2009, predicted: 0.25, actual: 0.2 }]);
+    expect(charts[1].misses.get(2009)).toBe("5 points too high");
+  });
+
+  it("chart nothing until the yearly results are published", () => {
+    expect(classifiersCompared(tried, []).charts).toEqual([]);
   });
 });
 

@@ -8,8 +8,8 @@ export const ALL_JURISDICTIONS = "ALL"; // the 52 scored together: what decides 
 export const MODEL_NAMES: Record<ForecastModel, string> = {
   naive: "No change",
   arima: "ARIMA",
-  lightgbm: "LightGBM",
-  rates_ridge: "Interest rate regression",
+  lightgbm: "Gradient boosting (LightGBM)",
+  rates_ridge: "Ridge regression",
 };
 
 export type Horizon = 1 | 3;
