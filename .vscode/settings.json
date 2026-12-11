@@ -1,5 +1,8 @@
 {
     "python.analysis.extraPaths": [
         "airflow/dags"
-    ]
+    ],
+    "dbt.dbtIntegration": "core",
+    "dbt.dbtPythonPathOverride": "C:\\Users\\karke\\AppData\\Local\\Python\\pythoncore-3.15-64\\python.exe",
+    "dbt.lineage.defaultExpansion": 10
 }
