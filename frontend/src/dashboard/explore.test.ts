@@ -13,15 +13,16 @@ const sample = (question: string) => {
 
 describe("exploring an answer in the dashboard", () => {
   it("takes each sample question to its part of the dashboard, if it has one", () => {
-    expect(sample("Compare denials in Florida and California")).toBeNull(); // it can't show two states at once
-    expect(sample("How much was lent each year?")).toEqual({
+    expect(sample("What were loans in 2012 used for?")).toEqual({
       section: "money",
-      filters: { year: 2017, state: null, measure: "dollars" },
+      filters: { year: 2012, state: null, measure: "dollars" },
     });
-    expect(sample("Which states get the most applications?")).toEqual({
+    expect(sample("How did denial rates look across the country in 2008?")).toEqual({
       section: "map",
-      filters: { year: 2017, state: null, measure: "applications" },
+      filters: { year: 2008, state: null, measure: "denialRate" },
     });
+    // The dashboard has no loan type filter
+    expect(sample("How have FHA applications and denials in Ohio changed since 2010?")).toBeNull();
   });
 
   it("sets the state, the last year and the map measure a question asks about", () => {

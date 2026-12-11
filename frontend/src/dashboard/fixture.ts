@@ -103,8 +103,8 @@ export const forecasts = (best: [number, number, number][]): Forecast => {
 /** How often each kind of classifier tells a turned-down application from an approved one, as [year, trained on 2007 only, retrained]. */
 export const drift = (rows: [year: number, frozen: number, retrained: number][]): ClassifierDriftRow[] =>
   rows.flatMap(([year, frozen, retrained]) => [
-    { experiment: "A", year, roc_auc: frozen, log_loss: 1 - frozen } as ClassifierDriftRow,
-    { experiment: "B", year, roc_auc: retrained, log_loss: 1 - retrained } as ClassifierDriftRow,
+    { experiment: "A", year, roc_auc: frozen, log_loss: 1 - frozen, actual_rate: 0.2, mean_prediction: 0.2 } as ClassifierDriftRow,
+    { experiment: "B", year, roc_auc: retrained, log_loss: 1 - retrained, actual_rate: 0.2, mean_prediction: 0.2 } as ClassifierDriftRow,
   ]);
 
 /** The classifiers tried on 2007, as [family, error]: the first one is the winner. */

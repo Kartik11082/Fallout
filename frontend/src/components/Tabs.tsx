@@ -15,7 +15,7 @@ export function Tabs({ open, onOpen }: { open: TabId; onOpen: (id: TabId) => voi
 
   return (
     <div className="bg-[var(--color-surface)]">
-      <div role="tablist" aria-label="Parts of the page" onKeyDown={onKeyDown} className="mx-auto flex max-w-[1392px] gap-6 px-4">
+      <div role="tablist" aria-label="Parts of the page" onKeyDown={onKeyDown} className="mx-auto flex max-w-[1392px] justify-center gap-6 px-4">
         {TABS.map(({ id, label }) => (
           <button
             key={id}

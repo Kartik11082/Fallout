@@ -51,6 +51,7 @@ CLASSIFIER_FILES = (
     "classifier_calibration.parquet",
     "classifier_pool_swap.parquet",  # absent when the Pool Swap check failed
     "model_selection.parquet",
+    "classifier_families.parquet",  # families.py: absent from runs made before it
 )
 
 # What a job's code reads from its environment (fallout_ml/tracking.py)

@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 
 export const TABS = [
-  { id: "story", label: "The story" },
-  { id: "models", label: "Machine learning" },
+  { id: "story", label: "Analysis" },
+  { id: "models", label: "Predictions" },
 ] as const;
 
 export type TabId = (typeof TABS)[number]["id"];

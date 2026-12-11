@@ -3,7 +3,7 @@ import { bestClassifier, bestForecast } from "../dashboard/models";
 import { fmtCount, fmtCountTick, fmtPercent } from "../data/format";
 import type { Classifier, Forecast } from "../data/types";
 import { CalibrationChart } from "./CalibrationChart";
-import { ForecastChart } from "./ForecastCharts";
+import { ExpectedChart, ForecastChart } from "./ForecastCharts";
 import { Panel } from "./Panel";
 import { Section } from "./Section";
 import { YearChart } from "./YearChart";
@@ -59,6 +59,13 @@ export function BestClassifier({ classifier }: { classifier: Classifier }) {
             },
           ]}
         />
+      </Panel>
+      <Panel
+        title={`Share turned down: what ${best.name.toLowerCase()} expected, and what happened`}
+        subtitle="Trained each year on the year before. Solid line: what happened. Dotted line: what it expected."
+        className="lg:col-span-12"
+      >
+        <ExpectedChart rates={best.rates} misses={best.misses} />
       </Panel>
     </Section>
   );

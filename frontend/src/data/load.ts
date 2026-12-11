@@ -3,6 +3,7 @@ import type {
   Classifier,
   ClassifierCalibrationRow,
   ClassifierDriftRow,
+  ClassifierFamilyRow,
   Dashboard,
   Forecast,
   ForecastBacktestRow,
@@ -85,10 +86,11 @@ export async function loadForecast(meta: Meta): Promise<Forecast | null> {
 }
 
 export async function loadClassifier(meta: Meta): Promise<Classifier | null> {
-  const [drift, calibration, selection] = await Promise.all([
+  const [drift, calibration, selection, families] = await Promise.all([
     loadRows<ClassifierDriftRow>(meta, "classifier_drift.json"),
     loadRows<ClassifierCalibrationRow>(meta, "classifier_calibration.json"),
     loadRows<ModelSelectionRow>(meta, "model_selection.json"),
+    loadRows<ClassifierFamilyRow>(meta, "classifier_families.json"),
   ]);
-  return drift && calibration && selection && { drift, calibration, selection };
+  return drift && calibration && selection && { drift, calibration, selection, families: families ?? [] };
 }

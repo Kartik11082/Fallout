@@ -155,6 +155,8 @@ export type ClassifierFamily = "base_rate" | "logistic" | "hist_gradient_boostin
 export interface ClassifierDriftRow extends ModelStamp {
   experiment: Experiment;
   year: number; // the year scored
+  actual_rate: number; // the share turned down that year
+  mean_prediction: number; // the share the model expected to be turned down
   roc_auc: number;
   log_loss: number;
 }
@@ -179,9 +181,20 @@ export interface ModelSelectionRow {
   chosen: boolean;
 }
 
+/** classifier_families: the families that lost the search, each retrained on the year before (as experiment B). */
+export interface ClassifierFamilyRow {
+  family: ClassifierFamily; // this row's own model
+  year: number; // the year scored
+  actual_rate: number;
+  mean_prediction: number;
+  roc_auc: number;
+  log_loss: number;
+}
+
 /** The classifier's files. */
 export interface Classifier {
   drift: ClassifierDriftRow[];
   calibration: ClassifierCalibrationRow[];
   selection: ModelSelectionRow[];
+  families: ClassifierFamilyRow[]; // empty until the export publishes them
 }

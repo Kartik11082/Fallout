@@ -14,12 +14,13 @@ import {
 import type {
   ClassifierDriftRow,
   ClassifierFamily,
+  ClassifierFamilyRow,
   Forecast,
   ForecastModel,
   ForecastTarget,
   ModelSelectionRow,
 } from "../data/types";
-import { barely, capitalize, type Conclusion } from "./words";
+import { barely, points as inPoints, type Conclusion } from "./words";
 
 /** A model, what it showed, and its chart by year. */
 interface BestModel<Point> {
@@ -72,14 +73,6 @@ export const bestForecast = (forecast: Forecast): BestForecast | null => {
 export interface ForecastsCompared {
   conclusion: Conclusion;
   charts: { name: string; about: string; points: BestForecast["points"]; misses: Map<number, string> }[];
-  scores: Score[];
-}
-
-/** How big a model's errors were, best first. */
-export interface Score {
-  name: string;
-  text: string; // "11% smaller" than the baseline's
-  size: number; // the bar's length, 0 to 1
 }
 
 // In the order their charts come
@@ -87,24 +80,17 @@ const MODELS: { id: ForecastModel; about: string }[] = [
   { id: "arima", about: "Learns each state’s own pattern from earlier years." },
   { id: "lightgbm", about: "Many small decision trees that learn from every state at once." },
   { id: "rates_ridge", about: "One formula: growth from last year’s growth and the change in interest rates." },
-  { id: "naive", about: "The baseline: assumes the last known number stays the same." },
 ];
 
 /** A model's errors as a share of the baseline's: 0.891 is "11% smaller". */
 const againstBaseline = (ratio: number): string =>
   barely(ratio - 1) ? "about the same size" : `${fmtPercent(Math.abs(ratio - 1))} ${ratio < 1 ? "smaller" : "bigger"}`;
 
-const scoreBars = (models: { name: string; isBaseline: boolean; ratio: number }[]): Score[] => {
-  const largest = Math.max(...models.map(({ ratio }) => ratio));
-  return models.map(({ name, isBaseline, ratio }) => ({
-    name,
-    text: isBaseline ? "The baseline" : capitalize(againstBaseline(ratio)),
-    size: ratio / largest,
-  }));
-};
-
 /** The model's name inside a sentence. */
-const inSentence = (model: ForecastModel): string => (model === "rates_ridge" ? "the interest rate regression" : MODEL_NAMES[model]);
+const inSentence = (model: ForecastModel): string =>
+  model === "rates_ridge" ? "the ridge regression"
+  : model === "lightgbm" ? "gradient boosting (LightGBM)"
+  : MODEL_NAMES[model];
 
 /** The best model against the others, and a chart for each of those, for what they forecast and how far ahead. */
 export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, horizon: Horizon): ForecastsCompared => {
@@ -151,9 +137,6 @@ export const forecastsCompared = (forecast: Forecast, target: ForecastTarget, ho
         misses: describeMisses(points),
       }];
     }),
-    scores: scoreBars(
-      scores.map(({ model, mase_vs_naive }) => ({ name: MODEL_NAMES[model], isBaseline: model === "naive", ratio: mase_vs_naive })),
-    ),
   };
 };
 
@@ -164,13 +147,32 @@ const FAMILY_NAMES: Record<ClassifierFamily, string> = {
   random_forest: "Random forest",
 };
 
+/** A classifier's share turned down, expected and real, by year. */
+export interface ExpectedRates {
+  rates: { year: number; predicted: number; actual: number }[];
+  misses: Map<number, string>; // by year: "7 points too high"
+}
+
+const expectedRates = (rows: { year: number; mean_prediction: number; actual_rate: number }[]): ExpectedRates => {
+  const sorted = [...rows].sort((a, b) => a.year - b.year);
+  return {
+    rates: sorted.map(({ year, mean_prediction, actual_rate }) => ({ year, predicted: mean_prediction, actual: actual_rate })),
+    misses: new Map(
+      sorted.map(({ year, mean_prediction, actual_rate }) => {
+        const miss = mean_prediction - actual_rate;
+        return [year, barely(miss) ? "almost exactly right" : `${inPoints(miss)} too ${miss > 0 ? "high" : "low"}`];
+      }),
+    ),
+  };
+};
+
+export interface BestClassifier extends BestModel<{ value: number }>, ExpectedRates {}
+
 /** The classifier chosen on 2007, retrained each year. null when none is published. */
-export const bestClassifier = (drift: ClassifierDriftRow[], selection: ModelSelectionRow[]): BestModel<{ value: number }> | null => {
+export const bestClassifier = (drift: ClassifierDriftRow[], selection: ModelSelectionRow[]): BestClassifier | null => {
   const chosen = selection.find((row) => row.chosen);
-  const points = drift
-    .filter((row) => row.experiment === "B")
-    .map((row) => ({ year: row.year, value: row.roc_auc }))
-    .sort((a, b) => a.year - b.year);
+  const retrained = drift.filter((row) => row.experiment === "B").sort((a, b) => a.year - b.year);
+  const points = retrained.map((row) => ({ year: row.year, value: row.roc_auc }));
   if (chosen === undefined || points.length === 0) return null;
 
   const name = FAMILY_NAMES[chosen.family];
@@ -185,18 +187,25 @@ export const bestClassifier = (drift: ClassifierDriftRow[], selection: ModelSele
         "It can’t see credit scores, which the records leave out.",
     },
     points,
+    ...expectedRates(retrained),
   };
 };
 
 export interface ClassifiersCompared {
   conclusion: Conclusion;
-  scores: Score[];
+  charts: ({ name: string; about: string } & ExpectedRates)[]; // the families that lost, best first
 }
+
+const FAMILY_ABOUT: Partial<Record<ClassifierFamily, string>> = {
+  logistic: "One formula: a weighted sum of the application’s details.",
+  random_forest: "Hundreds of decision trees, each grown on part of the data, that vote.",
+};
 
 const COMES_CLOSE = 0.005; // in log loss
 
-/** The best version of each kind of classifier, by its errors (log loss) on 2007's applications. */
-export const classifiersCompared = (selection: ModelSelectionRow[]): ClassifiersCompared => {
+/** The best version of each kind of classifier, by its errors (log loss) on 2007's applications, and a
+ *  chart for each one that lost, retrained each year like the winner. */
+export const classifiersCompared = (selection: ModelSelectionRow[], families: ClassifierFamilyRow[]): ClassifiersCompared => {
   const best = selection.filter((row) => row.best_in_family).sort((a, b) => a.mean_log_loss - b.mean_log_loss);
   const everyone = best.find(({ family }) => family === "base_rate")!; // the baseline is always tried
   const models = best.filter((row) => row !== everyone);
@@ -209,9 +218,10 @@ export const classifiersCompared = (selection: ModelSelectionRow[]): Classifiers
       answer: second.mean_log_loss - winner.mean_log_loss < COMES_CLOSE ? `No, but ${name(second)} came close.` : "No.",
       detail: `On 2007’s applications, ${name(winner)}’s errors were ${against(winner)} than giving everyone the same chance, ${others.join(" and ")}.`,
     },
-    scores: scoreBars(
-      best.map((row) => ({ name: FAMILY_NAMES[row.family], isBaseline: row === everyone, ratio: row.mean_log_loss / everyone.mean_log_loss })),
-    ),
+    charts: models.slice(1).flatMap(({ family }) => {
+      const rows = families.filter((row) => row.family === family);
+      return rows.length === 0 ? [] : [{ name: FAMILY_NAMES[family], about: FAMILY_ABOUT[family] ?? "", ...expectedRates(rows) }];
+    }),
   };
 };
 

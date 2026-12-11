@@ -5,7 +5,7 @@ import type { Horizon } from "../data/forecast";
 import { fmtCount, fmtCountTick, fmtMoney000s, fmtMoneyTick, fmtPercent } from "../data/format";
 import type { Classifier, Forecast, ForecastTarget } from "../data/types";
 import { CalibrationChart } from "./CalibrationChart";
-import { ForecastChart, ScoreBars } from "./ForecastCharts";
+import { ExpectedChart, ForecastChart } from "./ForecastCharts";
 import { Legend } from "./Legend";
 import { Panel } from "./Panel";
 import { Section } from "./Section";
@@ -17,7 +17,7 @@ export function OtherForecasts({ forecast }: { forecast: Forecast }) {
   const [target, setTarget] = useState<ForecastTarget>("applications");
   const [years, setYears] = useState<"1" | "3">("1"); // how far ahead
   const horizon = Number(years) as Horizon;
-  const { conclusion, charts, scores } = forecastsCompared(forecast, target, horizon);
+  const { conclusion, charts } = forecastsCompared(forecast, target, horizon);
   const [format, formatTick] = target === "applications" ? [fmtCount, fmtCountTick] : [fmtMoney000s, fmtMoneyTick];
 
   return (
@@ -48,20 +48,24 @@ export function OtherForecasts({ forecast }: { forecast: Forecast }) {
           <ForecastChart points={points} misses={misses} format={format} formatTick={formatTick} height={210} />
         </Panel>
       ))}
-      <Panel title="Size of each model’s misses" subtitle="A shorter bar is better. Across all states, against assuming no change." className="lg:col-span-6">
-        <ScoreBars scores={scores} />
-      </Panel>
     </Section>
   );
 }
 
 export function OtherClassifiers({ classifier }: { classifier: Classifier }) {
-  const { conclusion, scores } = classifiersCompared(classifier.selection);
+  const { conclusion, charts } = classifiersCompared(classifier.selection, classifier.families);
   return (
     <Section id="other-classifiers" question="Did other models do better?" conclusion={conclusion}>
-      <Panel title="Size of each model’s errors" subtitle="A shorter bar is better. Measured as log loss, against giving everyone the same chance." className="lg:col-span-12">
-        <ScoreBars scores={scores} />
-      </Panel>
+      {charts.length > 0 ? (
+        <p className="text-sm text-[var(--color-muted)] lg:col-span-12">
+          Share turned down nationwide, each model retrained on the year before. Solid line: what happened. Dotted line: what it expected.
+        </p>
+      ) : null}
+      {charts.map(({ name, about, rates, misses }) => (
+        <Panel key={name} title={name} subtitle={about} className="lg:col-span-6">
+          <ExpectedChart rates={rates} misses={misses} height={210} />
+        </Panel>
+      ))}
     </Section>
   );
 }
