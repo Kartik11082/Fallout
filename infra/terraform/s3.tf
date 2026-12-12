@@ -17,6 +17,30 @@ resource "aws_s3_bucket_versioning" "lake" {
   }
 }
 
+# Versioning keeps every rewrite of Silver and Gold. A replaced or deleted file's old
+# version is kept a week, for recovery, then deleted.
+resource "aws_s3_bucket_lifecycle_configuration" "lake" {
+  bucket = aws_s3_bucket.lake.id
+
+  # The rules apply to versions, so versioning must be on first
+  depends_on = [aws_s3_bucket_versioning.lake]
+
+  rule {
+    id     = "expire-old-versions"
+    status = "Enabled"
+    filter {} # empty filter = applies to every object
+
+    noncurrent_version_expiration {
+      noncurrent_days = 7
+    }
+
+    # Parts of an upload that never finished are billed too
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
 resource "aws_s3_bucket_server_side_encryption_configuration" "lake" {
   bucket = aws_s3_bucket.lake.id
 
