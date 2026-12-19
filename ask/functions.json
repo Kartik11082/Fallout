@@ -7,42 +7,42 @@
       "label": "Applications",
       "kind": "count",
       "sql": "SUM(applications)",
-      "description": "Applications: loan requests a lender received and acted on. Also use this when the question names no measure, such as refinancing over time"
+      "description": "Applications: loan requests a lender received and acted on, such as how many people applied or submitted a loan request. Also use this when the question names no measure, such as refinancing over time"
     },
     {
       "id": "originations",
       "label": "Originations",
       "kind": "count",
       "sql": "SUM(originations)",
-      "description": "Originations: loans made. Use this for any question about loans (how many loans, the fewest loans, FHA loans over the years, FHA against VA loans) unless it asks about applications, denials or money"
+      "description": "Originations: the number of loans made, funded, issued or closed. Use this for counts of loans, such as FHA loans over time or the fewest loans, unless the question asks about applications, denials or dollars"
     },
     {
       "id": "denials",
       "label": "Denials",
       "kind": "count",
       "sql": "SUM(denials)",
-      "description": "Denials: applications the lender turned down"
+      "description": "Denials: the number of applications lenders rejected, declined, or turned down. Use for counts, such as how many were rejected"
     },
     {
       "id": "denial_rate",
       "label": "Denial Rate",
       "kind": "rate",
       "sql": "SUM(denials) / NULLIF(SUM(decided_applications), 0)",
-      "description": "Denial Rate: share of decided applications that were denied (how often lenders said no, or who was turned down more often)"
+      "description": "Denial Rate: share of decided applications that were denied. Use for rejection rates, percent declined, or how often applicants were turned down"
     },
     {
       "id": "approval_rate",
       "label": "Approval Rate",
       "kind": "rate",
       "sql": "SUM(approvals) / NULLIF(SUM(decided_applications), 0)",
-      "description": "Approval Rate: share of decided applications that were approved"
+      "description": "Approval Rate: share of decided applications that lenders accepted or approved, whether or not the loans closed"
     },
     {
       "id": "origination_rate",
       "label": "Origination Rate",
       "kind": "rate",
       "sql": "SUM(originations) / NULLIF(SUM(applications), 0)",
-      "description": "Origination Rate: share of applications that became loans"
+      "description": "Origination Rate: share of applications that became funded or closed loans"
     },
     {
       "id": "dollars_real",
@@ -403,13 +403,13 @@
         "id": "home_improvement",
         "code": 2,
         "label": "Home improvement",
-        "description": "Loans to improve a home"
+        "description": "Loans to improve, repair, renovate or remodel a home"
       },
       {
         "id": "refinancing",
         "code": 3,
         "label": "Refinancing",
-        "description": "Loans that refinance an existing mortgage"
+        "description": "A refinance or refi: replacing an existing mortgage with a new one"
       }
     ],
     "top_n": [
@@ -598,12 +598,12 @@
   "parameters": {
     "metric": {
       "values": "metric",
-      "question": "Which measure does the question ask about? If it asks about two, choose the one named first. If it only names a loan type, loan purpose or place, with no word such as loans, money or denials, choose applications."
+      "question": "Which measure does the user mean? Match plain-language phrases, synonyms and clear typos to the option meanings. If there are two measures, choose the first. If no measure is expressed, choose applications."
     },
     "metric_2": {
       "values": "metric",
-      "question": "The question may ask about two measures, such as applications and denials. Which one is named second?",
-      "stated": "Does the question ask about two different measures, such as applications and denials?"
+      "question": "Which different measure does the question ask for second? Match synonyms and clear typos to the option meanings.",
+      "stated": "Does the question ask for two distinct measures? Two ways to say the same measure count as one, such as rejected and turned down. A count and a rate are distinct."
     },
     "start_year": {
       "values": "year",
@@ -622,18 +622,18 @@
     },
     "state": {
       "values": "state",
-      "question": "Which U.S. state or DC does the question ask about?",
-      "stated": "Does the question name one U.S. state or DC to look at?"
+      "question": "Which U.S. state or DC does the question mean? Use recognizable abbreviations and clear spelling mistakes in context, such as Califronia for California.",
+      "stated": "Does the question clearly refer to one U.S. state or DC? Count common abbreviations and recognizable misspellings of the place. A city or county by itself does not count as a state."
     },
     "loan_type": {
       "values": "loan_type",
-      "question": "Which loan type does the question ask about?",
-      "stated": "Does the question limit itself to one loan type (conventional, FHA, VA or FSA/RHS)?"
+      "question": "Which loan type does the user mean? Match its acronym or full name and allow clear spelling mistakes in context.",
+      "stated": "Does the question limit itself to one loan type (conventional, FHA, VA or FSA/RHS), whether described by name or acronym?"
     },
     "loan_purpose": {
       "values": "loan_purpose",
-      "question": "Which loan purpose does the question ask about?",
-      "stated": "Does the question limit itself to one loan purpose (home purchase, home improvement or refinancing)?"
+      "question": "Which loan purpose does the user mean? Match phrases such as buying a home, remodeling, or refi, including clear typos.",
+      "stated": "Does the question limit itself to one loan purpose, such as buying a home, renovating, or refinancing an existing mortgage?"
     },
     "top_n": {
       "values": "top_n",
@@ -647,11 +647,11 @@
     },
     "item_a": {
       "values": "compare_item",
-      "question": "What is the first of the two things being compared? Both are of one kind: two states, two years, two loan types or two loan purposes."
+      "question": "What is the first of the two things being compared? Match abbreviations, synonyms and recognizable misspellings. Both items must be of the same kind: states, years, loan types or loan purposes."
     },
     "item_b": {
       "values": "compare_item",
-      "question": "What is the second of the two things being compared? Both are of one kind: two states, two years, two loan types or two loan purposes."
+      "question": "What is the second of the two things being compared? Match abbreviations, synonyms and recognizable misspellings. Both items must be of the same kind: states, years, loan types or loan purposes."
     },
     "split": {
       "values": "split",
@@ -725,7 +725,7 @@
         "loan_type",
         "loan_purpose"
       ],
-      "hint": "Use this whenever the question names two states, two years to set against each other, two loan types or two loan purposes: compare them, which of the two is higher, one versus the other, or both over time"
+      "hint": "Use this when the question sets two states, two years, two loan types or two loan purposes against each other. Count clearly intended names even with abbreviations or typos. Phrasing like which had more, one versus the other, or both over time can express a comparison"
     },
     {
       "id": "single_value",
@@ -781,7 +781,7 @@
       "optional": []
     }
   ],
-  "none": "None of these: the question is about something else, or asks for data this dashboard does not have, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017",
+  "none": "Choose this when the intended question is outside the available data, such as race, sex, income, a named lender, a city (other than Washington, DC) or county, interest rates, an average loan size, or a year outside 2007-2017. Interpret recognizable typos and synonyms of supported topics before choosing none",
   "examples": [
     {
       "question": "What were loans in 2012 used for?",
