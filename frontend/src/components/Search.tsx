@@ -131,7 +131,18 @@ export function Search({ destinationOf, goTo }: Props) {
             Search
           </button>
         </form>
-        <p className="mt-1.5 text-xs text-[var(--color-muted)]">Powered by Jev</p>
+        <p className="mt-1.5 text-xs text-[var(--color-muted)]">
+          Powered by{" "}
+          <a
+            href="https://typesafe.ai/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Jev (opens in a new tab)"
+            className="text-[var(--color-accent)] underline underline-offset-2"
+          >
+            Jev
+          </a>
+        </p>
 
         <div className="mt-1 flex flex-wrap items-center justify-center gap-x-5 text-sm">
           {registry.examples.map(({ question, state }) => (
